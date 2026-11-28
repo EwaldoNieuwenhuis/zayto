@@ -7,8 +7,8 @@ export const SURAYT_FONTS = {
   sertoBold: "NotoSansSyriacWestern-Bold",
 } as const;
 
-export const SERTO_FONT_SCALE = 1.25;       // +25% fontSize verhoging voor Serto
-export const SERTO_LINE_HEIGHT_SCALE = 1.35; // +35% extra lineHeight ruimte voor Zow'e klinkerpunten
+export const SERTO_FONT_SCALE = 1.45;       // +45% optische schaal voor open, leesbaar Serto
+export const SERTO_LINE_HEIGHT_SCALE = 1.55; // +55% lineHeight zodat Zow'e-klinkers nooit clippen of botsen
 
 export type TypographyVariant = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "hero";
 
@@ -38,21 +38,21 @@ export function containsSyriacScript(text?: string | null): boolean {
  */
 export function getSertoTextStyle(
   variant: TypographyVariant = "md",
-  bold = false
+  _bold = false
 ): TextStyle {
   const base = BASE_LATIN_SIZES[variant];
   const scaledFontSize = Math.round(base.fontSize * SERTO_FONT_SCALE);
-  // Verhoog de lineHeight met 35% bovenop de geschaalde Serto-grootte zodat Zow'e nooit clippen
   const scaledLineHeight = Math.round(scaledFontSize * SERTO_LINE_HEIGHT_SCALE);
 
+  // Altijd NotoSansSyriacWestern-Regular gebruiken: Bold slaat fijne Serto-bogen en Zow'e dicht
   return {
-    fontFamily: bold ? SURAYT_FONTS.sertoBold : SURAYT_FONTS.sertoRegular,
+    fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: scaledFontSize,
     lineHeight: scaledLineHeight,
     writingDirection: "rtl",
     includeFontPadding: true,
-    paddingTop: 2,
-    paddingBottom: 2,
+    paddingTop: 4,
+    paddingBottom: 4,
   };
 }
 

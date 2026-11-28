@@ -15,7 +15,8 @@ import {
   TypographyVariant,
 } from "../../theme/typography";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { ScriptDisplayMode, useAppStore } from "../../store/useAppStore";
+import { ScriptDisplayMode } from "../../store/useAppStore";
+import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 
 export interface DualScriptTextProps {
   /** Gevocaliseerde West-Syrische (Serto) string (met Zow'e klinkerpunten) */
@@ -38,6 +39,8 @@ export interface DualScriptTextProps {
   forceMode?: ScriptDisplayMode;
   /** Sta toe dat de gebruiker op de tekst tikt om tussen Serto / Dual / Latijn te wisselen */
   interactiveToggle?: boolean;
+  /** Strip rauwe woordenboek-annotaties zoals (m.) / (f.) uit de Latijnse regel */
+  cleanAnnotations?: boolean;
   style?: StyleProp<TextStyle>;
   containerStyle?: StyleProp<ViewStyle>;
 }
@@ -64,12 +67,13 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
   subtitleColor,
   align = "auto",
   forceMode,
-  interactiveToggle = false,
+  cleanAnnotations = true,
   style,
   containerStyle,
 }) => {
   const theme = useSuryoyeTheme();
   const activeMode = forceMode ?? "dual";
+  const displayLatin = cleanAnnotations ? cleanLatinDisplay(latin) : latin;
 
   // Geval 1: Enkele 'text' prop meegegeven -> Automatische Unicode-detectie
   if (text !== undefined && text !== null && !serto && !latin) {
@@ -121,7 +125,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
       );
     }
 
-    if (activeMode === "latin_only" && latin) {
+    if (activeMode === "latin_only" && displayLatin) {
       return (
         <Text
           style={[
@@ -133,12 +137,12 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
             style,
           ]}
         >
-          {latin}
+          {displayLatin}
         </Text>
       );
     }
 
-    // Standaard: 'dual' (Serto prominent + Latijnse fonetische ondertiteling)
+    // Standaard: 'dual' (Serto prominent in Regular + rustige Latijnse ondertiteling)
     return (
       <View
         style={[
@@ -168,7 +172,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
           </Text>
         ) : null}
 
-        {latin ? (
+        {displayLatin ? (
           <Text
             style={[
               latSubStyle,
@@ -179,7 +183,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
               },
             ]}
           >
-            {latin}
+            {displayLatin}
           </Text>
         ) : null}
       </View>

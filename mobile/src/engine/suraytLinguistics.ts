@@ -32,6 +32,53 @@ export function splitSertoGraphemes(serto: string): string[] {
   return clusters;
 }
 
+// Syrische letters die alleen naar rechts verbinden (niet naar de volgende letter links)
+const SYRIAC_RIGHT_JOIN_ONLY = new Set([
+  0x0710, // Alaph ܐ
+  0x0715, // Dalath ܕ
+  0x0717, // He ܗ
+  0x0718, // Waw ܘ
+  0x0719, // Zain ܙ
+  0x0728, // Sadhe ܨ
+  0x072a, // Rish ܪ
+  0x072c, // Taw ܬ
+]);
+
+const ZWJ = "\u200D";
+
+function canJoinLeft(grapheme: string): boolean {
+  const baseCode = grapheme.codePointAt(0) ?? 0;
+  return baseCode >= 0x0710 && baseCode <= 0x072f && !SYRIAC_RIGHT_JOIN_ONLY.has(baseCode);
+}
+
+/**
+ * Geeft een losse Serto-lettertegel de echte contextuele vorm (begin/midden/eind)
+ * via Unicode Zero-Width Joiner (\u200D), rekening houdend met niet-links-verbindende letters.
+ */
+export function formatContextualSertoTile(
+  graphemes: string[],
+  index: number
+): string {
+  const current = graphemes[index];
+  if (!current) return "";
+
+  const joinsFromRight = index > 0 && canJoinLeft(graphemes[index - 1]);
+  const joinsToLeft = index < graphemes.length - 1 && canJoinLeft(current);
+
+  return `${joinsFromRight ? ZWJ : ""}${current}${joinsToLeft ? ZWJ : ""}`;
+}
+
+/**
+ * Stript rauwe woordenboek-annotaties zoals (m.), (f.), (pl.), (v.), (L.3) uit Latijnse weergave.
+ */
+export function cleanLatinDisplay(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .replace(/\s*\((?:m\.|f\.|v\.|pl\.|sg\.|L\.\d+|m\.\/f\.)\)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 /**
  * Normaliseert Latijnse Surayt-invoer voor diakriet-tolerante vergelijking.
  */

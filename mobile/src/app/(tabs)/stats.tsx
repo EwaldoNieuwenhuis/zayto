@@ -14,11 +14,12 @@ import {
   Check,
   Flame,
   Play,
-  Trophy,
   Volume2,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
+import { getLevelProgress } from "../../engine/levels";
+import { syncUserStatsFromDb } from "../../engine/tracker";
 import {
   getStruggleWords,
   getVocabularyBreakdown,
@@ -29,6 +30,7 @@ import {
 } from "../../db/queries/analytics";
 import { suraytAudio } from "../../engine/audio";
 import { DualScriptText } from "../../components/typography/DualScriptText";
+import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
 
 const DAY_LABELS_NL = ["Zo", "Ma", "Di", "Wo", "Do", "Vr", "Za"];
 
@@ -61,11 +63,16 @@ export default function ProgressScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      try {
+        syncUserStatsFromDb();
+      } catch {}
       setWeekCells(getYearlyActivityHeatmap(7));
       setBreakdown(getVocabularyBreakdown());
       setStruggleWords(getStruggleWords(5));
     }, [])
   );
+
+  const levelProg = getLevelProgress(totalXp);
 
   const learnedTotal =
     breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
@@ -126,12 +133,12 @@ export default function ProgressScreen() {
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Trophy size={18} color={theme.gold} />
+            <LevelBadge tier={levelProg.tier} size={24} />
             <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>
-              {totalXp}
+              Lvl {levelProg.level}
             </Text>
             <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>
-              XP
+              {totalXp} XP
             </Text>
           </View>
         </View>

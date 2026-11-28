@@ -155,6 +155,7 @@ export default function ReviewScreen() {
         skillPillar: currentStep.skillPillar,
         isCorrect,
         responseTimeMs,
+        immediateLevelUpModal: true,
       });
       setLastEarnedXp(res.xpEarned);
     } catch {

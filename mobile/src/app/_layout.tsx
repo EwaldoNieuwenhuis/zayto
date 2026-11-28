@@ -1,12 +1,14 @@
 import "../../global.css";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { initializeDatabase } from "../db/client";
+import { syncUserStatsFromDb } from "../engine/tracker";
 import { useSuryoyeTheme } from "../theme/colors";
+import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
 
 export default function RootLayout() {
   const theme = useSuryoyeTheme();
@@ -24,6 +26,11 @@ export default function RootLayout() {
     let mounted = true;
     initializeDatabase()
       .then(() => {
+        try {
+          syncUserStatsFromDb();
+        } catch (syncErr) {
+          console.warn("Kon user stats niet uit SQLite synchroniseren:", syncErr);
+        }
         if (mounted) setDbReady(true);
       })
       .catch((err) => {
@@ -34,6 +41,19 @@ export default function RootLayout() {
       mounted = false;
     };
   }, []);
+
+  // Automatische middernacht- & foreground-sync van todayXp, totalXp en streak
+  useEffect(() => {
+    if (!dbReady) return;
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        try {
+          syncUserStatsFromDb();
+        } catch {}
+      }
+    });
+    return () => sub.remove();
+  }, [dbReady]);
 
   if (dbError) {
     return (
@@ -68,6 +88,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack>
+      <LevelUpModal />
     </GestureHandlerRootView>
   );
 }

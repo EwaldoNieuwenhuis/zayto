@@ -33,7 +33,12 @@ import {
 } from "../../engine/lessonSession";
 import { PhoneticTypingResult } from "../../engine/suraytLinguistics";
 import { suraytAudio } from "../../engine/audio";
-import { recordExerciseAttempt, recordLessonCompletion } from "../../engine/tracker";
+import {
+  recordDialogueAttempt,
+  recordExerciseAttempt,
+  recordLessonCompletion,
+} from "../../engine/tracker";
+import { useAppStore } from "../../store/useAppStore";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
@@ -173,7 +178,7 @@ export default function InteractiveLessonScreen() {
     // Speel audio ter versterking
     handlePlayAudio(1.0);
 
-    // Sla SRS-poging op (niet voor dialogue_listen die geen word-id is)
+    // Sla SRS-poging of dialoog-XP permanent op in SQLite
     if (currentStep.type !== "dialogue_listen") {
       try {
         const result = await recordExerciseAttempt({
@@ -181,17 +186,22 @@ export default function InteractiveLessonScreen() {
           skillPillar: currentStep.skillPillar,
           isCorrect,
           responseTimeMs,
+          isRetry: currentStep.isRetry,
         });
         setLastEarnedXp(result.xpEarned);
         setSessionXp((prev) => prev + result.xpEarned);
       } catch (err) {
         console.warn("Kon SRS poging niet opslaan:", err);
-        setLastEarnedXp(isCorrect ? 10 : 2);
+        setLastEarnedXp(0);
       }
     } else {
-      const xp = isCorrect ? 15 : 2;
-      setLastEarnedXp(xp);
-      setSessionXp((prev) => prev + xp);
+      try {
+        const xp = await recordDialogueAttempt(isCorrect);
+        setLastEarnedXp(xp);
+        setSessionXp((prev) => prev + xp);
+      } catch {
+        setLastEarnedXp(0);
+      }
     }
 
     // Fout? Plan opnieuw achteraan de sessie in
@@ -248,8 +258,9 @@ export default function InteractiveLessonScreen() {
       setIsCompleted(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       try {
-        await recordLessonCompletion(25);
-        setSessionXp((prev) => prev + 25);
+        await recordLessonCompletion(15);
+        setSessionXp((prev) => prev + 15);
+        useAppStore.getState().triggerPendingLevelUp();
       } catch (err) {
         console.warn("Kon les-voltooiing niet opslaan:", err);
       }

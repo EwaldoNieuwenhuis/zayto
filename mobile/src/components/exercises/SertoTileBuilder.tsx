@@ -4,12 +4,16 @@ import { Delete, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { WordRow } from "../../db/schema";
-import { splitSertoGraphemes } from "../../engine/suraytLinguistics";
+import {
+  formatContextualSertoTile,
+  splitSertoGraphemes,
+} from "../../engine/suraytLinguistics";
 import { suraytAudio } from "../../engine/audio";
 
 interface TileItem {
   idx: number;
   glyph: string;
+  contextualGlyph: string;
 }
 
 interface SertoTileBuilderProps {
@@ -42,7 +46,11 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   const shuffledTiles = useMemo(
     () =>
       shuffleTiles(
-        targetGraphemes.map((glyph, idx) => ({ idx, glyph }))
+        targetGraphemes.map((glyph, idx) => ({
+          idx,
+          glyph,
+          contextualGlyph: formatContextualSertoTile(targetGraphemes, idx),
+        }))
       ),
     [targetGraphemes]
   );
@@ -55,6 +63,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 
   const pickedIds = useMemo(() => new Set(picked.map((p) => p.idx)), [picked]);
   const assembledSerto = picked.map((p) => p.glyph).join("");
+  const isReady = picked.length >= targetGraphemes.length;
 
   const handlePickTile = (tile: TileItem) => {
     if (disabled || pickedIds.has(tile.idx)) return;
@@ -69,63 +78,64 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   };
 
   const handleCheck = () => {
-    if (disabled || picked.length === 0) return;
+    if (disabled || !isReady) return;
     const expected = targetGraphemes.join("");
-    const isCorrect = assembledSerto === expected;
-    onSubmit(isCorrect);
+    onSubmit(assembledSerto === expected);
   };
 
   return (
     <View style={styles.wrapper}>
-      {/* Doelwoord (Nederlands + optionele audio-knop) */}
+      {/* Verenigde kaart: Doelwoord + Audio + RTL Opbouwbalk met lege letter-slots */}
       <View
         style={[
-          styles.targetCard,
+          styles.unifiedCard,
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
-        <Text style={[styles.targetNl, { color: theme.textPrimary }]}>
-          {word.translationNl}
-        </Text>
-        {word.audioUrl && (
-          <Pressable
-            onPress={() => suraytAudio.playPronunciation(word.id, word.audioUrl)}
-            style={[styles.audioPill, { backgroundColor: theme.primarySoft }]}
-          >
-            <Volume2 size={15} color={theme.primary} />
-            <Text style={[styles.audioPillText, { color: theme.primary }]}>
-              Hoor uitspraak
-            </Text>
-          </Pressable>
-        )}
-      </View>
+        <View style={styles.targetRow}>
+          <Text style={[styles.targetNl, { color: theme.textPrimary }]}>
+            {word.translationNl}
+          </Text>
+          {word.audioUrl && (
+            <Pressable
+              onPress={() => suraytAudio.playPronunciation(word.id, word.audioUrl)}
+              style={[styles.audioCircle, { backgroundColor: theme.primarySoft }]}
+            >
+              <Volume2 size={18} color={theme.primary} />
+            </Pressable>
+          )}
+        </View>
 
-      {/* Live RTL verbonden Serto-opbouwbalk */}
-      <View
-        style={[
-          styles.previewBox,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-      >
-        <Text
+        <View
           style={[
-            styles.previewSerto,
-            {
-              color: assembledSerto ? theme.textPrimary : theme.textMuted,
-            },
+            styles.assemblyBar,
+            { backgroundColor: theme.surface, borderColor: theme.border },
           ]}
         >
-          {assembledSerto || "Tik de letters in volgorde (rechts → links)"}
-        </Text>
+          {assembledSerto ? (
+            <Text style={[styles.previewSerto, { color: theme.textPrimary }]}>
+              {assembledSerto}
+            </Text>
+          ) : (
+            <View style={styles.slotsRow}>
+              {targetGraphemes.map((_, slotIdx) => (
+                <View
+                  key={slotIdx}
+                  style={[styles.emptySlot, { borderBottomColor: theme.textMuted }]}
+                />
+              ))}
+            </View>
+          )}
 
-        {picked.length > 0 && !disabled && (
-          <Pressable onPress={handleBackspace} hitSlop={8} style={styles.backspaceBtn}>
-            <Delete size={18} color={theme.textSecondary} />
-          </Pressable>
-        )}
+          {picked.length > 0 && !disabled && (
+            <Pressable onPress={handleBackspace} hitSlop={8} style={styles.backspaceBtn}>
+              <Delete size={18} color={theme.textSecondary} />
+            </Pressable>
+          )}
+        </View>
       </View>
 
-      {/* Aanklikbare Serto-lettertegels */}
+      {/* Tactiele keycap-tegels met contextuele ZWJ Serto-vormen */}
       <View style={styles.tilesGrid}>
         {shuffledTiles.map((tile) => {
           const used = pickedIds.has(tile.idx);
@@ -134,17 +144,18 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
               key={tile.idx}
               disabled={disabled || used}
               onPress={() => handlePickTile(tile)}
-              style={[
-                styles.tileBtn,
+              style={({ pressed }) => [
+                styles.tileKeycap,
                 {
                   backgroundColor: used ? theme.surface : theme.surfaceElevated,
-                  borderColor: used ? theme.border : theme.primary,
-                  opacity: used ? 0.3 : 1,
+                  borderColor: theme.border,
+                  opacity: used ? 0.25 : pressed ? 0.8 : 1,
+                  transform: [{ translateY: pressed && !used ? 2 : 0 }],
                 },
               ]}
             >
               <Text style={[styles.tileGlyph, { color: theme.textPrimary }]}>
-                {tile.glyph}
+                {tile.contextualGlyph}
               </Text>
             </Pressable>
           );
@@ -153,19 +164,25 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 
       {!disabled && (
         <Pressable
-          disabled={picked.length < targetGraphemes.length}
+          disabled={!isReady}
           onPress={handleCheck}
           style={[
             styles.checkBtn,
             {
-              backgroundColor:
-                picked.length >= targetGraphemes.length
-                  ? theme.primary
-                  : theme.border,
+              backgroundColor: isReady ? theme.primary : theme.surface,
+              borderColor: isReady ? theme.primary : theme.border,
+              borderWidth: isReady ? 0 : 1,
             },
           ]}
         >
-          <Text style={styles.checkBtnText}>Controleer</Text>
+          <Text
+            style={[
+              styles.checkBtnText,
+              { color: isReady ? "#FFFFFF" : theme.textMuted },
+            ]}
+          >
+            Controleer
+          </Text>
         </Pressable>
       )}
     </View>
@@ -176,49 +193,61 @@ const styles = StyleSheet.create({
   wrapper: {
     width: "100%",
   },
-  targetCard: {
-    borderRadius: 18,
+  unifiedCard: {
+    borderRadius: 20,
     borderWidth: 1,
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    alignItems: "center",
-    marginBottom: 14,
+    padding: 18,
+    marginBottom: 22,
   },
-  targetNl: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 21,
-    textAlign: "center",
-  },
-  audioPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    marginTop: 10,
-  },
-  audioPillText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 12,
-  },
-  previewBox: {
-    minHeight: 62,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+  targetRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 16,
   },
-  previewSerto: {
-    fontFamily: "NotoSansSyriacWestern-Bold",
-    fontSize: 28,
-    writingDirection: "rtl",
-    textAlign: "right",
+  targetNl: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 22,
     flex: 1,
+    paddingRight: 10,
+  },
+  audioCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  assemblyBar: {
+    height: 76,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  previewSerto: {
+    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontSize: 40,
+    lineHeight: 60,
+    writingDirection: "rtl",
+    textAlign: "center",
+    includeFontPadding: true,
+    flex: 1,
+  },
+  slotsRow: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    flex: 1,
+  },
+  emptySlot: {
+    width: 26,
+    height: 28,
+    borderBottomWidth: 2,
+    opacity: 0.45,
   },
   backspaceBtn: {
     padding: 6,
@@ -228,31 +257,33 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     flexWrap: "wrap",
     justifyContent: "center",
-    gap: 10,
-    marginBottom: 18,
+    gap: 12,
+    marginBottom: 24,
   },
-  tileBtn: {
-    minWidth: 54,
-    height: 54,
-    borderRadius: 14,
-    borderWidth: 1.5,
+  tileKeycap: {
+    minWidth: 62,
+    height: 62,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderBottomWidth: 3,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 12,
   },
   tileGlyph: {
-    fontFamily: "NotoSansSyriacWestern-Bold",
-    fontSize: 28,
+    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontSize: 34,
+    lineHeight: 50,
     writingDirection: "rtl",
+    includeFontPadding: true,
   },
   checkBtn: {
-    paddingVertical: 14,
+    paddingVertical: 15,
     borderRadius: 14,
     alignItems: "center",
   },
   checkBtnText: {
     fontFamily: "NotoSans-Bold",
-    fontSize: 15,
-    color: "#FFFFFF",
+    fontSize: 16,
   },
 });

@@ -15,12 +15,12 @@ import {
   ArrowRight,
   Layers,
   BookOpen,
-  Award,
   CheckCircle2,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
-import { getRankForXp } from "../../engine/tracker";
+import { getLevelProgress } from "../../engine/levels";
+import { syncUserStatsFromDb } from "../../engine/tracker";
 import {
   getAllLessonsWithProgress,
   LessonWithProgress,
@@ -33,6 +33,7 @@ import { getRawSqlite } from "../../db/client";
 import { WordRow } from "../../db/schema";
 import { suraytAudio } from "../../engine/audio";
 import { DualScriptText } from "../../components/typography/DualScriptText";
+import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
 
 function getTimeBasedSuraytGreeting() {
   const hour = new Date().getHours();
@@ -70,12 +71,15 @@ export default function DashboardScreen() {
   const [breakdown, setBreakdown] = useState<VocabularyBreakdown | null>(null);
   const [wordOfTheDay, setWordOfTheDay] = useState<WordRow | null>(null);
 
-  const rank = getRankForXp(totalXp);
+  const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      try {
+        syncUserStatsFromDb();
+      } catch {}
       (async () => {
         const allLessons = await getAllLessonsWithProgress();
         const vocStats = getVocabularyBreakdown();
@@ -125,9 +129,9 @@ export default function DashboardScreen() {
     }, [])
   );
 
-  const dailyGoalPct = Math.min(100, Math.round((todayXp / dailyGoalXp) * 100));
+  const dailyGoalReached = todayXp >= dailyGoalXp;
   const dueCount = breakdown?.dueNowCount ?? 0;
-  const totalWords = breakdown?.total ?? 1345;
+  const totalWords = breakdown?.total ?? 1329;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -135,7 +139,7 @@ export default function DashboardScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Compacte Top Header: Begroeting + Streak & XP pills */}
+        {/* 1. Compacte Top Header: Begroeting + Streak & Unieke Level Badge */}
         <View style={styles.heroHeader}>
           <View style={{ flex: 1, paddingRight: 10 }}>
             <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
@@ -154,10 +158,17 @@ export default function DashboardScreen() {
             <View
               style={[
                 styles.statPill,
-                { backgroundColor: theme.goldSoft, borderColor: theme.gold },
+                {
+                  backgroundColor: dailyGoalReached ? theme.oliveSoft : theme.goldSoft,
+                  borderColor: dailyGoalReached ? theme.olive : theme.gold,
+                },
               ]}
             >
-              <Flame size={15} color={theme.saffron} fill={theme.saffron} />
+              <Flame
+                size={15}
+                color={dailyGoalReached ? theme.olive : theme.saffron}
+                fill={dailyGoalReached ? theme.olive : theme.saffron}
+              />
               <Text style={[styles.statPillText, { color: theme.textPrimary }]}>
                 {currentStreak}
               </Text>
@@ -166,25 +177,31 @@ export default function DashboardScreen() {
             <View
               style={[
                 styles.statPill,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: levelProg.tier.primaryColor,
+                  paddingLeft: 4,
+                  paddingRight: 10,
+                  paddingVertical: 3,
+                },
               ]}
             >
-              <Award size={15} color={theme.primary} />
+              <LevelBadge tier={levelProg.tier} size={24} />
               <Text style={[styles.statPillText, { color: theme.textPrimary }]}>
-                {totalXp} XP
+                Lvl {levelProg.level}
               </Text>
             </View>
           </View>
         </View>
 
-        {/* Inline Dagelijkse Voortgangsstrip (geen zware kaart) */}
+        {/* Zuivere Level-Voortgangsstrip (nooit meer overvol op dagdoel!) */}
         <View style={styles.dailyStrip}>
           <View style={styles.dailyStripRow}>
             <Text style={[styles.dailyRankLabel, { color: theme.textSecondary }]}>
-              Lvl {rank.level} · {rank.titleSuraytLat} ({rank.titleNl})
+              {levelProg.tier.titleSuraytLat} · {levelProg.tier.titleNl}
             </Text>
-            <Text style={[styles.dailyXpLabel, { color: theme.primary }]}>
-              {todayXp} / {dailyGoalXp} XP
+            <Text style={[styles.dailyXpLabel, { color: levelProg.tier.primaryColor }]}>
+              {levelProg.xpIntoLevel} / {levelProg.xpForNextLevel} XP
             </Text>
           </View>
           <View style={[styles.dailyTrack, { backgroundColor: theme.surface }]}>
@@ -192,8 +209,8 @@ export default function DashboardScreen() {
               style={[
                 styles.dailyFill,
                 {
-                  width: `${Math.max(dailyGoalPct, 2)}%`,
-                  backgroundColor: theme.primary,
+                  width: `${Math.max(levelProg.progressPercent, levelProg.xpIntoLevel > 0 ? 3 : 0)}%`,
+                  backgroundColor: levelProg.tier.primaryColor,
                 },
               ]}
             />

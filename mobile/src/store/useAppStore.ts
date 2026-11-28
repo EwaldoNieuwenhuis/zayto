@@ -1,55 +1,35 @@
 import { create } from "zustand";
-import { createJSONStorage, persist, StateStorage } from "zustand/middleware";
-import { MMKV } from "react-native-mmkv";
-
-let storage: MMKV | null = null;
-const memoryStore = new Map<string, string>();
-
-try {
-  storage = new MMKV({ id: "surayt-user-preferences" });
-} catch {
-  // Fallback for environments without MMKV native JSI module (e.g. Expo Go, web, tests)
-  storage = null;
-}
-
-const mmkvStorageAdapter: StateStorage = {
-  setItem: (name, value) => {
-    if (storage) {
-      storage.set(name, value);
-    } else {
-      memoryStore.set(name, value);
-    }
-  },
-  getItem: (name) => {
-    if (storage) {
-      return storage.getString(name) ?? null;
-    }
-    return memoryStore.get(name) ?? null;
-  },
-  removeItem: (name) => {
-    if (storage) {
-      storage.delete(name);
-    } else {
-      memoryStore.delete(name);
-    }
-  },
-};
+import { LevelUpEvent } from "../engine/levels";
 
 export type ScriptDisplayMode = "dual" | "serto_only" | "latin_only";
 export type TranslationLanguage = "nl" | "en" | "de";
 export type ThemeMode = "light" | "dark";
 
-interface AppState {
-  scriptMode: ScriptDisplayMode;
-  showVocalizedSerto: boolean; // Toon Serto met Zow'e klinkerpunten (true) of ongevocaliseerd (false)
-  uiLanguage: TranslationLanguage;
-  themeMode: ThemeMode;
+export interface SyncedUserStats {
   totalXp: number;
+  todayXp: number;
   currentStreak: number;
   longestStreak: number;
   lastActiveDateIso: string | null;
-  dailyGoalXp: number;
+}
+
+interface AppState {
+  scriptMode: ScriptDisplayMode;
+  showVocalizedSerto: boolean;
+  uiLanguage: TranslationLanguage;
+  themeMode: ThemeMode;
+
+  // Permanente stats (altijd gesynchroniseerd vanuit SQLite daily_activity)
+  totalXp: number;
   todayXp: number;
+  dailyGoalXp: number;
+  currentStreak: number;
+  longestStreak: number;
+  lastActiveDateIso: string | null;
+
+  // Globale Level-Up viering queue
+  pendingLevelUp: LevelUpEvent | null;
+  showLevelUpModal: boolean;
 
   // Actions
   setScriptMode: (mode: ScriptDisplayMode) => void;
@@ -57,72 +37,91 @@ interface AppState {
   toggleVocalizedSerto: () => void;
   setUiLanguage: (lang: TranslationLanguage) => void;
   toggleThemeMode: () => void;
+  hydrateStatsFromDb: (stats: SyncedUserStats) => void;
   addXpAndRegisterActivity: (earnedXp: number, todayIso: string) => void;
+  queueLevelUp: (event: LevelUpEvent, showImmediately?: boolean) => void;
+  triggerPendingLevelUp: () => void;
+  dismissLevelUp: () => void;
 }
 
-export const useAppStore = create<AppState>()(
-  persist(
-    (set, get) => ({
-      scriptMode: "dual",
-      showVocalizedSerto: true,
-      uiLanguage: "nl",
-      themeMode: "light",
-      totalXp: 0,
-      currentStreak: 0,
-      longestStreak: 0,
-      lastActiveDateIso: null,
-      dailyGoalXp: 100,
-      todayXp: 0,
+export const useAppStore = create<AppState>((set, get) => ({
+  scriptMode: "dual",
+  showVocalizedSerto: true,
+  uiLanguage: "nl",
+  themeMode: "light",
 
-      setScriptMode: (mode) => set({ scriptMode: mode }),
+  totalXp: 0,
+  todayXp: 0,
+  dailyGoalXp: 100,
+  currentStreak: 0,
+  longestStreak: 0,
+  lastActiveDateIso: null,
 
-      cycleScriptMode: () => {
-        const order: ScriptDisplayMode[] = ["dual", "serto_only", "latin_only"];
-        const nextIndex = (order.indexOf(get().scriptMode) + 1) % order.length;
-        set({ scriptMode: order[nextIndex] });
-      },
+  pendingLevelUp: null,
+  showLevelUpModal: false,
 
-      toggleVocalizedSerto: () =>
-        set((state) => ({ showVocalizedSerto: !state.showVocalizedSerto })),
+  setScriptMode: (mode) => set({ scriptMode: mode }),
 
-      setUiLanguage: (lang) => set({ uiLanguage: lang }),
+  cycleScriptMode: () => {
+    const order: ScriptDisplayMode[] = ["dual", "serto_only", "latin_only"];
+    const nextIndex = (order.indexOf(get().scriptMode) + 1) % order.length;
+    set({ scriptMode: order[nextIndex] });
+  },
 
-      toggleThemeMode: () =>
-        set((state) => ({
-          themeMode: state.themeMode === "light" ? "dark" : "light",
-        })),
+  toggleVocalizedSerto: () =>
+    set((state) => ({ showVocalizedSerto: !state.showVocalizedSerto })),
 
-      addXpAndRegisterActivity: (earnedXp, todayIso) => {
-        const state = get();
-        const isSameDay = state.lastActiveDateIso === todayIso;
+  setUiLanguage: (lang) => set({ uiLanguage: lang }),
 
-        // Controleer of gisteren actief was voor streak-continuïteit
-        let nextStreak = state.currentStreak;
-        if (!isSameDay) {
-          if (state.lastActiveDateIso) {
-            const lastDate = new Date(state.lastActiveDateIso);
-            const currDate = new Date(todayIso);
-            const diffDays = Math.round(
-              (currDate.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24)
-            );
-            nextStreak = diffDays === 1 ? state.currentStreak + 1 : 1;
-          } else {
-            nextStreak = 1;
-          }
-        }
+  toggleThemeMode: () =>
+    set((state) => ({
+      themeMode: state.themeMode === "light" ? "dark" : "light",
+    })),
 
-        set({
-          totalXp: state.totalXp + earnedXp,
-          todayXp: isSameDay ? state.todayXp + earnedXp : earnedXp,
-          currentStreak: nextStreak,
-          longestStreak: Math.max(state.longestStreak, nextStreak),
-          lastActiveDateIso: todayIso,
-        });
-      },
+  hydrateStatsFromDb: (stats) =>
+    set({
+      totalXp: stats.totalXp,
+      todayXp: stats.todayXp,
+      currentStreak: stats.currentStreak,
+      longestStreak: stats.longestStreak,
+      lastActiveDateIso: stats.lastActiveDateIso,
     }),
-    {
-      name: "surayt-app-store-v1",
-      storage: createJSONStorage(() => mmkvStorageAdapter),
-    }
-  )
-);
+
+  addXpAndRegisterActivity: (earnedXp, todayIso) => {
+    const state = get();
+    const isSameDay = state.lastActiveDateIso === todayIso;
+    set({
+      totalXp: state.totalXp + earnedXp,
+      todayXp: isSameDay ? state.todayXp + earnedXp : earnedXp,
+      lastActiveDateIso: todayIso,
+    });
+  },
+
+  queueLevelUp: (event, showImmediately = false) =>
+    set((state) => {
+      // Behoud het laagste fromLevel en hoogste toLevel als er meerdere levels in één sessie zijn
+      const merged: LevelUpEvent = state.pendingLevelUp
+        ? {
+            fromLevel: state.pendingLevelUp.fromLevel,
+            toLevel: Math.max(state.pendingLevelUp.toLevel, event.toLevel),
+            tier: event.tier,
+            totalXp: event.totalXp,
+          }
+        : event;
+      return {
+        pendingLevelUp: merged,
+        showLevelUpModal: showImmediately ? true : state.showLevelUpModal,
+      };
+    }),
+
+  triggerPendingLevelUp: () =>
+    set((state) =>
+      state.pendingLevelUp ? { showLevelUpModal: true } : state
+    ),
+
+  dismissLevelUp: () =>
+    set({
+      pendingLevelUp: null,
+      showLevelUpModal: false,
+    }),
+}));
