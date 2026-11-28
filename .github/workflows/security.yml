@@ -51,7 +51,7 @@ jobs:
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o gitleaks.tar.gz
           tar -xzf gitleaks.tar.gz gitleaks
           chmod +x gitleaks
-          ./gitleaks detect --source . --redact --verbose
+          ./gitleaks detect --source . --config .gitleaks.toml --redact --verbose
 
   dependency-audit:
     name: dependency-audit
