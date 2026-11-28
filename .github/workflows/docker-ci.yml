@@ -1,0 +1,47 @@
+name: Docker & DevContainer CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/Dockerfile"
+      - "**/.dockerignore"
+      - "docker-compose.yml"
+      - ".devcontainer/**"
+      - ".github/workflows/docker-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "**/Dockerfile"
+      - "**/.dockerignore"
+      - "docker-compose.yml"
+      - ".devcontainer/**"
+      - ".github/workflows/docker-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docker-validate:
+    name: Validate Dockerfiles & DevContainer
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Build and run mobile-test container
+        run: docker compose --profile test run --rm --build mobile-test
+
+      - name: Build and run scraper-test container
+        run: docker compose --profile test run --rm --build scraper-test
+
+      - name: Build DevContainer base image
+        run: docker build -f .devcontainer/Dockerfile .devcontainer

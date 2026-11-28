@@ -94,3 +94,31 @@ Add these under **Settings -> Secrets and variables -> Actions**:
 ## 4. Offline Scope of Release Builds
 
 Standalone APK/AAB builds bundle the React Native JS bundle, Noto Sans + Noto Sans Syriac Western (Serto) fonts, and `mobile/assets/database/surayt.db` (16 lessons, 1,329 words, 183 sentences) via `expo-sqlite` asset import, so the app boots and runs completely offline without Expo Go or Metro. Word pronunciation MP3s are streamed/cached on demand from `textbook.surayt.com`.
+
+---
+
+## 5. Docker & DevContainer (Local CI Parity)
+
+Zayto ships slim multi-stage Dockerfiles (`mobile/Dockerfile`, `scraper/Dockerfile`), `docker-compose.yml`, and a unified `.devcontainer/` (Node 22, Python 3.11, `uv`, `sqlite3`, `gh` CLI, OpenJDK 17) matching the exact GitHub Actions `ubuntu-latest` runtime versions.
+
+### Run CI Checks Locally Inside Linux Containers
+```bash
+# Validate Compose syntax
+docker compose config --quiet
+
+# Run mobile architecture guard + typecheck + Jest in Linux (node:22-bookworm-slim)
+docker compose --profile test run --rm --build mobile-test
+
+# Run scraper pytest suite in Linux (python:3.11-slim + uv)
+docker compose --profile test run --rm --build scraper-test
+```
+
+### Run Expo Metro in Docker
+```bash
+# Optional: set REACT_NATIVE_PACKAGER_HOSTNAME=<your-LAN-IP> in .env for Expo Go on a physical phone
+docker compose up --build mobile
+```
+
+### DevContainer
+Open `C:\coding\zayto` in VS Code / Antigravity (with Dev Containers extension) or GitHub Codespaces and select **Reopen in Container**. `postCreateCommand` automatically installs both `mobile` (`npm ci`) and `scraper` (`uv venv` + `requirements.txt`).
+
