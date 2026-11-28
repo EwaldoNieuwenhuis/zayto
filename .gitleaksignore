@@ -1,0 +1,5 @@
+# Known false positives: Zayto domain examKey test identifiers ("chapter_lesson_01")
+ba92f19902876f38828c7870bca8fd1565ab5f3d:mobile/tests/integration/repositories/Repositories.test.ts:generic-api-key:16
+ba92f19902876f38828c7870bca8fd1565ab5f3d:mobile/tests/integration/repositories/Repositories.test.ts:generic-api-key:33
+ba92f19902876f38828c7870bca8fd1565ab5f3d:mobile/tests/integration/repositories/Repositories.test.ts:generic-api-key:50
+ba92f19902876f38828c7870bca8fd1565ab5f3d:mobile/tests/integration/repositories/Repositories.test.ts:generic-api-key:102

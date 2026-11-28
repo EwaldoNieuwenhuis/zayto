@@ -3,9 +3,8 @@ title = "Zayto Gitleaks Config"
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Allowlist Zayto domain examKey identifiers (chapter_* / phase_*) that trigger generic-api-key"
-regexTarget = "line"
+[allowlist]
+description = "Allowlist Zayto domain examKey identifiers (chapter_* / phase_*)"
 regexes = [
-  '''examKey:\s*["'](chapter|phase)[_:][A-Za-z0-9_:-]+["']''',
+  '''^(chapter|phase)[_:][A-Za-z0-9_:-]+$''',
 ]
