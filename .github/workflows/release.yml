@@ -1,0 +1,200 @@
+name: Release (Hybrid Android + EAS iOS)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Semantic version tag to release (e.g. v1.0.0)"
+        required: true
+        type: string
+      build_ios:
+        description: "Trigger EAS Free iOS production build (requires EXPO_TOKEN secret)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Verify Mobile & Scraper
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Verify mobile app
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run check:arch
+          npm run typecheck
+          npm test -- --ci
+
+      - name: Setup uv and Python 3.11
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Verify scraper pipeline
+        working-directory: scraper
+        run: |
+          uv venv
+          uv pip install -r requirements.txt
+          .venv/bin/pytest -v
+
+  android-release:
+    name: Android Signed Release (APK + AAB)
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Android signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Missing Android signing secrets. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD (see docs/devops-and-releases.md)."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+
+      - name: Sync version metadata from release tag
+        working-directory: mobile
+        env:
+          RELEASE_VERSION: ${{ env.RELEASE_TAG }}
+        run: node scripts/configure-android-release.mjs --sync-version
+
+      - name: Run Expo Prebuild (Android)
+        working-directory: mobile
+        run: npx expo prebuild --platform android --non-interactive --clean
+
+      - name: Decode keystore and inject release signing config
+        working-directory: mobile
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/zayto-release.keystore"
+          node scripts/configure-android-release.mjs --inject-signing
+
+      - name: Build signed offline Release APK and Play Store AAB
+        working-directory: mobile/android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/zayto-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+
+      - name: Prepare release artifacts and SHA-256 checksums
+        run: |
+          rm -f "${{ runner.temp }}/zayto-release.keystore"
+          mkdir -p release-assets
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk "release-assets/zayto-${RELEASE_TAG}.apk"
+          cp mobile/android/app/build/outputs/bundle/release/app-release.aab "release-assets/zayto-${RELEASE_TAG}.aab"
+          (cd release-assets && sha256sum "zayto-${RELEASE_TAG}.apk" "zayto-${RELEASE_TAG}.aab" > SHA256SUMS.txt)
+          cat release-assets/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: Zayto ${{ env.RELEASE_TAG }}
+          generate_release_notes: true
+          files: |
+            release-assets/zayto-${{ env.RELEASE_TAG }}.apk
+            release-assets/zayto-${{ env.RELEASE_TAG }}.aab
+            release-assets/SHA256SUMS.txt
+
+  ios-eas-release:
+    name: iOS Production Build (EAS Free)
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check if EAS iOS release is enabled
+        id: check_eas
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          BUILD_IOS_INPUT: ${{ inputs.build_ios }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Skipping EAS iOS build: EXPO_TOKEN secret is not configured."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$BUILD_IOS_INPUT" != "true" ]; then
+            echo "Skipping EAS iOS build: build_ios input is false."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check_eas.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: steps.check_eas.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Setup EAS CLI
+        if: steps.check_eas.outputs.enabled == 'true'
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Sync version and trigger EAS iOS build
+        if: steps.check_eas.outputs.enabled == 'true'
+        working-directory: mobile
+        env:
+          RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          npm ci
+          node scripts/configure-android-release.mjs --sync-version
+          eas build --platform ios --profile production --non-interactive --no-wait

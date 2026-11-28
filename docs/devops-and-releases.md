@@ -1,0 +1,96 @@
+# DevOps, CI/CD & Hybrid Release Pipeline
+
+Zayto uses a **Hybrid €0/month CI/CD architecture**:
+- **CI (`ci.yml`):** Fast quality gates on GitHub Actions `ubuntu-latest` for both `mobile/` and `scraper/`.
+- **CD Preview (`cd-preview.yml`):** Standalone offline Android Preview APKs built via `expo prebuild` + Gradle on `ubuntu-latest` for every merge to `main`.
+- **Release (`release.yml`):** Signed offline Android Release APK + Play Store AAB built on `ubuntu-latest` and published to GitHub Releases, plus an optional **EAS Free** iOS production build triggered only on release tags (`v*.*.*`).
+
+```mermaid
+flowchart LR
+    PR["Pull Request -> main"] --> CI["ci.yml"]
+    CI --> M_CI["mobile-ci (arch + typecheck + Jest)"]
+    CI --> S_CI["scraper-ci (Python 3.11 + pytest)"]
+    M_CI & S_CI --> BP{"Branch Protection (main)"}
+    BP -->|"Merge to main"| CD["cd-preview.yml"]
+    CD --> P_APK["Android Preview APK Artifact"]
+    BP -->|"Tag vX.Y.Z"| REL["release.yml"]
+    REL --> R_AND["android-release (Signed APK + AAB)"]
+    REL --> R_IOS["ios-eas-release (EAS Free, optional)"]
+    R_AND --> GH_REL["GitHub Release + SHA256SUMS.txt"]
+```
+
+---
+
+## 1. Branch Protection Setup (`main`)
+
+A ready-to-import GitHub Ruleset is stored at [`.github/rulesets/main-protection.json`](../.github/rulesets/main-protection.json).
+
+1. Open **GitHub Repository -> Settings -> Rules -> Rulesets**.
+2. Click **New ruleset -> Import a ruleset** and select `.github/rulesets/main-protection.json`.
+3. Click **Create**.
+
+Enforced rules on `main`:
+- Pull request required before merging (no direct pushes).
+- Required passing checks: `mobile-ci` and `scraper-ci` (branch must be up to date with `main`).
+- Force-push and branch deletion blocked.
+
+> [!NOTE]
+> GitHub Rulesets are free on public repositories. Private repositories require GitHub Pro.
+
+---
+
+## 2. One-Time Android Release Signing Setup
+
+`cd-preview.yml` works immediately with zero secrets (debug-signed standalone APK). For `release.yml` to build signed production APKs and Google Play AABs, generate one upload keystore locally and store it in GitHub Secrets:
+
+### Generate the Keystore (Windows PowerShell)
+```powershell
+keytool -genkeypair -v -storetype PKCS12 `
+  -keystore zayto-release.keystore `
+  -alias zayto-upload `
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+### Encode to Base64 (Windows PowerShell)
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("zayto-release.keystore")) | Set-Clipboard
+```
+
+> [!CAUTION]
+> Keep `zayto-release.keystore` backed up securely outside the repository (it is gitignored via `*.keystore`). Losing it prevents publishing updates to an existing Google Play listing.
+
+### Required GitHub Repository Secrets
+Add these under **Settings -> Secrets and variables -> Actions**:
+
+| Secret Name | Required For | Value |
+| :--- | :--- | :--- |
+| `ANDROID_KEYSTORE_BASE64` | `release.yml` (Android) | Base64 output from the PowerShell command above |
+| `ANDROID_KEYSTORE_PASSWORD` | `release.yml` (Android) | Keystore password chosen during `keytool` |
+| `ANDROID_KEY_ALIAS` | `release.yml` (Android) | Key alias (e.g. `zayto-upload`) |
+| `ANDROID_KEY_PASSWORD` | `release.yml` (Android) | Key password (same as keystore password for PKCS12) |
+| `EXPO_TOKEN` | `release.yml` (iOS, optional) | Expo access token from `expo.dev/accounts/[user]/settings/access-tokens` |
+
+---
+
+## 3. Cutting a Release
+
+1. Ensure `main` is green in `ci.yml`.
+2. Create and push a semantic version tag:
+   ```bash
+   git checkout main
+   git pull
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+3. `release.yml` automatically:
+   - Re-runs `mobile-ci` and `scraper-ci`.
+   - Syncs `app.json` version (`1.0.0`) and `versionCode` (`github.run_number`).
+   - Builds `zayto-v1.0.0.apk` (standalone offline install) and `zayto-v1.0.0.aab` (Google Play) on `ubuntu-latest`.
+   - Publishes a **GitHub Release** with auto-generated release notes and `SHA256SUMS.txt`.
+   - Triggers `eas build --platform ios --profile production` on the EAS Free tier if `EXPO_TOKEN` is configured (otherwise skips cleanly).
+
+---
+
+## 4. Offline Scope of Release Builds
+
+Standalone APK/AAB builds bundle the React Native JS bundle, Noto Sans + Noto Sans Syriac Western (Serto) fonts, and `mobile/assets/database/surayt.db` (16 lessons, 1,329 words, 183 sentences) via `expo-sqlite` asset import, so the app boots and runs completely offline without Expo Go or Metro. Word pronunciation MP3s are streamed/cached on demand from `textbook.surayt.com`.

@@ -11,6 +11,10 @@ node_modules/
 .expo/
 dist/
 build/
+mobile/android/
+mobile/ios/
+*.jks
+*.keystore
 
 # OS
 .DS_Store
