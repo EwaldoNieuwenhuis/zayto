@@ -85,7 +85,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 
   return (
     <View style={styles.wrapper}>
-      {/* Verenigde kaart: Doelwoord + Teller + Audio + Auto-scaling RTL Opbouwbalk */}
+      {/* Unified card: target word + counter + audio + auto-scaling RTL assembly bar */}
       <View
         style={[
           styles.unifiedCard,
@@ -158,7 +158,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         </View>
       </View>
 
-      {/* Ruime, niet-clippende tactiele keycap-tegels (2-letter chunks bij lange woorden) */}
+      {/* Spacious non-clipping tactile keycap tiles (2-3 letter chunks for longer words) */}
       <View style={styles.tilesGrid}>
         {shuffledTiles.map((tile) => {
           const used = pickedIds.has(tile.idx);

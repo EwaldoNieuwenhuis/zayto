@@ -20,27 +20,27 @@ import { ScriptDisplayMode } from "../../store/useAppStore";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguistics";
 
 export interface DualScriptTextProps {
-  /** Gevocaliseerde West-Syrische (Serto) string (met Zow'e klinkerpunten) */
+  /** Vocalized Western Syriac (Serto) string with Zow'e vowel marks */
   serto?: string | null;
-  /** Optionele ongevocaliseerde Serto string (zonder Zow'e, voor gevorderde modus) */
+  /** Optional unvocalized Serto string (without Zow'e, for advanced mode) */
   sertoUnvocalized?: string | null;
-  /** Latijnse fonetische Surayt-transliteratie (bijv. 'šlomo', 'kṯowo') */
+  /** Latin phonetic Surayt transliteration (e.g., 'šlomo', 'kṯowo') */
   latin?: string | null;
-  /** Enkele string voor automatische RTL/Serto vs. Latijn detectie */
+  /** Single string for automatic RTL/Serto vs. Latin detection */
   text?: string | null;
-  /** Typografische schaal ('xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'hero') */
+  /** Typography scale ('xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'hero') */
   variant?: TypographyVariant;
-  /** Subtitel-grootte voor de Latijnse ondertiteling in 'dual' modus */
+  /** Subtitle size for Latin transliteration in 'dual' mode */
   subtitleVariant?: TypographyVariant;
   bold?: boolean;
   color?: string;
   subtitleColor?: string;
   align?: "auto" | "left" | "right" | "center";
-  /** Overschrijf de globale scriptMode voor specifieke oefeningen */
+  /** Override the global scriptMode for specific exercises */
   forceMode?: ScriptDisplayMode;
-  /** Sta toe dat de gebruiker op de tekst tikt om tussen Serto / Dual / Latijn te wisselen */
+  /** Allow tapping to toggle between script modes */
   interactiveToggle?: boolean;
-  /** Strip rauwe woordenboek-annotaties zoals (m.) / (f.) uit de Latijnse regel */
+  /** Strip raw dictionary annotations like (m.) / (f.) from Latin display */
   cleanAnnotations?: boolean;
   style?: StyleProp<TextStyle>;
   containerStyle?: StyleProp<ViewStyle>;
@@ -76,7 +76,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
   const activeMode = forceMode ?? "dual";
   const displayLatin = cleanAnnotations ? cleanLatinDisplay(latin) : latin;
 
-  // Geval 1: Enkele 'text' prop meegegeven -> Automatische Unicode-detectie
+  // Case 1: Single 'text' prop -> automatic Unicode script detection
   if (text !== undefined && text !== null && !serto && !latin) {
     const isSyriac = containsSyriacScript(text);
     const baseStyle = isSyriac
@@ -100,7 +100,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
     );
   }
 
-  // Geval 2: Dual-Script (altijd standaard Serto + Latijn)
+  // Case 2: Dual-Script (defaults to Serto + Latin)
   const effectiveSerto = cleanAnnotations ? cleanSertoDisplay(serto) : serto;
   const paddedSerto = effectiveSerto ? padSertoText(effectiveSerto) : "";
 
@@ -144,7 +144,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
       );
     }
 
-    // Standaard: 'dual' (Serto prominent in Regular + rustige Latijnse ondertiteling)
+    // Default: 'dual' (prominent Serto in Regular + subtle Latin subtitle)
     return (
       <View
         style={[

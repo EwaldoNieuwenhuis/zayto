@@ -117,7 +117,7 @@ export const srsReviewLogs = sqliteTable(
     itemId: text("item_id").notNull(),
     skillPillar: text("skill_pillar").$type<SkillPillar>().notNull(),
     rating: integer("rating").notNull(), // 1 = Again, 2 = Hard, 3 = Good, 4 = Easy
-    isCorrect: integer("is_correct").notNull(), // 1 of 0
+    isCorrect: integer("is_correct").notNull(), // 1 or 0
     responseTimeMs: integer("response_time_ms").notNull(),
     reviewedAt: integer("reviewed_at").notNull(), // Unix timestamp in ms
   },

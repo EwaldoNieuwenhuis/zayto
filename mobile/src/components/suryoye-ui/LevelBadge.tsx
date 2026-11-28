@@ -9,8 +9,8 @@ interface LevelBadgeProps {
 }
 
 /**
- * Uniek vector-embleem per Tur Abdin Rang-tier (react-native-svg).
- * Schaalt haarscherp van 26px in de topbar tot 136px in de Level-Up viering.
+ * Vector emblem per Tur Abdin rank tier (react-native-svg).
+ * Scales crisply from 26px in the header to 136px in the Level-Up modal.
  */
 export const LevelBadge: React.FC<LevelBadgeProps> = ({ tier, size = 32 }) => {
   const renderSymbol = () => {
@@ -121,7 +121,7 @@ export const LevelBadge: React.FC<LevelBadgeProps> = ({ tier, size = 32 }) => {
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox="0 0 64 64">
-        {/* Buitenste zegelring */}
+        {/* Outer seal ring */}
         <Circle cx={32} cy={32} r={30} fill={tier.primaryColor} />
         <Circle
           cx={32}

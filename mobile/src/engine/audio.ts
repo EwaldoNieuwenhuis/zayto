@@ -17,7 +17,7 @@ class SuraytAudioManager {
           playsInSilentMode: true,
         });
       } catch (err) {
-        console.warn("Kon audio mode niet instellen:", err);
+        console.warn("Failed to configure audio mode:", err);
       }
 
       try {
@@ -26,14 +26,14 @@ class SuraytAudioManager {
           this.cacheDir.create({ idempotent: true });
         }
       } catch (err) {
-        console.warn("Kon audiocache directory niet aanmaken:", err);
+        console.warn("Failed to create audio cache directory:", err);
       }
     }
     this.isConfigured = true;
   }
 
   /**
-   * Speelt de uitspraak van een woord of zin af en geeft subtiele haptische feedback.
+   * Plays pronunciation audio for a word or sentence with subtle haptic feedback.
    */
   public async playPronunciation(
     itemId: string,
@@ -62,7 +62,7 @@ class SuraytAudioManager {
 
       let sourceUri: string | null = null;
 
-      // Op mobiel: gebruik lokale offline cache via Expo FileSystem File API
+      // On mobile: use local offline cache via Expo FileSystem File API
       if (Platform.OS !== "web" && this.cacheDir) {
         const cachedFile = new File(this.cacheDir, `${itemId}.mp3`);
         const cachedSize = cachedFile.exists ? cachedFile.info().size ?? 0 : 0;
@@ -86,7 +86,7 @@ class SuraytAudioManager {
           }
         }
       } else if (remoteAudioUrl && remoteAudioUrl.startsWith("http")) {
-        // Op web: stream direct vanaf de externe URL
+        // On web: stream directly from the remote URL
         sourceUri = remoteAudioUrl;
       }
 
@@ -102,7 +102,7 @@ class SuraytAudioManager {
             webAudio.src = sourceUri;
             webAudio.playbackRate = playbackRate;
             webAudio.onerror = () => {
-              // Vang ongeldige of ontbrekende audio-bronnen stil af op web
+              // Silently ignore invalid or missing audio sources on web
             };
             await webAudio.play();
             this.currentPlayer = webAudio;
@@ -114,7 +114,7 @@ class SuraytAudioManager {
         return false;
       }
 
-      // Native (iOS & Android via expo-audio in SDK 57)
+      // Native (iOS & Android via expo-audio in SDK 58)
       const player = createAudioPlayer(sourceUri);
       if (typeof player.setPlaybackRate === "function" && playbackRate !== 1.0) {
         player.setPlaybackRate(playbackRate);
@@ -124,7 +124,7 @@ class SuraytAudioManager {
 
       return true;
     } catch (error) {
-      console.warn(`Kon audio voor '${itemId}' niet afspelen:`, error);
+      console.warn(`Failed to play audio for '${itemId}':`, error);
       return false;
     }
   }

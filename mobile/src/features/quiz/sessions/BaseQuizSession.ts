@@ -10,7 +10,7 @@ import {
 import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 
 /**
- * Abstracte OOP basisklasse voor alle oefensessies (Les, Opfrissen, Herstel, Herhalen).
+ * Abstract OOP base class for all practice sessions (Lesson, Refresh, Remediation, Review).
  */
 export abstract class BaseQuizSession<TStep = LessonStep> {
   protected steps: TStep[];

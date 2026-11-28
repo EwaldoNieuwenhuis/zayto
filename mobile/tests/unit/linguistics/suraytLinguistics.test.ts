@@ -9,17 +9,17 @@ import {
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 describe("suraytLinguistics", () => {
-  test("cleanSertoDisplay stript grammaticale haakjes zoals (ܐܬܹ)", () => {
+  test("cleanSertoDisplay strips grammatical annotations such as (ܐܬܹ)", () => {
     expect(cleanSertoDisplay("ܣܰܟܺܝܢܐ (ܐܬܹ)")).toBe("ܣܰܟܺܝܢܐ");
     expect(cleanSertoDisplay("ܫܠܳܡܐ")).toBe("ܫܠܳܡܐ");
   });
 
-  test("cleanLatinDisplay stript woordenboek-annotaties zoals (f.)", () => {
+  test("cleanLatinDisplay strips dictionary annotations such as (f.)", () => {
     expect(cleanLatinDisplay("sakino (f.)")).toBe("sakino");
     expect(cleanLatinDisplay("kṯowo (m.)")).toBe("kṯowo");
   });
 
-  test("splitSertoGraphemes houdt Zow'e klinkers en Rukkoxo bij hun basisletter", () => {
+  test("splitSertoGraphemes keeps Zow'e vowels and Rukkoxo attached to their base letter", () => {
     const graphemes = splitSertoGraphemes("ܫܠܳܡܐ");
     expect(graphemes).toHaveLength(4);
     expect(graphemes[0]).toBe("ܫ");
@@ -28,7 +28,7 @@ describe("suraytLinguistics", () => {
     expect(graphemes[3]).toBe("ܐ");
   });
 
-  test("buildSertoTileChunks gebruikt losse letters bij <= 4 en 2-3 letter chunks bij 5+", () => {
+  test("buildSertoTileChunks uses single letters for <= 4 graphemes and 2-3 letter chunks for 5+", () => {
     const shortChunks = buildSertoTileChunks("ܫܠܳܡܐ");
     expect(shortChunks).toHaveLength(4);
 
@@ -37,7 +37,7 @@ describe("suraytLinguistics", () => {
     expect(longChunks.map((c) => c.raw).join("")).toBe("ܬܶܠܶܒ݂ܺܝܙܝܳܘܢ");
   });
 
-  test("evaluatePhoneticTyping accepteert diakriet-vrije varianten en 1 typfout bij >= 4 tekens", () => {
+  test("evaluatePhoneticTyping accepts diacritic-free variants and 1 typo for length >= 4", () => {
     const slomo = SAMPLE_WORDS[0];
     expect(evaluatePhoneticTyping("slomo", slomo)).toMatchObject({
       verdict: "exact",
@@ -57,7 +57,7 @@ describe("suraytLinguistics", () => {
     });
   });
 
-  test("pickPhonologicalDistractors kiest unieke afleiders zonder het doelwoord", () => {
+  test("pickPhonologicalDistractors selects unique distractors excluding the target word", () => {
     const distractors = pickPhonologicalDistractors(
       SAMPLE_WORDS[0],
       SAMPLE_WORDS,

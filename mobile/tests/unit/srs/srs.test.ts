@@ -26,14 +26,14 @@ function makeCard(overrides: Partial<SrsCardRow> = {}): SrsCardRow {
 }
 
 describe("SRS Engine", () => {
-  test("deriveRatingFromPerformance schaalt juistheid en reactiesnelheid", () => {
+  test("deriveRatingFromPerformance maps accuracy and response latency to ratings 1-4", () => {
     expect(deriveRatingFromPerformance(false, 1200)).toBe(1);
     expect(deriveRatingFromPerformance(true, 1800)).toBe(4);
     expect(deriveRatingFromPerformance(true, 4500)).toBe(3);
     expect(deriveRatingFromPerformance(true, 9000)).toBe(2);
   });
 
-  test("nieuw woord groeit via learning -> review -> mastered", () => {
+  test("new card progresses through learning -> review -> mastered", () => {
     const now = 1_700_000_000_000;
     const r1 = calculateNextSrsState({
       card: makeCard(),
@@ -72,7 +72,7 @@ describe("SRS Engine", () => {
     expect(r4.status).toBe("mastered");
   });
 
-  test("fout antwoord reset repetitions en correctStreak en verhoogt lapses", () => {
+  test("incorrect answer resets repetitions and correctStreak and increments lapses", () => {
     const r = calculateNextSrsState({
       card: makeCard({
         status: "review",

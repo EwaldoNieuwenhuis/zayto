@@ -38,8 +38,8 @@ export interface LessonStep {
 }
 
 /**
- * Bouwt 4 unieke keuzes (1 juist + 3 afleiders). Gebruikt fonologisch verwante
- * afleiders bij 'audio_only' zodat het gehoor echt minimale paren onderscheidt.
+ * Builds 4 unique multiple-choice options (1 correct + 3 distractors).
+ * Uses phonologically similar distractors for 'audio_only' to train minimal-pair listening.
  */
 export function buildOptionsForWord(
   target: WordRow,
@@ -88,7 +88,7 @@ export function buildOptionsForWord(
 }
 
 /**
- * Bouwt 4 opties voor een Mini-Dialoog luistervraag uit echte hoofdstukzinnen.
+ * Builds 4 options for a mini-dialogue listening question from chapter sentences.
  */
 export function buildDialogueOptions(
   target: SentenceRow,
@@ -115,12 +115,12 @@ export function buildDialogueOptions(
 }
 
 /**
- * Bouwt een 2+2 scaffolded multi-skill les-sessie met strikte 2-kanaals focus:
- * - Blok A: Audio-eerst Intro (1 & 2) -> Receptief (Surayt -> NL)
- * - Blok B: Audio-eerst Intro (3 & 4) -> Receptief (Surayt -> NL)
- * - Blok C: Multi-skill (Puur Luisteren met fonologische afleiders, Puur Serto Lezen,
- *           RTL Serto-letterbouwer / Fonetisch Typen)
- * - Optioneel Blok D: 1 echte Mini-Dialoog luistervraag uit dit hoofdstuk
+ * Builds a 2+2 scaffolded multi-skill lesson session with strict 2-channel focus:
+ * - Block A: Audio-first Intro (1 & 2) -> Receptive (Surayt -> NL) -> Speaking shadow
+ * - Block B: Audio-first Intro (3 & 4) -> Receptive (Surayt -> NL) -> Speaking shadow
+ * - Block C: Multi-skill (Audio-only with phonological distractors, Pure Serto reading,
+ *            RTL Serto tile builder / Phonetic typing)
+ * - Optional Block D: 1 mini-dialogue listening question from the chapter
  */
 export function buildLessonSteps(
   batchWords: WordRow[],
@@ -177,13 +177,13 @@ export function buildLessonSteps(
   const groupA = batchWords.slice(0, 2);
   const groupB = batchWords.slice(2, 4);
 
-  // Blok A: Ontdek 1 & 2 -> Receptief toetsen -> 1 Spreek-stap
+  // Block A: Discover 1 & 2 -> Receptive quiz -> 1 Speaking step
   for (const w of groupA) pushStep("intro", w);
   for (const w of shuffle(groupA)) pushStep("surayt_to_nl", w);
   const speakA = groupA.find((w) => Boolean(w.audioUrl));
   if (speakA) pushStep("speak_shadow", speakA);
 
-  // Blok B: Ontdek 3 & 4 -> Receptief toetsen -> 1 Spreek-stap
+  // Block B: Discover 3 & 4 -> Receptive quiz -> 1 Speaking step
   if (groupB.length > 0) {
     for (const w of groupB) pushStep("intro", w);
     for (const w of shuffle(groupB)) pushStep("surayt_to_nl", w);
@@ -191,7 +191,7 @@ export function buildLessonSteps(
     if (speakB) pushStep("speak_shadow", speakB);
   }
 
-  // Blok C: 1 vraag per woord in roterende moeilijkere modaliteiten
+  // Block C: 1 question per word across rotating harder modalities
   const mixed = shuffle(batchWords);
   mixed.forEach((w, idx) => {
     const graphemes = splitSertoGraphemes(w.suraytSerto);
@@ -206,7 +206,7 @@ export function buildLessonSteps(
     }
   });
 
-  // Blok D: 1 echte Mini-Dialoog luistervraag als het hoofdstuk >= 4 zinnen heeft
+  // Block D: 1 mini-dialogue listening question when the chapter has >= 4 sentences
   if (dialogueSentences.length >= 4) {
     const picked = shuffle(dialogueSentences)[0];
     seq += 1;
@@ -224,9 +224,9 @@ export function buildLessonSteps(
 }
 
 /**
- * SRS Modaliteits-Rotatie: kiest voor elke herhalingskaart automatisch de volgende
- * nog niet beheerste vaardigheid (Luisteren -> Puur Serto -> Letterbouwer/Typen),
- * met automatische Zow'e-afbouw voor review/mastered kaarten.
+ * SRS Modality Rotation: selects the next unmastered skill channel per review card
+ * (Listening -> Pure Serto -> Tile Builder / Typing) with automatic Zow'e fading
+ * for review/mastered cards.
  */
 export function buildReviewStepForCard(
   card: DueReviewCard,
@@ -251,7 +251,7 @@ export function buildReviewStepForCard(
         ? "serto_tile_build"
         : "nl_to_surayt_type";
   } else {
-    // Alle 4 kanalen al 1x gehaald -> roteer op basis van repetities
+    // All 4 channels already passed once -> rotate based on repetition count
     const cycle: LessonStepType[] = [
       "audio_only",
       "serto_only_to_nl",

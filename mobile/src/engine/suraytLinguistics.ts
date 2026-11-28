@@ -1,8 +1,8 @@
 import { WordRow } from "../db/schema";
 
 /**
- * Stript Syrische grammaticale annotaties tussen haakjes zoals (ܐܬܹ), (ܐܰܬ݂), (ܥܡ)
- * en losse kashida/verbindingsstreepjes uit een Serto-string.
+ * Strips parenthetical Syriac grammatical annotations such as (ܐܬܹ), (ܐܰܬ݂), (ܥܡ)
+ * and stray kashida/tatweel connectors from a Serto string.
  */
 export function cleanSertoDisplay(raw?: string | null): string {
   if (!raw) return "";
@@ -14,21 +14,21 @@ export function cleanSertoDisplay(raw?: string | null): string {
 }
 
 /**
- * Splits een West-Syrisch (Serto) woord in losse Unicode-letterclusters
- * (basisletter \u0710-\u072F + direct volgende Zow'e klinkertekens/diacritica \u0730-\u074A).
- * Retourneert de clusters in logische (RTL-typ) volgorde.
+ * Splits a Western Syriac (Serto) word into Unicode grapheme clusters
+ * (base letter \u0710-\u072F + following Zow'e vowels/diacritics \u0730-\u074A).
+ * Returns clusters in logical (RTL typing) order.
  */
 export function splitSertoGraphemes(serto: string): string[] {
   const cleaned = cleanSertoDisplay(serto);
   if (!cleaned) return [];
-  // Neem alleen het eerste hoofdbegrip als er komma's/slashes in staan
+  // Keep only the primary headword when commas/slashes are present
   const clean = cleaned.split(/[,،/]/)[0].trim();
   const clusters: string[] = [];
   const chars = Array.from(clean);
 
   for (const ch of chars) {
     const code = ch.codePointAt(0) ?? 0;
-    // Sla spaties en leestekens over
+    // Skip whitespace and punctuation
     if (/\s/.test(ch) || /[.,;:!?()[\]{}"'«»\-–—]/.test(ch)) {
       continue;
     }
@@ -46,7 +46,7 @@ export function splitSertoGraphemes(serto: string): string[] {
   return clusters;
 }
 
-// Syrische letters die alleen naar rechts verbinden (niet naar de volgende letter links)
+// Syriac letters that only join to the right (never to the following letter on the left)
 const SYRIAC_RIGHT_JOIN_ONLY = new Set([
   0x0710, // Alaph ܐ
   0x0715, // Dalath ܕ
@@ -66,8 +66,8 @@ function canJoinLeft(grapheme: string): boolean {
 }
 
 /**
- * Geeft een losse Serto-lettertegel de echte contextuele vorm (begin/midden/eind)
- * via Unicode Zero-Width Joiner (\u200D), rekening houdend met niet-links-verbindende letters.
+ * Formats a single Serto letter tile in its true contextual form (initial/medial/final)
+ * via Unicode Zero-Width Joiner (\u200D), respecting right-join-only letters.
  */
 export function formatContextualSertoTile(
   graphemes: string[],
@@ -88,10 +88,10 @@ export interface SertoTileChunk {
 }
 
 /**
- * Bouwt leesbare Serto-tegels:
- * - Korte woorden (2-4 letters): losse contextuele lettertegels.
- * - Langere woorden (5+ letters): gegroepeerd in verbonden 2-letter lettergrepen
- *   zodat er geen piepkleine stip-letters ontstaan en lange woorden compact blijven.
+ * Builds legible Serto tiles:
+ * - Short words (2-4 letters): individual contextual letter tiles.
+ * - Longer words (5+ letters): grouped into connected 2-3 letter syllable chunks
+ *   to avoid tiny dot-like isolated letters and keep multi-row grids compact.
  */
 export function buildSertoTileChunks(serto: string): SertoTileChunk[] {
   const graphemes = splitSertoGraphemes(serto);
@@ -107,8 +107,8 @@ export function buildSertoTileChunks(serto: string): SertoTileChunk[] {
   const chunks: SertoTileChunk[] = [];
   let i = 0;
   while (i < graphemes.length) {
-    // Voorkom een eenzame 1-letter staart aan het eind door de laatste 3 als 3 of 2+1 te verdelen:
-    // bij 5 letters -> 2 + 3; bij 6 -> 2 + 2 + 2; bij 7 -> 2 + 2 + 3; bij 8 -> 2 + 2 + 2 + 2
+    // Avoid a lone 1-letter tail at the end by grouping the last 3 together:
+    // 5 -> 2+3; 6 -> 2+2+2; 7 -> 2+2+3; 8 -> 2+2+2+2
     const remaining = graphemes.length - i;
     const take = remaining === 3 ? 3 : Math.min(2, remaining);
     const slice = graphemes.slice(i, i + take);
@@ -127,7 +127,7 @@ export function buildSertoTileChunks(serto: string): SertoTileChunk[] {
 }
 
 /**
- * Stript rauwe woordenboek-annotaties zoals (m.), (f.), (pl.), (v.), (L.3) uit Latijnse weergave.
+ * Strips raw dictionary annotations such as (m.), (f.), (pl.), (v.), (L.3) from Latin display.
  */
 export function cleanLatinDisplay(raw?: string | null): string {
   if (!raw) return "";
@@ -138,7 +138,7 @@ export function cleanLatinDisplay(raw?: string | null): string {
 }
 
 /**
- * Normaliseert Latijnse Surayt-invoer voor diakriet-tolerante vergelijking.
+ * Normalizes Latin Surayt input for diacritic-tolerant comparison.
  */
 export function normalizeForTypingCheck(raw: string): string {
   return raw
@@ -192,8 +192,8 @@ export interface PhoneticTypingResult {
 }
 
 /**
- * Evalueert fonetische Latijnse invoer tegen zowel suraytLat als alle varianten in suraytLatSearch
- * (bijv. 'slomo' en 'shlomo' voor 'šlomo'). 1 typfout bij woorden >= 4 tekens telt als 'almost' (goed).
+ * Evaluates phonetic Latin input against both suraytLat and all variants in suraytLatSearch
+ * (e.g., 'slomo' and 'shlomo' for 'šlomo'). 1 typo on words >= 4 chars counts as 'almost' (correct).
  */
 export function evaluatePhoneticTyping(
   userInput: string,
@@ -206,7 +206,7 @@ export function evaluatePhoneticTyping(
     return { verdict: "wrong", isCorrect: false, expectedDisplay };
   }
 
-  // Verzamel alle geldige varianten (bijv. "slomo", "shlomo", en eerste vorm bij komma's)
+  // Collect all valid variants (e.g., "slomo", "shlomo", and primary form before commas)
   const rawCandidates = new Set<string>();
   rawCandidates.add(target.suraytLat);
   rawCandidates.add(target.suraytLat.split(/[,/]/)[0]);
@@ -239,7 +239,7 @@ export function evaluatePhoneticTyping(
 }
 
 /**
- * Extraheert een vereenvoudigd medeklinker-skelet voor fonologische gelijkenis (minimale paren).
+ * Extracts a simplified consonant skeleton for phonological similarity (minimal pairs).
  */
 function consonantSkeleton(text: string): string {
   return normalizeForTypingCheck(text)
@@ -249,7 +249,7 @@ function consonantSkeleton(text: string): string {
 }
 
 /**
- * Kiest fonologisch verwante afleiders voor puur-luistervragen (minimale paren / gedeelde klanken).
+ * Selects phonologically similar distractors for audio-only questions (minimal pairs / shared sounds).
  */
 export function pickPhonologicalDistractors(
   target: WordRow,
@@ -274,7 +274,7 @@ export function pickPhonologicalDistractors(
     const candSkel = consonantSkeleton(cand.suraytLat);
     let score = 0;
 
-    // Bonus voor gedeelde begin- of eindklank
+    // Bonus for shared initial or final consonant
     if (targetSkel[0] && targetSkel[0] === candSkel[0]) score += 3;
     if (
       targetSkel.length > 1 &&
@@ -282,13 +282,13 @@ export function pickPhonologicalDistractors(
     ) {
       score += 2;
     }
-    // Bonus voor kleine Levenshtein-afstand in medeklinkerskelet
+    // Bonus for small Levenshtein distance in consonant skeleton
     const skelDist = levenshteinDistance(targetSkel, candSkel);
     score += Math.max(0, 5 - skelDist);
-    // Bonus voor vergelijkbare woordlengte
+    // Bonus for similar word length
     const lenDiff = Math.abs(target.suraytLat.length - cand.suraytLat.length);
     score += Math.max(0, 3 - lenDiff);
-    // Klein beetje ruis zodat niet altijd exact dezelfde 3 verschijnen
+    // Small random jitter so the exact same 3 distractors do not always appear
     score += Math.random() * 1.5;
 
     scored.push({ word: cand, score });

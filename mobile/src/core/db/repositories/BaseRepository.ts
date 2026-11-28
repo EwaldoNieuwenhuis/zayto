@@ -5,9 +5,9 @@ import * as schema from "../../../db/schema";
 export type SuraytDrizzleDb = BaseSQLiteDatabase<"sync", any, typeof schema>;
 
 /**
- * Abstracte basisklasse voor alle Drizzle ORM Repositories.
- * Ondersteunt dependency injection van een in-memory sql.js Drizzle DB in tests
- * en valt in productie automatisch terug op de actieve app-database.
+ * Abstract base class for all Drizzle ORM repositories.
+ * Supports dependency injection of an in-memory sql.js Drizzle DB in tests
+ * and falls back to the active app database in production.
  */
 export abstract class BaseRepository {
   private readonly injectedDb?: SuraytDrizzleDb;

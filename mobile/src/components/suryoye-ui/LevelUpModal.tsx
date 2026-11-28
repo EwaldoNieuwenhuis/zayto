@@ -183,13 +183,13 @@ export const LevelUpModal: React.FC = () => {
       onRequestClose={dismissLevelUp}
     >
       <View style={styles.backdrop}>
-        {/* Vallende confetti-deeltjes */}
+        {/* Falling confetti particles */}
         {CONFETTI_SEEDS.map((seed) => (
           <ConfettiPiece key={seed.id} seed={seed} active={visible} />
         ))}
 
         <View style={styles.centerContent}>
-          {/* Roterende gouden zonnestralen + Embleem */}
+          {/* Rotating golden sunrays + emblem */}
           <View style={styles.emblemStage}>
             <Animated.View style={[styles.raysWrap, raysAnimStyle]}>
               <Svg width={260} height={260} viewBox="0 0 260 260">

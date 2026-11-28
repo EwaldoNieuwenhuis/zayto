@@ -1,7 +1,7 @@
 import { useAppStore } from "../store/useAppStore";
 
 export const SURYOYE_PALETTE = {
-  // Primaire erfgoedkleuren (Tur Abdin, Midyat, Mor Gabriel)
+  // Primary heritage colors (Tur Abdin, Midyat, Mor Gabriel)
   manuscriptCrimson: "#8C1D24",
   manuscriptCrimsonLight: "#A8242C",
   manuscriptCrimsonSoft: "rgba(140, 29, 36, 0.12)",
@@ -16,12 +16,12 @@ export const SURYOYE_PALETTE = {
   olive: "#4A5D4E",
   oliveSoft: "rgba(74, 93, 78, 0.15)",
 
-  // Statuskleuren
+  // Status colors
   success: "#2E6F40",
   warning: "#D9822B",
   error: "#B91C1C",
 
-  // Light Mode (Midyat Kalksteen & Perkament)
+  // Light Mode (Midyat Limestone & Parchment)
   light: {
     background: "#F6F0E6",
     surface: "#EFE6D5",
@@ -33,7 +33,7 @@ export const SURYOYE_PALETTE = {
     textMuted: "#877B6E",
   },
 
-  // Dark Mode (Mesopotamisch Nachtblauw / Basalt & Koper)
+  // Dark Mode (Mesopotamian Night / Basalt & Copper)
   dark: {
     background: "#161412",
     surface: "#211E1A",

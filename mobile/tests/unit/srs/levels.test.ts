@@ -5,21 +5,21 @@ import {
 } from "../../../src/engine/levels";
 
 describe("Level Engine", () => {
-  test("start op level 1 met 0 XP", () => {
+  test("starts at level 1 with 0 XP", () => {
     const p = getLevelProgress(0);
     expect(p.level).toBe(1);
     expect(p.tier.titleSuraytLat).toBe("Yolufo");
     expect(p.xpForNextLevel).toBe(xpStepForLevel(1));
   });
 
-  test("stijgt naar level 2 zodra xpStepForLevel(1) bereikt is", () => {
+  test("advances to level 2 once xpStepForLevel(1) is reached", () => {
     const step1 = xpStepForLevel(1);
     const p = getLevelProgress(step1);
     expect(p.level).toBe(2);
     expect(p.xpIntoLevel).toBe(0);
   });
 
-  test("koppelt hogere levels aan de juiste Tur Abdin rangen", () => {
+  test("maps higher levels to the expected Tur Abdin rank tiers", () => {
     expect(getTierForLevel(1).titleSuraytLat).toBe("Yolufo");
     expect(getTierForLevel(4).titleSuraytLat).toBe("Qaroyo");
     expect(getTierForLevel(7).titleSuraytLat).toBe("Mšamšono");

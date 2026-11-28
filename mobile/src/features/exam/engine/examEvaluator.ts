@@ -13,8 +13,8 @@ const PILLAR_LABELS: Record<ExamPillar, string> = {
 };
 
 /**
- * Conjunctieve beoordeling voor hoofdstuk- en fasetoetsen:
- * Geslaagd bij >= 80% totaalscore EN >= 60% op elke getoetste pijler.
+ * Conjunctive scoring for chapter and phase exams:
+ * Passed when total score >= 80% AND every tested pillar scores >= 60%.
  */
 export function evaluateExam(
   questions: ExamQuestion[],

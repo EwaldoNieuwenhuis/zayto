@@ -28,12 +28,12 @@ export default function RootLayout() {
         try {
           syncUserStatsFromDb();
         } catch (syncErr) {
-          console.warn("Kon user stats niet uit SQLite synchroniseren:", syncErr);
+          console.warn("Failed to sync user stats from SQLite:", syncErr);
         }
         if (mounted) setDbReady(true);
       })
       .catch((err) => {
-        console.error("Fout bij initialiseren van surayt.db:", err);
+        console.error("Failed to initialize surayt.db:", err);
         if (mounted) setDbError(String(err));
       });
     return () => {
@@ -41,7 +41,7 @@ export default function RootLayout() {
     };
   }, []);
 
-  // Automatische middernacht- & foreground-sync van todayXp, totalXp en streak
+  // Automatic midnight & foreground sync of todayXp, totalXp, and streak
   useEffect(() => {
     if (!dbReady) return;
     const sub = AppState.addEventListener("change", (nextState) => {

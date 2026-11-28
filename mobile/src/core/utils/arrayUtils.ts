@@ -1,5 +1,5 @@
 /**
- * Fisher-Yates shuffle (gecentraliseerde utility voor lessen, toetsen en tegelbouwer).
+ * Fisher-Yates shuffle (shared utility for lessons, exams, and tile builder).
  */
 export function shuffle<T>(items: readonly T[]): T[] {
   const copy = [...items];

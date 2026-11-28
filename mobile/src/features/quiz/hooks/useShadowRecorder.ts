@@ -14,7 +14,7 @@ import { suraytAudio } from "../../../engine/audio";
 export type PlaybackPhase = "idle" | "native" | "user";
 
 /**
- * Beheert houd-ingedrukt audio-opname en sequentiële A/B-vergelijking (Native -> Gebruiker).
+ * Manages hold-to-record audio capture and sequential A/B comparison (Native -> User).
  */
 export function useShadowRecorder(word: WordRow) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);

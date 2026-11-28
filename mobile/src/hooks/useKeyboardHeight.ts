@@ -3,9 +3,8 @@ import { Keyboard, KeyboardEvent, Platform } from "react-native";
 import { Easing, useSharedValue, withTiming } from "react-native-reanimated";
 
 /**
- * Cross-platform keyboard height hook die op zowel iOS (keyboardWillShow)
- * als Android 15+ edge-to-edge (keyboardDidShow) een vloeiende Reanimated
- * SharedValue én React state levert.
+ * Cross-platform keyboard height hook providing a smooth Reanimated SharedValue
+ * and React state on both iOS (keyboardWillShow) and Android 15+ edge-to-edge (keyboardDidShow).
  */
 export function useKeyboardHeight() {
   const [keyboardHeight, setKeyboardHeight] = useState(0);

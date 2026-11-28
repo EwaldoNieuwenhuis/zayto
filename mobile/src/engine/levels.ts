@@ -76,8 +76,8 @@ export const LEVEL_TIERS: LevelTier[] = [
 ];
 
 /**
- * Benodigde XP voor de stap van level `level` naar `level + 1`.
- * Vloeiende, onbeperkte curve: Lvl 1->2 = 90 XP, 2->3 = 210 XP, 3->4 = 360 XP, enz.
+ * Required XP to advance from `level` to `level + 1`.
+ * Smooth unbounded curve: Lvl 1->2 = 90 XP, 2->3 = 210 XP, 3->4 = 360 XP, etc.
  */
 export function xpStepForLevel(level: number): number {
   const safeLevel = Math.max(1, level);

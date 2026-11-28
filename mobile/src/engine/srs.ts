@@ -1,6 +1,6 @@
 import { SrsCardRow, SrsStatus } from "../db/schema";
 
-export type ReviewRating = 1 | 2 | 3 | 4; // 1 = Opnieuw (Again), 2 = Moeilijk (Hard), 3 = Goed (Good), 4 = Makkelijk (Easy)
+export type ReviewRating = 1 | 2 | 3 | 4; // 1 = Again, 2 = Hard, 3 = Good, 4 = Easy
 
 export interface SrsCalculationInput {
   card: SrsCardRow;
@@ -31,18 +31,18 @@ const MIN_EASINESS = 1.3;
 const MAX_EASINESS = 3.2;
 
 /**
- * Berekent een automatische ReviewRating (1-4) op basis van juistheid en reactiesnelheid (fluency)
- * wanneer een oefening (bijv. MultipleChoice of AudioMatch) binair (goed/fout) is.
+ * Derives an automatic ReviewRating (1-4) from correctness and response latency (fluency)
+ * for binary exercises (e.g., multiple choice or audio match).
  */
 export function deriveRatingFromPerformance(isCorrect: boolean, responseTimeMs: number): ReviewRating {
   if (!isCorrect) return 1; // Again
-  if (responseTimeMs <= 2400) return 4; // Easy (directe vlotheid)
-  if (responseTimeMs <= 6500) return 3; // Good (normale herkenning)
-  return 2; // Hard (correct, maar lang moeten ontcijferen)
+  if (responseTimeMs <= 2400) return 4; // Easy (instant fluency)
+  if (responseTimeMs <= 6500) return 3; // Good (normal recall)
+  return 2; // Hard (correct, but slow recall)
 }
 
 /**
- * Voert de FSRS / SM-2 berekening uit voor een individuele Surayt kaart.
+ * Computes the next hybrid FSRS / SM-2 scheduling state for a single Surayt card.
  */
 export function calculateNextSrsState(input: SrsCalculationInput): SrsCalculationResult {
   const { card, rating } = input;
@@ -53,21 +53,21 @@ export function calculateNextSrsState(input: SrsCalculationInput): SrsCalculatio
   const totalReviews = card.totalReviews + 1;
   const totalCorrect = card.totalCorrect + (isCorrect ? 1 : 0);
 
-  // Voortschrijdend gemiddelde van de reactietijd (exponential moving average na eerste review)
+  // Exponential moving average of response latency after the first review
   const avgResponseMs =
     card.totalReviews === 0
       ? clampedResponseMs
       : Math.round(card.avgResponseMs * 0.7 + clampedResponseMs * 0.3);
 
-  // 1. Update FSRS Difficulty (schaal 1.0 - 10.0)
+  // 1. Update FSRS Difficulty (scale 1.0 - 10.0)
   const difficultyDelta = (3 - rating) * 0.65;
   const difficulty = Number(
     Math.min(10.0, Math.max(1.0, card.difficulty + difficultyDelta)).toFixed(2)
   );
 
   // 2. Update SM-2 Easiness Factor
-  // SM-2 formule: EF' = EF + (0.1 - (4 - rating) * (0.08 + (4 - rating) * 0.02))
-  const q = rating + 1; // Schaal 2..5 voor klassieke SM-2 vergelijking
+  // SM-2 formula: EF' = EF + (0.1 - (4 - rating) * (0.08 + (4 - rating) * 0.02))
+  const q = rating + 1; // Scale 2..5 for classic SM-2 equation
   const efDelta = 0.1 - (5 - q) * (0.08 + (5 - q) * 0.02);
   const easinessFactor = Number(
     Math.min(MAX_EASINESS, Math.max(MIN_EASINESS, card.easinessFactor + efDelta)).toFixed(2)
@@ -82,7 +82,7 @@ export function calculateNextSrsState(input: SrsCalculationInput): SrsCalculatio
   let status: SrsStatus = card.status;
 
   if (!isCorrect) {
-    // Fout beantwoord (Rating 1 - Again): kaart vervalt naar korte leer-interval (10 minuten)
+    // Incorrect answer (Rating 1 - Again): drop back to short learning interval (10 minutes)
     repetitions = 0;
     lapses = card.lapses + 1;
     correctStreak = 0;
@@ -91,11 +91,11 @@ export function calculateNextSrsState(input: SrsCalculationInput): SrsCalculatio
     status = "learning";
     nextReviewAt = nowMs + 10 * MS_PER_MINUTE;
   } else {
-    // Correct beantwoord (Rating 2, 3 of 4)
+    // Correct answer (Rating 2, 3, or 4)
     repetitions = card.repetitions + 1;
     correctStreak = card.correctStreak + 1;
 
-    // Fluency modifier op basis van reactietijd
+    // Fluency modifier based on response latency
     const fluencyFactor = clampedResponseMs < 2200 ? 1.12 : clampedResponseMs > 8000 ? 0.88 : 1.0;
 
     if (repetitions === 1) {
@@ -112,7 +112,7 @@ export function calculateNextSrsState(input: SrsCalculationInput): SrsCalculatio
       stability = Number((intervalDays * (11 - difficulty) * 0.15).toFixed(2));
     }
 
-    // Bepaal de status (New -> Learning -> Review -> Mastered)
+    // Determine card status (New -> Learning -> Review -> Mastered)
     if (intervalDays >= 21 && correctStreak >= 4) {
       status = "mastered";
     } else if (repetitions >= 2) {

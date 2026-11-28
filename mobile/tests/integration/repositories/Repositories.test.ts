@@ -8,7 +8,7 @@ import { lessons, srsCards, words } from "../../../src/db/schema";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
-  test("ExamRepository slaat sessies op, hervat ze en bewaart bestScore & remediation", async () => {
+  test("ExamRepository persists and resumes sessions and tracks bestScore and remediation", async () => {
     const { db } = await createTestDrizzleDb();
     const repo = new ExamRepository(db as any);
 
@@ -28,7 +28,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(resumed?.currentIndex).toBe(3);
     expect(resumed?.leaveWarnings).toBe(1);
 
-    // 1e poging gezakt -> needsRemediation = true, sessie gewist
+    // 1st attempt failed -> needsRemediation = true, active session cleared
     const failOutcome = repo.recordOutcome({
       examKey: "chapter_lesson_01",
       examType: "chapter",
@@ -41,11 +41,11 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(failOutcome.remediationWordIds).toEqual(["w_slomo", "w_mes"]);
     expect(repo.getActiveSession("chapter_lesson_01")).toBeNull();
 
-    // Remediation afronden ontgrendelt toets
+    // Completing remediation unlocks the exam
     repo.clearRemediation("chapter_lesson_01");
     expect(repo.getResult("chapter_lesson_01")?.needsRemediation).toBe(false);
 
-    // 2e poging gehaald -> passed = true, bestScore = 92
+    // 2nd attempt passed -> passed = true, bestScore = 92
     const passOutcome = repo.recordOutcome({
       examKey: "chapter_lesson_01",
       examType: "chapter",
@@ -58,7 +58,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(passOutcome.attempts).toBe(2);
   });
 
-  test("LessonRepository & WordRepository berekenen eerlijke chapterState via Drizzle ORM", async () => {
+  test("LessonRepository and WordRepository compute honest chapterState via Drizzle ORM", async () => {
     const { db } = await createTestDrizzleDb();
     const lessonRepo = new LessonRepository(db as any);
     const wordRepo = new WordRepository(db as any);
@@ -91,13 +91,13 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
         .run();
     }
 
-    // Alle 4 woorden hebben repetitions >= 1, maar toets nog niet gehaald -> ready_for_exam
+    // All 4 words have repetitions >= 1, exam not yet passed -> ready_for_exam
     const beforeExam = lessonRepo.getAllWithProgress();
     expect(beforeExam).toHaveLength(1);
     expect(beforeExam[0].learnedWords).toBe(4);
     expect(beforeExam[0].chapterState).toBe("ready_for_exam");
 
-    // Na halen hoofdstuktoets -> passed
+    // After passing the chapter exam -> passed
     examRepo.recordOutcome({
       examKey: "chapter_lesson_01",
       examType: "chapter",
@@ -109,7 +109,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(afterExam[0].chapterState).toBe("passed");
     expect(afterExam[0].bestExamScore).toBe(90);
 
-    // WordRepository zoekfunctie
+    // WordRepository dictionary search
     const found = wordRepo.searchDictionary("slomo");
     expect(found.map((w) => w.id)).toContain("w_slomo");
   });

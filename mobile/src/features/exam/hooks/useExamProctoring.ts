@@ -15,9 +15,9 @@ interface UseExamProctoringParams {
 }
 
 /**
- * Beheert alle anti-cheat bewakingslagen tijdens een lopende toets:
- * - AppState privacy blur-shield + achtergrond-detectie
- * - Split-screen detectie met 350ms grace-window & RN 0.88 Keyboard.metrics()
+ * Manages all anti-cheat proctoring guards during an active exam:
+ * - AppState privacy blur-shield + background switch detection
+ * - Split-screen detection with 350ms grace window & RN 0.88 Keyboard.metrics()
  * - Android BackHandler lock
  */
 export function useExamProctoring({

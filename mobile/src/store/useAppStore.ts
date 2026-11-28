@@ -16,7 +16,7 @@ interface AppState {
   scriptMode: ScriptDisplayMode;
   themeMode: ThemeMode;
 
-  // Permanente stats (altijd gesynchroniseerd vanuit SQLite daily_activity)
+  // Persistent stats (always synchronized from SQLite daily_activity)
   totalXp: number;
   todayXp: number;
   dailyGoalXp: number;
@@ -24,7 +24,7 @@ interface AppState {
   longestStreak: number;
   lastActiveDateIso: string | null;
 
-  // Globale Level-Up viering queue
+  // Global Level-Up celebration queue
   pendingLevelUp: LevelUpEvent | null;
   showLevelUpModal: boolean;
 

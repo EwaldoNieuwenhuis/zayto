@@ -52,8 +52,8 @@ function makeQuestions(): ExamQuestion[] {
   ];
 }
 
-describe("examEngine.evaluateExam (Conjunctieve beoordeling)", () => {
-  test("slaagt bij >= 80% totaal én >= 60% op elke pijler", () => {
+describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
+  test("passes when total score >= 80% and every pillar >= 60%", () => {
     const questions = makeQuestions();
     const answers: ExamAnswer[] = questions.map((q) => ({
       questionId: q.id,
@@ -69,9 +69,9 @@ describe("examEngine.evaluateExam (Conjunctieve beoordeling)", () => {
     expect(res.missedWordIds).toHaveLength(0);
   });
 
-  test("zakt wanneer 1 pijler onder 60% zakt ondanks hoge score op andere pijlers", () => {
+  test("fails when one pillar drops below 60% despite high scores on other pillars", () => {
     const questions = makeQuestions();
-    // 4/6 = 67%, en listening = 0/2 = 0%
+    // 4/6 = 67% overall, and listening = 0/2 = 0%
     const answers: ExamAnswer[] = questions.map((q) => ({
       questionId: q.id,
       wordId: q.word.id,

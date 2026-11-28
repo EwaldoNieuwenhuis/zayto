@@ -16,7 +16,7 @@ export interface RawSqliteSyncAdapter {
 let rawSqliteAdapter: RawSqliteSyncAdapter | null = null;
 
 /**
- * Normaliseert query parameters voor sql.js (bijv. booleans naar 0/1).
+ * Normalizes query parameters for sql.js (e.g., booleans to 0/1).
  */
 function normalizeParams(params?: any[]): any[] {
   if (!params || !Array.isArray(params)) return [];
@@ -28,24 +28,24 @@ function normalizeParams(params?: any[]): any[] {
 }
 
 /**
- * Initialiseert de SQLite database in de browser via sql.js (WebAssembly).
- * Laadt exact hetzelfde gebundelde surayt.db bestand als op Android en iOS.
+ * Initializes the SQLite database in the browser via sql.js (WebAssembly).
+ * Loads the same bundled surayt.db file used on Android and iOS into memory.
  */
 export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>> {
   if (drizzleInstance) {
     return drizzleInstance;
   }
 
-  // 1. Haal de gebundelde surayt.db asset op
+  // 1. Fetch the bundled surayt.db asset
   const asset = Asset.fromModule(require("../../assets/database/surayt.db"));
   await asset.downloadAsync();
   const dbUri = asset.localUri || asset.uri;
 
   if (!dbUri) {
-    throw new Error("Kon gebundelde surayt.db asset niet laden op het web.");
+    throw new Error("Failed to load bundled surayt.db asset on web.");
   }
 
-  // 2. Download parallel de database data en de exact passende WebAssembly binary voor de geïnstalleerde sql.js versie
+  // 2. Download database bytes and matching sql.js WebAssembly binary in parallel
   const sqlJsVersion: string = require("sql.js/package.json").version;
   const wasmUrl = `https://cdn.jsdelivr.net/npm/sql.js@${sqlJsVersion}/dist/sql-wasm.wasm`;
   const [dbResponse, wasmResponse] = await Promise.all([
@@ -54,10 +54,10 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
   ]);
 
   if (!dbResponse.ok) {
-    throw new Error(`Fout bij downloaden van surayt.db: HTTP status ${dbResponse.status}`);
+    throw new Error(`Failed to download surayt.db: HTTP status ${dbResponse.status}`);
   }
   if (!wasmResponse.ok) {
-    throw new Error(`Fout bij downloaden van sql-wasm.wasm: HTTP status ${wasmResponse.status}`);
+    throw new Error(`Failed to download sql-wasm.wasm: HTTP status ${wasmResponse.status}`);
   }
 
   const [dbBuffer, wasmBinary] = await Promise.all([
@@ -65,16 +65,16 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     wasmResponse.arrayBuffer(),
   ]);
 
-  // 3. Initialiseer sql.js WebAssembly met de gedownloade binary (voorkomt Metro MIME-type fouten)
+  // 3. Initialize sql.js WebAssembly with downloaded binary (avoids Metro MIME-type issues)
   const SQL = await initSqlJs({ wasmBinary });
 
   sqlJsDbInstance = new SQL.Database(new Uint8Array(dbBuffer));
 
-  // 4. Bouw de synchrone adapter die compatibel is met expo-sqlite's SQLiteDatabase interface
+  // 4. Build synchronous adapter compatible with expo-sqlite's SQLiteDatabase interface
   rawSqliteAdapter = {
     getAllSync<T = any>(query: string, params: any[] = []): T[] {
       if (!sqlJsDbInstance) {
-        throw new Error("SQLite instance is nog niet geïnitialiseerd.");
+        throw new Error("SQLite instance is not initialized.");
       }
       const stmt = sqlJsDbInstance.prepare(query);
       const cleanParams = normalizeParams(params);
@@ -91,7 +91,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
 
     getFirstSync<T = any>(query: string, params: any[] = []): T | null {
       if (!sqlJsDbInstance) {
-        throw new Error("SQLite instance is nog niet geïnitialiseerd.");
+        throw new Error("SQLite instance is not initialized.");
       }
       const stmt = sqlJsDbInstance.prepare(query);
       const cleanParams = normalizeParams(params);
@@ -108,14 +108,14 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
 
     execSync(sql: string): void {
       if (!sqlJsDbInstance) {
-        throw new Error("SQLite instance is nog niet geïnitialiseerd.");
+        throw new Error("SQLite instance is not initialized.");
       }
       sqlJsDbInstance.exec(sql);
     },
 
     runSync(sql: string, params: any[] = []): { changes: number; lastInsertRowId: number } {
       if (!sqlJsDbInstance) {
-        throw new Error("SQLite instance is nog niet geïnitialiseerd.");
+        throw new Error("SQLite instance is not initialized.");
       }
       const cleanParams = normalizeParams(params);
       sqlJsDbInstance.run(sql, cleanParams);
@@ -126,7 +126,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     },
   };
 
-  // Zorg dat exam-tabellen ook op web altijd bestaan
+  // Ensure exam tables exist on web as well
   sqlJsDbInstance.exec(`
     CREATE TABLE IF NOT EXISTS exam_results (
       exam_key TEXT PRIMARY KEY NOT NULL,
@@ -151,21 +151,21 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     );
   `);
 
-  // 5. Initialiseer Drizzle ORM met de sql.js driver
+  // 5. Initialize Drizzle ORM with the sql.js driver
   drizzleInstance = drizzle(sqlJsDbInstance, { schema });
   return drizzleInstance;
 }
 
 export function getDb(): SQLJsDatabase<typeof schema> {
   if (!drizzleInstance) {
-    throw new Error("Database is nog niet geïnitialiseerd. Roep eerst initializeDatabase() aan.");
+    throw new Error("Database is not initialized. Call initializeDatabase() first.");
   }
   return drizzleInstance;
 }
 
 export function getRawSqlite(): RawSqliteSyncAdapter {
   if (!rawSqliteAdapter) {
-    throw new Error("SQLite instance is nog niet geïnitialiseerd.");
+    throw new Error("SQLite instance is not initialized.");
   }
   return rawSqliteAdapter;
 }

@@ -7,8 +7,8 @@ export const SURAYT_FONTS = {
   sertoBold: "NotoSansSyriacWestern-Bold",
 } as const;
 
-export const SERTO_FONT_SCALE = 1.45;       // +45% optische schaal voor open, leesbaar Serto
-export const SERTO_LINE_HEIGHT_SCALE = 1.55; // +55% lineHeight zodat Zow'e-klinkers nooit clippen of botsen
+export const SERTO_FONT_SCALE = 1.45;       // +45% optical scale for open, legible Serto
+export const SERTO_LINE_HEIGHT_SCALE = 1.55; // +55% lineHeight so Zow'e vowels never clip or collide
 
 export type TypographyVariant = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "hero";
 
@@ -26,8 +26,8 @@ const SYRIAC_UNICODE_REGEX = /[\u0700-\u074F]/;
 const THIN_SPACE = "\u2009";
 
 /**
- * Voegt aan beide zijden een Unicode Thin Space toe zodat Android StaticLayout/Skia
- * voldoende horizontale pixelbreedte reserveert voor cursieve Serto-uiteinden en Zow'e.
+ * Wraps Serto text with a Unicode Thin Space on both sides so Android StaticLayout/Skia
+ * reserves horizontal pixel width for cursive Serto overhangs and Zow'e marks.
  */
 export function padSertoText(text?: string | null): string {
   if (!text) return "";
@@ -37,7 +37,7 @@ export function padSertoText(text?: string | null): string {
 }
 
 /**
- * Detecteert of een string West-Syrische (Serto) Unicode-karakters bevat.
+ * Detects whether a string contains Western Syriac (Serto) Unicode characters.
  */
 export function containsSyriacScript(text?: string | null): boolean {
   if (!text) return false;
@@ -45,8 +45,8 @@ export function containsSyriacScript(text?: string | null): boolean {
 }
 
 /**
- * Genereert de exacte Android-veilige TextStyle voor West-Syrisch (Serto) schrift
- * met 45% grotere fontSize, 55% verhoogde lineHeight en veilige horizontale padding.
+ * Generates the Android-safe TextStyle for Western Syriac (Serto) script
+ * with +45% fontSize, +55% lineHeight, and safe horizontal padding.
  */
 export function getSertoTextStyle(
   variant: TypographyVariant = "md",
@@ -56,7 +56,7 @@ export function getSertoTextStyle(
   const scaledFontSize = Math.round(base.fontSize * SERTO_FONT_SCALE);
   const scaledLineHeight = Math.round(scaledFontSize * SERTO_LINE_HEIGHT_SCALE);
 
-  // Altijd NotoSansSyriacWestern-Regular gebruiken: Bold slaat fijne Serto-bogen en Zow'e dicht
+  // Always use NotoSansSyriacWestern-Regular: Bold collapses fine Serto loops and Zow'e dots
   return {
     fontFamily: SURAYT_FONTS.sertoRegular,
     fontSize: scaledFontSize,
@@ -70,7 +70,7 @@ export function getSertoTextStyle(
 }
 
 /**
- * Genereert de TextStyle voor Latijnse Surayt-transliteratie (inclusief š, ḥ, ṭ, ṣ, ḏ, ṯ).
+ * Generates the TextStyle for Latin Surayt transliteration (including š, ḥ, ṭ, ṣ, ḏ, ṯ).
  */
 export function getLatinTextStyle(
   variant: TypographyVariant = "md",
