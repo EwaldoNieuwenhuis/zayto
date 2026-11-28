@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -96,7 +96,7 @@ jobs:
           echo "Release tag: $RELEASE_TAG (prerelease=$IS_PRERELEASE, signed_with_keystore=$HAS_KEYSTORE)"
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -229,7 +229,7 @@ jobs:
 
       - name: Setup Node.js
         if: steps.check_eas.outputs.enabled == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
