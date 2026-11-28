@@ -34,7 +34,10 @@ const MAX_EASINESS = 3.2;
  * Derives an automatic ReviewRating (1-4) from correctness and response latency (fluency)
  * for binary exercises (e.g., multiple choice or audio match).
  */
-export function deriveRatingFromPerformance(isCorrect: boolean, responseTimeMs: number): ReviewRating {
+export function deriveRatingFromPerformance(
+  isCorrect: boolean,
+  responseTimeMs: number
+): ReviewRating {
   if (!isCorrect) return 1; // Again
   if (responseTimeMs <= 2400) return 4; // Easy (instant fluency)
   if (responseTimeMs <= 6500) return 3; // Good (normal recall)

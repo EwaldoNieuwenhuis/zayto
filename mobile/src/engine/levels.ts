@@ -1,9 +1,5 @@
 export type LevelEmblemId =
-  | "olive_branch"
-  | "scroll_quill"
-  | "qantro_arch"
-  | "calligraphy_star"
-  | "golden_crown";
+  "olive_branch" | "scroll_quill" | "qantro_arch" | "calligraphy_star" | "golden_crown";
 
 export interface LevelTier {
   id: number;

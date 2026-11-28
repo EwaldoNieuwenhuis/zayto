@@ -58,9 +58,7 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
             },
           ]}
         >
-          <Text style={[styles.slowRateLabel, { color: theme.textSecondary }]}>
-            0.75x
-          </Text>
+          <Text style={[styles.slowRateLabel, { color: theme.textSecondary }]}>0.75x</Text>
         </Pressable>
 
         <Pressable

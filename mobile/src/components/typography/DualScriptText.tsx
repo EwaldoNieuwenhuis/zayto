@@ -1,13 +1,5 @@
-import React, { useState } from "react";
-import {
-  Pressable,
-  StyleProp,
-  Text,
-  TextStyle,
-  View,
-  ViewStyle,
-} from "react-native";
-import * as Haptics from "expo-haptics";
+import React from "react";
+import { StyleProp, Text, TextStyle, View, ViewStyle } from "react-native";
 import {
   containsSyriacScript,
   getLatinTextStyle,
@@ -89,8 +81,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
           baseStyle,
           {
             color: color ?? theme.textPrimary,
-            textAlign:
-              align === "auto" ? (isSyriac ? "right" : "left") : align,
+            textAlign: align === "auto" ? (isSyriac ? "right" : "left") : align,
           },
           style,
         ]}
@@ -151,11 +142,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
           {
             maxWidth: "100%",
             alignItems:
-              align === "center"
-                ? "center"
-                : align === "right"
-                ? "flex-end"
-                : "flex-start",
+              align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start",
           },
           containerStyle,
         ]}

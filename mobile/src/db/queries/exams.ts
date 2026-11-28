@@ -30,9 +30,7 @@ export function clearExamRemediation(examKey: string): void {
   examRepository.clearRemediation(examKey);
 }
 
-export function getActiveExamSession(
-  examKey: string
-): PersistedExamSession | null {
+export function getActiveExamSession(examKey: string): PersistedExamSession | null {
   return examRepository.getActiveSession(examKey);
 }
 

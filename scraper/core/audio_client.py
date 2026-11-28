@@ -1,6 +1,6 @@
 import asyncio
 from pathlib import Path
-from typing import Optional
+
 import httpx
 
 
@@ -36,7 +36,7 @@ class AsyncAudioClient:
 
     async def download_to_file(
         self, client: httpx.AsyncClient, url: str, dest: Path
-    ) -> Optional[Path]:
+    ) -> Path | None:
         if dest.exists() and dest.stat().st_size > 0:
             return dest
         dest.parent.mkdir(parents=True, exist_ok=True)

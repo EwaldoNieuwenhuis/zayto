@@ -11,11 +11,7 @@ import {
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
 
-export type ChapterState =
-  | "upcoming"
-  | "in_progress"
-  | "ready_for_exam"
-  | "passed";
+export type ChapterState = "upcoming" | "in_progress" | "ready_for_exam" | "passed";
 
 export interface LessonWithProgress extends LessonRow {
   totalWords: number;
@@ -48,10 +44,7 @@ const STATUS_PRIORITY: Record<string, number> = {
 
 export class LessonRepository extends BaseRepository {
   getById(lessonId: string): LessonRow | null {
-    return (
-      this.db.select().from(lessons).where(eq(lessons.id, lessonId)).get() ??
-      null
-    );
+    return this.db.select().from(lessons).where(eq(lessons.id, lessonId)).get() ?? null;
   }
 
   getByPhaseRange(minOrder: number, maxOrder: number): LessonRow[] {
@@ -65,9 +58,7 @@ export class LessonRepository extends BaseRepository {
 
   getLatestLessonIdForPhase(minOrder: number, maxOrder: number): string {
     const phaseLessons = this.getByPhaseRange(minOrder, maxOrder);
-    return phaseLessons.length > 0
-      ? phaseLessons[phaseLessons.length - 1].id
-      : "";
+    return phaseLessons.length > 0 ? phaseLessons[phaseLessons.length - 1].id : "";
   }
 
   getAllWithProgress(): LessonWithProgress[] {
@@ -90,10 +81,7 @@ export class LessonRepository extends BaseRepository {
     const allExams = this.db.select().from(examResults).all();
     const examByKey = new Map(allExams.map((e) => [e.examKey, e]));
 
-    const countsByLesson = new Map<
-      string,
-      { total: number; learned: number; mastered: number }
-    >();
+    const countsByLesson = new Map<string, { total: number; learned: number; mastered: number }>();
     for (const r of wordProgressRows) {
       if (!r.lessonId) continue;
       const cur = countsByLesson.get(r.lessonId) ?? {
@@ -173,9 +161,7 @@ export class LessonRepository extends BaseRepository {
     const rows = this.db
       .select()
       .from(sentences)
-      .where(
-        and(inArray(sentences.lessonId, lessonIds), isNotNull(sentences.audioUrl))
-      )
+      .where(and(inArray(sentences.lessonId, lessonIds), isNotNull(sentences.audioUrl)))
       .limit(limit)
       .all();
 
@@ -211,9 +197,7 @@ export class LessonRepository extends BaseRepository {
 
     const allLessonWords = joined.map((r) => r.word);
     const totalLessonWords = allLessonWords.length;
-    const learnedLessonWords = joined.filter(
-      (r) => (r.repetitions ?? 0) >= 1
-    ).length;
+    const learnedLessonWords = joined.filter((r) => (r.repetitions ?? 0) >= 1).length;
 
     const batchWords = allLessonWords.slice(0, batchSize);
     let distractorPool = [...allLessonWords];
@@ -222,19 +206,14 @@ export class LessonRepository extends BaseRepository {
       const extraRows = this.db
         .select()
         .from(words)
-        .where(
-          and(ne(words.lessonId, lessonId), eq(words.cefrLevel, lesson.cefrLevel))
-        )
+        .where(and(ne(words.lessonId, lessonId), eq(words.cefrLevel, lesson.cefrLevel)))
         .limit(12)
         .all();
       distractorPool = [...distractorPool, ...extraRows];
     }
 
     const totalRounds = Math.max(1, Math.ceil(totalLessonWords / batchSize));
-    const roundNumber = Math.min(
-      totalRounds,
-      Math.floor(learnedLessonWords / batchSize) + 1
-    );
+    const roundNumber = Math.min(totalRounds, Math.floor(learnedLessonWords / batchSize) + 1);
 
     const dialogueSentences = this.getDialogueSentencesForLessons([lessonId], 12);
 
@@ -250,10 +229,7 @@ export class LessonRepository extends BaseRepository {
     };
   }
 
-  getRefreshWords(
-    lessonId: string,
-    limit = 8
-  ): { words: WordRow[]; pool: WordRow[] } {
+  getRefreshWords(lessonId: string, limit = 8): { words: WordRow[]; pool: WordRow[] } {
     const joined = this.db
       .select({
         word: words,

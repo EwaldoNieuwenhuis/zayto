@@ -17,6 +17,6 @@ export abstract class BaseRepository {
   }
 
   protected get db(): SuraytDrizzleDb {
-    return (this.injectedDb ?? (getDb() as unknown as SuraytDrizzleDb));
+    return this.injectedDb ?? (getDb() as unknown as SuraytDrizzleDb);
   }
 }

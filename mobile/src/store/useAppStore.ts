@@ -75,9 +75,7 @@ export const useAppStore = create<AppState>((set) => ({
     }),
 
   triggerPendingLevelUp: () =>
-    set((state) =>
-      state.pendingLevelUp ? { showLevelUpModal: true } : state
-    ),
+    set((state) => (state.pendingLevelUp ? { showLevelUpModal: true } : state)),
 
   dismissLevelUp: () =>
     set({

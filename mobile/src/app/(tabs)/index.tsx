@@ -1,37 +1,17 @@
 import React, { useCallback, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import {
-  Flame,
-  Volume2,
-  ArrowRight,
-  Layers,
-  BookOpen,
-  CheckCircle2,
-} from "lucide-react-native";
+import { Flame, ArrowRight, Layers, BookOpen, CheckCircle2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
 import { syncUserStatsFromDb } from "../../engine/tracker";
-import {
-  getAllLessonsWithProgress,
-  LessonWithProgress,
-} from "../../db/queries/lessons";
-import {
-  getVocabularyBreakdown,
-  VocabularyBreakdown,
-} from "../../db/queries/analytics";
+import { getAllLessonsWithProgress, LessonWithProgress } from "../../db/queries/lessons";
+import { getVocabularyBreakdown, VocabularyBreakdown } from "../../db/queries/analytics";
 import { wordRepository } from "../../core/db/repositories";
 import { WordRow } from "../../db/schema";
-import { suraytAudio } from "../../engine/audio";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
 import { WordOfTheDayCard } from "../../features/dashboard/components/WordOfTheDayCard";
@@ -112,10 +92,7 @@ export default function DashboardScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* 1. Compact Top Header: Greeting + Streak & Level Badge */}
         <View style={styles.heroHeader}>
           <View style={{ flex: 1, paddingRight: 10 }}>
@@ -232,10 +209,7 @@ export default function DashboardScreen() {
             <View style={styles.heroProgressWrap}>
               <View style={styles.heroProgressTrack}>
                 <View
-                  style={[
-                    styles.heroProgressFill,
-                    { width: `${nextLesson.progressPercent}%` },
-                  ]}
+                  style={[styles.heroProgressFill, { width: `${nextLesson.progressPercent}%` }]}
                 />
               </View>
               <Text style={styles.heroProgressMeta}>
@@ -249,9 +223,7 @@ export default function DashboardScreen() {
                 {nextLesson.locationTheme}
               </Text>
               <View style={styles.heroCtaBtn}>
-                <Text style={[styles.heroCtaText, { color: theme.primary }]}>
-                  Start Les
-                </Text>
+                <Text style={[styles.heroCtaText, { color: theme.primary }]}>Start Les</Text>
                 <ArrowRight size={15} color={theme.primary} />
               </View>
             </View>
@@ -287,9 +259,7 @@ export default function DashboardScreen() {
             <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
               {dueCount > 0 ? dueCount : "Klaar"}
             </Text>
-            <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>
-              Oefenen
-            </Text>
+            <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Oefenen</Text>
             <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>
               {dueCount > 0 ? "woorden klaar" : "Flashcards"}
             </Text>
@@ -318,12 +288,8 @@ export default function DashboardScreen() {
             <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
               {totalWords.toLocaleString("nl-NL")}
             </Text>
-            <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>
-              Woordenboek
-            </Text>
-            <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>
-              Zoek & luister
-            </Text>
+            <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Woordenboek</Text>
+            <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>Zoek & luister</Text>
           </Pressable>
         </View>
 

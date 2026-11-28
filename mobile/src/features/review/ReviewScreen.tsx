@@ -1,22 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Check, Eye, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
-import {
-  analyticsRepository,
-  DueReviewCard,
-  wordRepository,
-} from "../../core/db/repositories";
+import { analyticsRepository, DueReviewCard, wordRepository } from "../../core/db/repositories";
 import { LessonStep } from "../../engine/lessonSession";
 import { PhoneticTypingResult } from "../../engine/suraytLinguistics";
 import { suraytAudio } from "../../engine/audio";
@@ -27,10 +17,7 @@ import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput"
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { ReviewQuizSession } from "../quiz/sessions/BaseQuizSession";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
-import {
-  QuizOptionItem,
-  QuizOptionList,
-} from "../quiz/components/QuizOptionList";
+import { QuizOptionItem, QuizOptionList } from "../quiz/components/QuizOptionList";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
 
 export default function ReviewScreen() {
@@ -52,7 +39,7 @@ export default function ReviewScreen() {
   const [lastEarnedXp, setLastEarnedXp] = useState(0);
   const [latinHintRevealed, setLatinHintRevealed] = useState(false);
 
-  const stepStartRef = useRef<number>(Date.now());
+  const stepStartRef = useRef<number>(0);
 
   const loadQueue = useCallback(() => {
     const pool = wordRepository.getDistractorPool(80);
@@ -117,22 +104,12 @@ export default function ReviewScreen() {
     if (!currentStep) return;
     stepStartRef.current = Date.now();
     setLatinHintRevealed(false);
-    if (
-      currentStep.type === "audio_only" ||
-      currentStep.type === "surayt_to_nl"
-    ) {
-      suraytAudio.playPronunciation(
-        currentStep.word.id,
-        currentStep.word.audioUrl,
-        1.0
-      );
+    if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
+      suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
     }
   }, [currentStep?.stepKey]);
 
-  const finalizeAnswer = async (
-    isCorrect: boolean,
-    customNote?: string | null
-  ) => {
+  const finalizeAnswer = async (isCorrect: boolean, customNote?: string | null) => {
     if (!currentStep) return;
     const responseTimeMs = Math.max(300, Date.now() - stepStartRef.current);
     setIsAnswered(true);
@@ -145,11 +122,7 @@ export default function ReviewScreen() {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
 
-    suraytAudio.playPronunciation(
-      currentStep.word.id,
-      currentStep.word.audioUrl,
-      1.0
-    );
+    suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
 
     try {
       const res = await recordExerciseAttempt({
@@ -174,9 +147,7 @@ export default function ReviewScreen() {
   const handleTypingSubmit = async (res: PhoneticTypingResult) => {
     if (isAnswered) return;
     const note =
-      res.verdict === "almost"
-        ? `Bijna exact! Officiële spelling: ${res.expectedDisplay}`
-        : null;
+      res.verdict === "almost" ? `Bijna exact! Officiële spelling: ${res.expectedDisplay}` : null;
     await finalizeAnswer(res.isCorrect, note);
   };
 
@@ -215,10 +186,7 @@ export default function ReviewScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top"]}
-    >
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <Animated.View style={[styles.outer, keyboardLiftStyle]}>
         <ScrollView
           contentContainerStyle={styles.container}
@@ -242,11 +210,8 @@ export default function ReviewScreen() {
               <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
                 Alles bijgewerkt!
               </Text>
-              <Text
-                style={[styles.emptySubtitle, { color: theme.textSecondary }]}
-              >
-                Geen woorden meer voor vandaag. Start een nieuwe ronde op het
-                Leerpad!
+              <Text style={[styles.emptySubtitle, { color: theme.textSecondary }]}>
+                Geen woorden meer voor vandaag. Start een nieuwe ronde op het Leerpad!
               </Text>
             </View>
           ) : currentStep ? (
@@ -286,13 +251,9 @@ export default function ReviewScreen() {
                       <DualScriptText
                         serto={currentStep.word.suraytSerto}
                         latin={
-                          reps <= 1 || latinHintRevealed
-                            ? currentStep.word.suraytLat
-                            : undefined
+                          reps <= 1 || latinHintRevealed ? currentStep.word.suraytLat : undefined
                         }
-                        forceMode={
-                          reps <= 1 || latinHintRevealed ? "dual" : "serto_only"
-                        }
+                        forceMode={reps <= 1 || latinHintRevealed ? "dual" : "serto_only"}
                         variant="2xl"
                         bold
                         align="center"
@@ -300,18 +261,10 @@ export default function ReviewScreen() {
                       {reps === 2 && !latinHintRevealed && (
                         <Pressable
                           onPress={() => setLatinHintRevealed(true)}
-                          style={[
-                            styles.pillBtn,
-                            { backgroundColor: theme.surface },
-                          ]}
+                          style={[styles.pillBtn, { backgroundColor: theme.surface }]}
                         >
                           <Eye size={14} color={theme.textSecondary} />
-                          <Text
-                            style={[
-                              styles.pillText,
-                              { color: theme.textSecondary },
-                            ]}
-                          >
+                          <Text style={[styles.pillText, { color: theme.textSecondary }]}>
                             Uitspraak-hint
                           </Text>
                         </Pressable>
@@ -324,15 +277,10 @@ export default function ReviewScreen() {
                             1.0
                           )
                         }
-                        style={[
-                          styles.pillBtn,
-                          { backgroundColor: theme.primarySoft },
-                        ]}
+                        style={[styles.pillBtn, { backgroundColor: theme.primarySoft }]}
                       >
                         <Volume2 size={15} color={theme.primary} />
-                        <Text
-                          style={[styles.pillText, { color: theme.primary }]}
-                        >
+                        <Text style={[styles.pillText, { color: theme.primary }]}>
                           Opnieuw horen
                         </Text>
                       </Pressable>
@@ -351,8 +299,7 @@ export default function ReviewScreen() {
                     >
                       <DualScriptText
                         serto={
-                          currentStep.useUnvocalizedSerto &&
-                          currentStep.word.suraytSertoUnvocalized
+                          currentStep.useUnvocalizedSerto && currentStep.word.suraytSertoUnvocalized
                             ? currentStep.word.suraytSertoUnvocalized
                             : currentStep.word.suraytSerto
                         }

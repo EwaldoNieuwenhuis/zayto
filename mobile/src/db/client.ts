@@ -134,7 +134,17 @@ async function syncBundledContentIfNeeded(): Promise<void> {
                cefr_level = excluded.cefr_level,
                order_index = excluded.order_index,
                description_nl = excluded.description_nl`,
-            [l.id, l.slug, l.title_nl, l.title_surayt_lat, l.title_surayt_serto, l.location_theme, l.cefr_level, l.order_index, l.description_nl]
+            [
+              l.id,
+              l.slug,
+              l.title_nl,
+              l.title_surayt_lat,
+              l.title_surayt_serto,
+              l.location_theme,
+              l.cefr_level,
+              l.order_index,
+              l.description_nl,
+            ]
           );
         }
 
@@ -161,10 +171,24 @@ async function syncBundledContentIfNeeded(): Promise<void> {
                cefr_level = excluded.cefr_level,
                category = excluded.category`,
             [
-              w.id, w.lesson_id, w.surayt_lat, w.surayt_lat_search, w.surayt_serto,
-              w.surayt_serto_unvocalized, w.root_radicals, w.part_of_speech, w.gender,
-              w.plural_lat, w.plural_serto, w.translation_nl, w.translation_en,
-              w.translation_de, w.audio_url, w.audio_local, w.cefr_level, w.category,
+              w.id,
+              w.lesson_id,
+              w.surayt_lat,
+              w.surayt_lat_search,
+              w.surayt_serto,
+              w.surayt_serto_unvocalized,
+              w.root_radicals,
+              w.part_of_speech,
+              w.gender,
+              w.plural_lat,
+              w.plural_serto,
+              w.translation_nl,
+              w.translation_en,
+              w.translation_de,
+              w.audio_url,
+              w.audio_local,
+              w.cefr_level,
+              w.category,
             ]
           );
           db.runSync(
@@ -202,9 +226,19 @@ async function syncBundledContentIfNeeded(): Promise<void> {
                audio_local = COALESCE(excluded.audio_local, sentences.audio_local),
                word_tokens_json = excluded.word_tokens_json`,
             [
-              s.id, s.lesson_id, s.surayt_lat, s.surayt_serto, s.surayt_serto_unvocalized,
-              s.translation_nl, s.translation_en, s.translation_de, s.cefr_level,
-              s.category, s.audio_url, s.audio_local, s.word_tokens_json,
+              s.id,
+              s.lesson_id,
+              s.surayt_lat,
+              s.surayt_serto,
+              s.surayt_serto_unvocalized,
+              s.translation_nl,
+              s.translation_en,
+              s.translation_de,
+              s.cefr_level,
+              s.category,
+              s.audio_url,
+              s.audio_local,
+              s.word_tokens_json,
             ]
           );
         }

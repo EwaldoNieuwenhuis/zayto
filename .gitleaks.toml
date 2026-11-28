@@ -1,0 +1,10 @@
+title = "Zayto Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist Zayto domain examKey identifiers (chapter_* / phase_*)"
+regexes = [
+  '''^(chapter|phase)[_:][A-Za-z0-9_:-]+$''',
+]

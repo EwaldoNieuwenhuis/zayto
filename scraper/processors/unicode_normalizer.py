@@ -1,6 +1,5 @@
 import re
 import unicodedata
-from typing import Dict, Tuple
 
 # Syriac Unicode ranges for vowel marks (Zow'e) and diacritics
 # U+0730 to U+073F are Syriac vowels (Ptoho, Zqofo, Rboso, Hboso, 'Soso)
@@ -13,7 +12,7 @@ SYRIAC_DIACRITICS_RANGE = re.compile(r"[\u0740-\u074A]")
 DIRECTIONAL_ARTIFACTS = re.compile(r"[\u200E\u200F\u202A-\u202E\u2066-\u2069]")
 
 # Mapping from legacy/decomposed sequences to canonical Šlomo Surayt orthography
-LATIN_SURAYT_REPLACEMENTS: Dict[str, str] = {
+LATIN_SURAYT_REPLACEMENTS: dict[str, str] = {
     "s\u030c": "š",
     "S\u030c": "Š",
     "c\u030c": "č",
@@ -32,18 +31,18 @@ LATIN_SURAYT_REPLACEMENTS: Dict[str, str] = {
     "T\u0331": "Ṯ",
     "z\u030c": "ž",
     "Z\u030c": "Ž",
-    "ʕ": "ʻ",      # Standardize Ayin to modifier letter turned comma (U+02BB)
+    "ʕ": "ʻ",  # Standardize Ayin to modifier letter turned comma (U+02BB)
     "ʿ": "ʻ",
     "’": "'",
 }
 
 # Mapping from East Syriac/generic vowels to authentic West Syriac (Serto/Greek) Zow'e
-EAST_TO_WEST_ZOWE: Dict[str, str] = {
+EAST_TO_WEST_ZOWE: dict[str, str] = {
     "\u0732": "\u0730",  # Pthaha dotted -> Ptoho above (ܰ)
     "\u0735": "\u0733",  # Zqapha dotted -> Zqofo above (ܳ)
     "\u0738": "\u0736",  # Rbasa dotted  -> Rboso above (ܶ)
-    "\u073C": "\u0739",  # Hbasa-Esasa   -> Hboso above (ܺ)
-    "\u073F": "\u073C",  # Rwaha         -> 'Soso above (ܽ)
+    "\u073c": "\u0739",  # Hbasa-Esasa   -> Hboso above (ܺ)
+    "\u073f": "\u073c",  # Rwaha         -> 'Soso above (ܽ)
 }
 
 
@@ -65,7 +64,7 @@ class SuraytUnicodeNormalizer:
         return re.sub(r"\s+", " ", normalized)
 
     @staticmethod
-    def normalize_serto(text: str) -> Tuple[str, str]:
+    def normalize_serto(text: str) -> tuple[str, str]:
         """
         Returns a tuple of:
         1. Fully vocalized Serto (with Zow'e and Rukkoxo/Qushshoyo)
@@ -100,6 +99,7 @@ class SuraytUnicodeNormalizer:
         def flush_marks():
             if not cluster_marks:
                 return
+
             # Sort priority: Seyome (1) -> Diacritics/Rukkoxo (2) -> Vowels/Zow'e (3) -> Other (4)
             def mark_priority(char: str) -> int:
                 code = ord(char)
@@ -123,4 +123,3 @@ class SuraytUnicodeNormalizer:
                 result.append(char)
         flush_marks()
         return "".join(result)
-

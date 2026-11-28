@@ -52,11 +52,7 @@ export class ExamRepository extends BaseRepository {
   }
 
   getResult(examKey: string): ExamResultRow | null {
-    const row = this.db
-      .select()
-      .from(examResults)
-      .where(eq(examResults.examKey, examKey))
-      .get();
+    const row = this.db.select().from(examResults).where(eq(examResults.examKey, examKey)).get();
     return row ? this.mapResult(row) : null;
   }
 
@@ -85,8 +81,8 @@ export class ExamRepository extends BaseRepository {
     const needsRemediation = !params.passed;
     const remediationIds = params.passed ? [] : params.missedWordIds;
     const passedAt = params.passed
-      ? existing?.passedAt ?? Date.now()
-      : existing?.passedAt ?? null;
+      ? (existing?.passedAt ?? Date.now())
+      : (existing?.passedAt ?? null);
 
     this.db
       .insert(examResults)
@@ -142,12 +138,7 @@ export class ExamRepository extends BaseRepository {
     const row = this.db
       .select()
       .from(examSessions)
-      .where(
-        and(
-          eq(examSessions.examKey, examKey),
-          eq(examSessions.status, "in_progress")
-        )
-      )
+      .where(and(eq(examSessions.examKey, examKey), eq(examSessions.status, "in_progress")))
       .get();
 
     if (!row) return null;
@@ -194,9 +185,6 @@ export class ExamRepository extends BaseRepository {
   }
 
   clearActiveSession(examKey: string): void {
-    this.db
-      .delete(examSessions)
-      .where(eq(examSessions.examKey, examKey))
-      .run();
+    this.db.delete(examSessions).where(eq(examSessions.examKey, examKey)).run();
   }
 }

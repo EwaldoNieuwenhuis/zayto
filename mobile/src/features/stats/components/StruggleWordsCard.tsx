@@ -20,15 +20,10 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
 
   return (
     <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
+      style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
     >
       <View style={styles.cardHeader}>
-        <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-          Moeilijke woorden
-        </Text>
+        <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Moeilijke woorden</Text>
         {struggleWords.length > 0 && (
           <Text style={[styles.cardMeta, { color: theme.terracotta }]}>
             Top {struggleWords.length}
@@ -38,8 +33,8 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
 
       {struggleWords.length === 0 ? (
         <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-          Nog geen moeilijke woorden. Zodra je woordjes oefent, verschijnen de
-          lastigste hier vanzelf zodat je ze gericht kunt herhalen.
+          Nog geen moeilijke woorden. Zodra je woordjes oefent, verschijnen de lastigste hier
+          vanzelf zodat je ze gericht kunt herhalen.
         </Text>
       ) : (
         <View>
@@ -69,20 +64,13 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
               ]}
             >
               <View style={{ flex: 1, paddingRight: 10 }}>
-                <DualScriptText
-                  serto={item.suraytSerto}
-                  latin={item.suraytLat}
-                  variant="md"
-                  bold
-                />
+                <DualScriptText serto={item.suraytSerto} latin={item.suraytLat} variant="md" bold />
                 <Text style={[styles.wordTrans, { color: theme.textSecondary }]}>
                   {item.translationNl}
                 </Text>
               </View>
 
-              <View
-                style={[styles.missPill, { backgroundColor: theme.primarySoft }]}
-              >
+              <View style={[styles.missPill, { backgroundColor: theme.primarySoft }]}>
                 <Text style={[styles.missText, { color: theme.primary }]}>
                   {Math.max(1, item.lapses)}x fout
                 </Text>

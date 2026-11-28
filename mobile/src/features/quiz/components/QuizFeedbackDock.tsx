@@ -35,14 +35,9 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
         ) : (
           <RotateCcw size={18} color={theme.error} />
         )}
-        <Text
-          style={[
-            styles.feedbackText,
-            { color: isCorrect ? theme.olive : theme.error },
-          ]}
-        >
+        <Text style={[styles.feedbackText, { color: isCorrect ? theme.olive : theme.error }]}>
           {isCorrect ? (
-            feedbackNote ?? `Goed! +${earnedXp} XP`
+            (feedbackNote ?? `Goed! +${earnedXp} XP`)
           ) : dialogueSentence ? (
             `Juiste zin: ${dialogueSentence.suraytLat}`
           ) : (
@@ -59,10 +54,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
 
       <Pressable
         onPress={onNext}
-        style={[
-          styles.primaryBtn,
-          { backgroundColor: isCorrect ? theme.olive : theme.primary },
-        ]}
+        style={[styles.primaryBtn, { backgroundColor: isCorrect ? theme.olive : theme.primary }]}
       >
         <Text style={styles.primaryBtnText}>Volgende</Text>
         <ArrowRight size={18} color="#FFFFFF" />

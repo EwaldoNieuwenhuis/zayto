@@ -78,33 +78,24 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
 
         <View style={styles.abTimeline}>
           <Pressable
-            onPress={() =>
-              suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0)
-            }
+            onPress={() => suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0)}
             style={[
               styles.abPill,
               {
-                backgroundColor:
-                  rec.playbackPhase === "native" ? theme.primary : theme.surface,
-                borderColor:
-                  rec.playbackPhase === "native" ? theme.primary : theme.border,
+                backgroundColor: rec.playbackPhase === "native" ? theme.primary : theme.surface,
+                borderColor: rec.playbackPhase === "native" ? theme.primary : theme.border,
               },
             ]}
           >
             <Volume2
               size={14}
-              color={
-                rec.playbackPhase === "native" ? "#FFFFFF" : theme.textSecondary
-              }
+              color={rec.playbackPhase === "native" ? "#FFFFFF" : theme.textSecondary}
             />
             <Text
               style={[
                 styles.abPillText,
                 {
-                  color:
-                    rec.playbackPhase === "native"
-                      ? "#FFFFFF"
-                      : theme.textPrimary,
+                  color: rec.playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary,
                 },
               ]}
             >
@@ -116,9 +107,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
 
           <Pressable
             disabled={!rec.recordedUri}
-            onPress={() =>
-              rec.recordedUri && rec.playABComparison(rec.recordedUri)
-            }
+            onPress={() => rec.recordedUri && rec.playABComparison(rec.recordedUri)}
             style={[
               styles.abPill,
               {
@@ -126,12 +115,10 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
                   rec.playbackPhase === "user"
                     ? theme.olive
                     : rec.recordedUri
-                    ? theme.oliveSoft
-                    : "transparent",
+                      ? theme.oliveSoft
+                      : "transparent",
                 borderColor:
-                  rec.playbackPhase === "user" || rec.recordedUri
-                    ? theme.olive
-                    : theme.border,
+                  rec.playbackPhase === "user" || rec.recordedUri ? theme.olive : theme.border,
                 borderStyle: rec.recordedUri ? "solid" : "dashed",
               },
             ]}
@@ -142,8 +129,8 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
                 rec.playbackPhase === "user"
                   ? "#FFFFFF"
                   : rec.recordedUri
-                  ? theme.olive
-                  : theme.textMuted
+                    ? theme.olive
+                    : theme.textMuted
               }
             />
             <Text
@@ -154,8 +141,8 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
                     rec.playbackPhase === "user"
                       ? "#FFFFFF"
                       : rec.recordedUri
-                      ? theme.olive
-                      : theme.textMuted,
+                        ? theme.olive
+                        : theme.textMuted,
                 },
               ]}
             >
@@ -170,11 +157,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
           <View style={styles.micRingHolder}>
             <Animated.View
               pointerEvents="none"
-              style={[
-                styles.pulseRing,
-                { backgroundColor: theme.error },
-                pulseStyle,
-              ]}
+              style={[styles.pulseRing, { backgroundColor: theme.error }, pulseStyle]}
             />
             <Pressable
               onPressIn={rec.handlePressIn}
@@ -198,9 +181,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
           </Text>
 
           {rec.hintText && (
-            <Text style={[styles.hintText, { color: theme.terracotta }]}>
-              {rec.hintText}
-            </Text>
+            <Text style={[styles.hintText, { color: theme.terracotta }]}>{rec.hintText}</Text>
           )}
         </View>
       )}
@@ -232,16 +213,12 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
               ]}
             >
               <RotateCcw size={16} color={theme.textSecondary} />
-              <Text style={[styles.retryText, { color: theme.textPrimary }]}>
-                Nog eens
-              </Text>
+              <Text style={[styles.retryText, { color: theme.textPrimary }]}>Nog eens</Text>
             </Pressable>
 
             <Pressable
               onPress={() => {
-                Haptics.notificationAsync(
-                  Haptics.NotificationFeedbackType.Success
-                );
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                 onComplete();
               }}
               style={[styles.doneBtn, { backgroundColor: theme.olive }]}
@@ -255,12 +232,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
 
       {isWeb && (
         <View style={styles.evalStage}>
-          <Text
-            style={[
-              styles.holdCaption,
-              { color: theme.textSecondary, marginBottom: 14 },
-            ]}
-          >
+          <Text style={[styles.holdCaption, { color: theme.textSecondary, marginBottom: 14 }]}>
             Zeg het woord hardop na (opname & vergelijking werkt op je telefoon)
           </Text>
           <Pressable
@@ -281,9 +253,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
         hitSlop={10}
         style={styles.skipLinkWrap}
       >
-        <Text style={[styles.skipLinkText, { color: theme.textMuted }]}>
-          Kan nu niet spreken
-        </Text>
+        <Text style={[styles.skipLinkText, { color: theme.textMuted }]}>Kan nu niet spreken</Text>
       </Pressable>
     </View>
   );

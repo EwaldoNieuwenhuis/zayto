@@ -1,12 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -87,10 +80,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
-        <Text
-          selectable={!examMode}
-          style={[styles.promptNl, { color: theme.textPrimary }]}
-        >
+        <Text selectable={!examMode} style={[styles.promptNl, { color: theme.textPrimary }]}>
           {word.translationNl}
         </Text>
       </View>
@@ -154,12 +144,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
             },
           ]}
         >
-          <Text
-            style={[
-              styles.checkBtnText,
-              { color: canCheck ? "#FFFFFF" : theme.textMuted },
-            ]}
-          >
+          <Text style={[styles.checkBtnText, { color: canCheck ? "#FFFFFF" : theme.textMuted }]}>
             Controleer
           </Text>
         </Pressable>

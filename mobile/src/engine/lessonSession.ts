@@ -1,10 +1,7 @@
 import { SentenceRow, SkillPillar, WordRow } from "../db/schema";
 import { DueReviewCard } from "../db/queries/analytics";
 import { shuffle } from "../core/utils/arrayUtils";
-import {
-  pickPhonologicalDistractors,
-  splitSertoGraphemes,
-} from "./suraytLinguistics";
+import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
 
 export type LessonStepType =
   | "intro"
@@ -168,8 +165,8 @@ export function buildLessonSteps(
       skillPillar: isAudio
         ? "listening"
         : type === "serto_only_to_nl"
-        ? "serto_reading"
-        : "vocabulary",
+          ? "serto_reading"
+          : "vocabulary",
       repetitions: 0,
     });
   };
@@ -235,8 +232,7 @@ export function buildReviewStepForCard(
 ): LessonStep {
   const passed = new Set(card.passedPillars);
   const graphemes = splitSertoGraphemes(card.word.suraytSerto);
-  const useUnvocalized =
-    card.status === "review" || card.status === "mastered";
+  const useUnvocalized = card.status === "review" || card.status === "mastered";
 
   let type: LessonStepType;
   if (card.repetitions === 0 && !passed.has("vocabulary")) {
@@ -247,17 +243,13 @@ export function buildReviewStepForCard(
     type = "serto_only_to_nl";
   } else if (!passed.has("grammar_roots")) {
     type =
-      graphemes.length >= 2 && graphemes.length <= 9
-        ? "serto_tile_build"
-        : "nl_to_surayt_type";
+      graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type";
   } else {
     // All 4 channels already passed once -> rotate based on repetition count
     const cycle: LessonStepType[] = [
       "audio_only",
       "serto_only_to_nl",
-      graphemes.length >= 2 && graphemes.length <= 9
-        ? "serto_tile_build"
-        : "nl_to_surayt_type",
+      graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type",
       "nl_to_surayt_type",
     ];
     type = cycle[card.repetitions % cycle.length];
@@ -284,8 +276,8 @@ export function buildReviewStepForCard(
     skillPillar: isAudio
       ? "listening"
       : type === "serto_only_to_nl"
-      ? "serto_reading"
-      : "vocabulary",
+        ? "serto_reading"
+        : "vocabulary",
     repetitions: card.repetitions,
     useUnvocalizedSerto: useUnvocalized,
   };

@@ -29,9 +29,7 @@ export abstract class BaseQuizSession<TStep = LessonStep> {
 
   getProgressPercent(currentIndex: number, isAnswered: boolean): number {
     if (this.steps.length === 0) return 0;
-    return Math.round(
-      ((currentIndex + (isAnswered ? 1 : 0)) / this.steps.length) * 100
-    );
+    return Math.round(((currentIndex + (isAnswered ? 1 : 0)) / this.steps.length) * 100);
   }
 }
 
@@ -44,9 +42,7 @@ export function buildQuizOnlySteps(
     const cycle: LessonStepType[] = [
       word.audioUrl ? "audio_only" : "serto_only_to_nl",
       "serto_only_to_nl",
-      graphemes.length >= 2 && graphemes.length <= 9
-        ? "serto_tile_build"
-        : "nl_to_surayt_type",
+      graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type",
       "nl_to_surayt_type",
     ];
     const type = cycle[idx % cycle.length];
@@ -73,11 +69,7 @@ export function buildQuizOnlySteps(
 }
 
 export class LessonQuizSession extends BaseQuizSession<LessonStep> {
-  constructor(
-    batchWords: WordRow[],
-    distractorPool: WordRow[],
-    dialogueSentences: SentenceRow[]
-  ) {
+  constructor(batchWords: WordRow[], distractorPool: WordRow[], dialogueSentences: SentenceRow[]) {
     super(buildLessonSteps(batchWords, distractorPool, dialogueSentences));
   }
 }
@@ -96,10 +88,6 @@ export class RemediationQuizSession extends BaseQuizSession<LessonStep> {
 
 export class ReviewQuizSession extends BaseQuizSession<LessonStep> {
   constructor(dueCards: DueReviewCard[], distractorPool: WordRow[]) {
-    super(
-      dueCards.map((card, idx) =>
-        buildReviewStepForCard(card, distractorPool, idx + 1)
-      )
-    );
+    super(dueCards.map((card, idx) => buildReviewStepForCard(card, distractorPool, idx + 1)));
   }
 }

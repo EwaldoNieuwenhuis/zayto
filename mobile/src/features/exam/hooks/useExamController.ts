@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import * as Haptics from "expo-haptics";
-import {
-  examRepository,
-  lessonRepository,
-} from "../../../core/db/repositories";
+import { examRepository, lessonRepository } from "../../../core/db/repositories";
 import { ExamType } from "../../../db/schema";
 import {
   buildReplacementQuestion,
@@ -17,10 +14,7 @@ import {
 } from "../../../engine/examEngine";
 import { LEARNING_PHASES } from "../../../engine/learningPathMeta";
 import { suraytAudio } from "../../../engine/audio";
-import {
-  recordExerciseAttempt,
-  recordLessonCompletion,
-} from "../../../engine/tracker";
+import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 
 const PER_QUESTION_TIMEOUT_SEC = 30;
@@ -42,9 +36,7 @@ function parseExamKey(rawKey: string): {
 function resolveTargetLessonId(examType: ExamType, targetId: string): string {
   if (examType === "chapter") return targetId;
   const phase = LEARNING_PHASES.find((p) => p.id === Number(targetId));
-  return phase
-    ? lessonRepository.getLatestLessonIdForPhase(phase.minOrder, phase.maxOrder)
-    : "";
+  return phase ? lessonRepository.getLatestLessonIdForPhase(phase.minOrder, phase.maxOrder) : "";
 }
 
 export function useExamController(examKey: string) {
@@ -59,7 +51,7 @@ export function useExamController(examKey: string) {
   const [answers, setAnswers] = useState<ExamAnswer[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [leaveWarnings, setLeaveWarnings] = useState(0);
-  const [startedAt, setStartedAt] = useState<number>(Date.now());
+  const [startedAt, setStartedAt] = useState<number>(() => Date.now());
   const [timeLimitSec, setTimeLimitSec] = useState<number>(240);
   const [remainingSec, setRemainingSec] = useState<number>(240);
 
@@ -68,7 +60,7 @@ export function useExamController(examKey: string) {
   const [evaluation, setEvaluation] = useState<ExamEvaluation | null>(null);
   const [abortReason, setAbortReason] = useState<string | null>(null);
 
-  const questionStartRef = useRef<number>(Date.now());
+  const questionStartRef = useRef<number>(0);
   const isFinishedRef = useRef(false);
   const stateRef = useRef({
     questions,
@@ -150,8 +142,8 @@ export function useExamController(examKey: string) {
           q.pillar === "serto_reading"
             ? "serto_reading"
             : q.pillar === "listening"
-            ? "listening"
-            : "grammar_roots";
+              ? "listening"
+              : "grammar_roots";
         try {
           await recordExerciseAttempt({
             itemId: q.word.id,
@@ -189,9 +181,7 @@ export function useExamController(examKey: string) {
     if (existingResult?.needsRemediation && !activeSession) {
       setNeedsRemediationGate(true);
       setExamTitle(
-        parsed.examType === "chapter"
-          ? "Hoofdstuktoets"
-          : `Fasetoets ${parsed.targetId}`
+        parsed.examType === "chapter" ? "Hoofdstuktoets" : `Fasetoets ${parsed.targetId}`
       );
       setLoading(false);
       return;
@@ -377,10 +367,7 @@ export function useExamController(examKey: string) {
     const interval = setInterval(() => {
       if (isFinishedRef.current) return;
       const s = stateRef.current;
-      const rem = Math.max(
-        0,
-        s.timeLimitSec - Math.floor((Date.now() - s.startedAt) / 1000)
-      );
+      const rem = Math.max(0, s.timeLimitSec - Math.floor((Date.now() - s.startedAt) / 1000));
       setRemainingSec(rem);
       if (rem <= 0) {
         finalizeExam(s.questions, s.answers, "De tijd voor deze toets is verlopen.");
@@ -398,15 +385,8 @@ export function useExamController(examKey: string) {
     setAudioPlaysUsed(0);
     if (currentQuestion.type === "audio_only" && currentQuestion.word.audioUrl) {
       setAudioPlaysUsed(1);
-      suraytAudio.playPronunciation(
-        currentQuestion.word.id,
-        currentQuestion.word.audioUrl,
-        1.0
-      );
-    } else if (
-      currentQuestion.type === "dialogue_listen" &&
-      currentQuestion.sentence?.audioUrl
-    ) {
+      suraytAudio.playPronunciation(currentQuestion.word.id, currentQuestion.word.audioUrl, 1.0);
+    } else if (currentQuestion.type === "dialogue_listen" && currentQuestion.sentence?.audioUrl) {
       setAudioPlaysUsed(1);
       suraytAudio.playPronunciation(
         currentQuestion.sentence.id,
@@ -427,11 +407,7 @@ export function useExamController(examKey: string) {
       );
       return;
     }
-    suraytAudio.playPronunciation(
-      currentQuestion.word.id,
-      currentQuestion.word.audioUrl,
-      1.0
-    );
+    suraytAudio.playPronunciation(currentQuestion.word.id, currentQuestion.word.audioUrl, 1.0);
   };
 
   return {

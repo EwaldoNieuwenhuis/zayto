@@ -88,12 +88,7 @@ export class AnalyticsRepository extends BaseRepository {
         skillPillar: srsReviewLogs.skillPillar,
       })
       .from(srsReviewLogs)
-      .where(
-        and(
-          inArray(srsReviewLogs.itemId, itemIds),
-          eq(srsReviewLogs.isCorrect, 1)
-        )
-      )
+      .where(and(inArray(srsReviewLogs.itemId, itemIds), eq(srsReviewLogs.isCorrect, 1)))
       .all();
 
     const pillarsByItem = new Map<string, Set<SkillPillar>>();
@@ -161,17 +156,12 @@ export class AnalyticsRepository extends BaseRepository {
       .innerJoin(words, eq(words.id, srsCards.itemId))
       .where(gt(srsCards.totalReviews, 0))
       .all()
-      .filter(
-        ({ card }) =>
-          card.lapses > 0 || card.totalCorrect < card.totalReviews
-      );
+      .filter(({ card }) => card.lapses > 0 || card.totalCorrect < card.totalReviews);
 
     rows.sort((a, b) => {
       if (b.card.lapses !== a.card.lapses) return b.card.lapses - a.card.lapses;
-      const errA =
-        (a.card.totalReviews - a.card.totalCorrect) / a.card.totalReviews;
-      const errB =
-        (b.card.totalReviews - b.card.totalCorrect) / b.card.totalReviews;
+      const errA = (a.card.totalReviews - a.card.totalCorrect) / a.card.totalReviews;
+      const errB = (b.card.totalReviews - b.card.totalCorrect) / b.card.totalReviews;
       if (errB !== errA) return errB - errA;
       return b.card.avgResponseMs - a.card.avgResponseMs;
     });
@@ -186,9 +176,7 @@ export class AnalyticsRepository extends BaseRepository {
       lapses: card.lapses,
       errorRatePercent:
         card.totalReviews > 0
-          ? Math.round(
-              ((card.totalReviews - card.totalCorrect) / card.totalReviews) * 100
-            )
+          ? Math.round(((card.totalReviews - card.totalCorrect) / card.totalReviews) * 100)
           : 0,
       avgResponseMs: card.avgResponseMs,
     }));

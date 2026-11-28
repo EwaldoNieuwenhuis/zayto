@@ -58,11 +58,7 @@ describe("suraytLinguistics", () => {
   });
 
   test("pickPhonologicalDistractors selects unique distractors excluding the target word", () => {
-    const distractors = pickPhonologicalDistractors(
-      SAMPLE_WORDS[0],
-      SAMPLE_WORDS,
-      3
-    );
+    const distractors = pickPhonologicalDistractors(SAMPLE_WORDS[0], SAMPLE_WORDS, 3);
     expect(distractors).toHaveLength(3);
     expect(distractors.some((d) => d.id === SAMPLE_WORDS[0].id)).toBe(false);
   });

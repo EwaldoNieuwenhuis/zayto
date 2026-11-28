@@ -36,9 +36,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
       edges={["top", "bottom"]}
     >
       <View style={styles.completeWrapper}>
-        <View
-          style={[styles.completeBadge, { backgroundColor: theme.oliveSoft }]}
-        >
+        <View style={[styles.completeBadge, { backgroundColor: theme.oliveSoft }]}>
           <Sparkles size={38} color={theme.olive} />
         </View>
 
@@ -46,15 +44,15 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
           {isRemediationMode
             ? "Fouten geoefend!"
             : isRefreshMode
-            ? "Opfrisronde voltooid!"
-            : "Ronde voltooid!"}
+              ? "Opfrisronde voltooid!"
+              : "Ronde voltooid!"}
         </Text>
         <Text style={[styles.completeSub, { color: theme.textSecondary }]}>
           {isRemediationMode
             ? "Je toets is weer vrijgespeeld."
             : isRefreshMode
-            ? `${roundData.lesson.titleNl} · Snel opfrissen`
-            : `${roundData.lesson.titleNl} · Ronde ${roundData.roundNumber} van ${roundData.totalRounds}`}
+              ? `${roundData.lesson.titleNl} · Snel opfrissen`
+              : `${roundData.lesson.titleNl} · Ronde ${roundData.roundNumber} van ${roundData.totalRounds}`}
         </Text>
 
         <View style={styles.summaryRow}>
@@ -70,9 +68,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
             <Text style={[styles.summaryNum, { color: theme.olive }]}>
               {roundData.batchWords.length}
             </Text>
-            <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>
-              Woorden
-            </Text>
+            <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>Woorden</Text>
           </View>
 
           <View
@@ -84,12 +80,8 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
               },
             ]}
           >
-            <Text style={[styles.summaryNum, { color: theme.primary }]}>
-              {accuracy}%
-            </Text>
-            <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>
-              Goed
-            </Text>
+            <Text style={[styles.summaryNum, { color: theme.primary }]}>{accuracy}%</Text>
+            <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>Goed</Text>
           </View>
 
           <View
@@ -101,12 +93,8 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
               },
             ]}
           >
-            <Text style={[styles.summaryNum, { color: theme.saffron }]}>
-              +{sessionXp}
-            </Text>
-            <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>
-              XP
-            </Text>
+            <Text style={[styles.summaryNum, { color: theme.saffron }]}>+{sessionXp}</Text>
+            <Text style={[styles.summaryLbl, { color: theme.textSecondary }]}>XP</Text>
           </View>
         </View>
 
@@ -141,9 +129,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
               },
             ]}
           >
-            <Text
-              style={[styles.secondaryBtnText, { color: theme.textPrimary }]}
-            >
+            <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
               Terug naar Leerpad
             </Text>
           </Pressable>

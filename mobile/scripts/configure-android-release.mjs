@@ -81,7 +81,9 @@ if (mode === "--inject-signing") {
   );
 
   if (updated === gradle) {
-    console.error("Failed to switch buildTypes.release from signingConfigs.debug to signingConfigs.release.");
+    console.error(
+      "Failed to switch buildTypes.release from signingConfigs.debug to signingConfigs.release."
+    );
     process.exit(1);
   }
 
@@ -90,5 +92,7 @@ if (mode === "--inject-signing") {
   process.exit(0);
 }
 
-console.error("Usage: node scripts/configure-android-release.mjs [--sync-version | --inject-signing]");
+console.error(
+  "Usage: node scripts/configure-android-release.mjs [--sync-version | --inject-signing]"
+);
 process.exit(1);

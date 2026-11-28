@@ -29,9 +29,7 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
         <Text style={[styles.wotdKicker, { color: theme.terracotta }]}>
           WOORD VAN DE DAG · {word.category.toUpperCase()}
         </Text>
-        <Text style={[styles.wotdCefr, { color: theme.textMuted }]}>
-          {word.cefrLevel}
-        </Text>
+        <Text style={[styles.wotdCefr, { color: theme.textMuted }]}>{word.cefrLevel}</Text>
       </View>
 
       <View style={styles.wotdMainRow}>
