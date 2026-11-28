@@ -294,10 +294,10 @@ export default function DashboardScreen() {
               {dueCount > 0 ? dueCount : "Klaar"}
             </Text>
             <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>
-              SRS Herhalen
+              Oefenen
             </Text>
             <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>
-              {dueCount > 0 ? "woorden te oefenen" : "Start verse sessie"}
+              {dueCount > 0 ? "woorden klaar" : "Flashcards"}
             </Text>
           </Pressable>
 

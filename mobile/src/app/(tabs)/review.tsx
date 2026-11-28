@@ -97,13 +97,10 @@ export default function ReviewScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.kicker, { color: theme.textSecondary }]}>
-          {isStruggleMode ? "HERHAAL ZWAKKE WOORDEN" : "SPACED REPETITION GEHEUGEN"}
-        </Text>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>
-          {isStruggleMode ? "Focus Training" : "SRS Flashcards"}
+          {isStruggleMode ? "Moeilijke woorden" : "Oefenen"}
         </Text>
 
         {cards.length === 0 ? (
@@ -186,9 +183,8 @@ export default function ReviewScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  container: { padding: 16, paddingBottom: 40 },
-  kicker: { fontSize: 11, fontFamily: "NotoSans-Bold", letterSpacing: 1.2, textTransform: "uppercase" },
-  screenTitle: { fontSize: 24, fontFamily: "NotoSans-Bold", marginVertical: 6 },
+  container: { width: "100%", maxWidth: 640, alignSelf: "center", padding: 16, paddingBottom: 40 },
+  screenTitle: { fontSize: 24, fontFamily: "NotoSans-Bold", marginBottom: 12 },
   emptyContainer: { alignItems: "center", justifyContent: "center", marginTop: 80, paddingHorizontal: 24 },
   emptyTitle: { fontSize: 20, fontFamily: "NotoSans-Bold", marginTop: 16 },
   emptySubtitle: { fontSize: 14, fontFamily: "NotoSans-Regular", textAlign: "center", marginTop: 8, lineHeight: 20 },
