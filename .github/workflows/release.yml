@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Semantic version tag to release (e.g. v1.0.0)"
+        description: "Semantic version tag (e.g. v1.0.0-beta.1 or v1.0.0)"
         required: true
         type: string
       build_ios:
@@ -56,7 +56,7 @@ jobs:
           .venv/bin/python -m pytest -v
 
   android-release:
-    name: Android Signed Release (APK + AAB)
+    name: Android Release (Offline APK + AAB)
     needs: verify
     runs-on: ubuntu-latest
     env:
@@ -66,17 +66,34 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate Android signing secrets
+      - name: Determine release mode and validate signing secrets
+        id: meta
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
-            echo "::error::Missing Android signing secrets. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD (see docs/devops-and-releases.md)."
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            IS_PRERELEASE="true"
+          else
+            IS_PRERELEASE="false"
+          fi
+
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            HAS_KEYSTORE="true"
+          else
+            HAS_KEYSTORE="false"
+          fi
+
+          if [ "$IS_PRERELEASE" = "false" ] && [ "$HAS_KEYSTORE" = "false" ]; then
+            echo "::error::Production release ($RELEASE_TAG) requires Android signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Use a pre-release tag like v1.0.0-beta.1 for unsigned/debug-signed test APKs, or configure secrets per docs/devops-and-releases.md."
             exit 1
           fi
+
+          echo "is_prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "has_keystore=$HAS_KEYSTORE" >> "$GITHUB_OUTPUT"
+          echo "Release tag: $RELEASE_TAG (prerelease=$IS_PRERELEASE, signed_with_keystore=$HAS_KEYSTORE)"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -108,7 +125,8 @@ jobs:
         working-directory: mobile
         run: npx expo prebuild --platform android --non-interactive --clean
 
-      - name: Decode keystore and inject release signing config
+      - name: Decode keystore and inject production signing config
+        if: steps.meta.outputs.has_keystore == 'true'
         working-directory: mobile
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -117,6 +135,7 @@ jobs:
           node scripts/configure-android-release.mjs --inject-signing
 
       - name: Build signed offline Release APK and Play Store AAB
+        if: steps.meta.outputs.has_keystore == 'true'
         working-directory: mobile/android
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/zayto-release.keystore
@@ -127,13 +146,22 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease --no-daemon
 
+      - name: Build standalone offline Pre-release APK (debug-signed)
+        if: steps.meta.outputs.has_keystore == 'false'
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
       - name: Prepare release artifacts and SHA-256 checksums
         run: |
           rm -f "${{ runner.temp }}/zayto-release.keystore"
           mkdir -p release-assets
           cp mobile/android/app/build/outputs/apk/release/app-release.apk "release-assets/zayto-${RELEASE_TAG}.apk"
-          cp mobile/android/app/build/outputs/bundle/release/app-release.aab "release-assets/zayto-${RELEASE_TAG}.aab"
-          (cd release-assets && sha256sum "zayto-${RELEASE_TAG}.apk" "zayto-${RELEASE_TAG}.aab" > SHA256SUMS.txt)
+          if [ -f mobile/android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp mobile/android/app/build/outputs/bundle/release/app-release.aab "release-assets/zayto-${RELEASE_TAG}.aab"
+          fi
+          (cd release-assets && sha256sum zayto-* > SHA256SUMS.txt)
           cat release-assets/SHA256SUMS.txt
 
       - name: Publish GitHub Release
@@ -141,11 +169,10 @@ jobs:
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           name: Zayto ${{ env.RELEASE_TAG }}
+          prerelease: ${{ steps.meta.outputs.is_prerelease == 'true' }}
           generate_release_notes: true
           files: |
-            release-assets/zayto-${{ env.RELEASE_TAG }}.apk
-            release-assets/zayto-${{ env.RELEASE_TAG }}.aab
-            release-assets/SHA256SUMS.txt
+            release-assets/*
 
   ios-eas-release:
     name: iOS Production Build (EAS Free)
@@ -158,12 +185,16 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EVENT_NAME: ${{ github.event_name }}
           BUILD_IOS_INPUT: ${{ inputs.build_ios }}
+          RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
             echo "Skipping EAS iOS build: EXPO_TOKEN secret is not configured."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$BUILD_IOS_INPUT" != "true" ]; then
             echo "Skipping EAS iOS build: build_ios input is false."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" != "workflow_dispatch" ] && [[ "$RELEASE_TAG" == *-* ]]; then
+            echo "Skipping EAS iOS build on pre-release tag ($RELEASE_TAG) to preserve EAS Free credits."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"

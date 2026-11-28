@@ -1,10 +1,6 @@
 name: CD Preview (Android Offline APK)
 
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,14 +14,9 @@ jobs:
   android-preview-apk:
     name: Build Android Preview APK
     runs-on: ubuntu-latest
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -43,9 +34,13 @@ jobs:
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Install mobile dependencies
+      - name: Install and verify mobile app
         working-directory: mobile
-        run: npm ci
+        run: |
+          npm ci
+          npm run check:arch
+          npm run typecheck
+          npm test -- --ci
 
       - name: Run Expo Prebuild (Android)
         working-directory: mobile

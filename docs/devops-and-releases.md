@@ -1,22 +1,21 @@
 # DevOps, CI/CD & Hybrid Release Pipeline
 
 Zayto uses a **Hybrid €0/month CI/CD architecture**:
-- **CI (`ci.yml`):** Fast quality gates on GitHub Actions `ubuntu-latest` for both `mobile/` and `scraper/`.
-- **CD Preview (`cd-preview.yml`):** Standalone offline Android Preview APKs built via `expo prebuild` + Gradle on `ubuntu-latest` for every merge to `main`.
-- **Release (`release.yml`):** Signed offline Android Release APK + Play Store AAB built on `ubuntu-latest` and published to GitHub Releases, plus an optional **EAS Free** iOS production build triggered only on release tags (`v*.*.*`).
+- **CI (`ci.yml`):** Fast quality gates on GitHub Actions `ubuntu-latest` for both `mobile/` and `scraper/` on every PR and push to `main`.
+- **CD Preview (`cd-preview.yml`):** On-demand (`workflow_dispatch`) standalone offline Android Preview APK built via `expo prebuild` + Gradle on `ubuntu-latest` — zero automatic build overhead on normal `main` merges.
+- **Release (`release.yml`):** Triggered by semantic version tags (`v*.*.*`):
+  - **Pre-release tags (`v1.0.0-beta.1`):** Publishes a direct, standalone offline Android `.apk` as a GitHub Pre-release (works even before production keystore secrets are configured, and skips EAS iOS to preserve free credits).
+  - **Production tags (`v1.0.0`):** Requires production keystore secrets, builds a signed offline Android `.apk` + Play Store `.aab` + `SHA256SUMS.txt` on GitHub Releases, and optionally triggers an **EAS Free** iOS production build when `EXPO_TOKEN` is set.
 
 ```mermaid
 flowchart LR
-    PR["Pull Request -> main"] --> CI["ci.yml"]
-    CI --> M_CI["mobile-ci (arch + typecheck + Jest)"]
-    CI --> S_CI["scraper-ci (Python 3.11 + pytest)"]
-    M_CI & S_CI --> BP{"Branch Protection (main)"}
-    BP -->|"Merge to main"| CD["cd-preview.yml"]
-    CD --> P_APK["Android Preview APK Artifact"]
-    BP -->|"Tag vX.Y.Z"| REL["release.yml"]
-    REL --> R_AND["android-release (Signed APK + AAB)"]
-    REL --> R_IOS["ios-eas-release (EAS Free, optional)"]
-    R_AND --> GH_REL["GitHub Release + SHA256SUMS.txt"]
+    PR["Pull Request / Push -> main"] --> CI["ci.yml (mobile-ci + scraper-ci)"]
+    MAN["Manual (Run workflow)"] --> CD["cd-preview.yml -> Preview APK Artifact"]
+    BETA["Tag v1.0.0-beta.1"] --> REL["release.yml (verify gate)"]
+    PROD["Tag v1.0.0"] --> REL
+    REL --> R_AND["android-release: Direct Offline APK (+ Play AAB)"]
+    REL --> R_IOS["ios-eas-release (EAS Free, production tags only)"]
+    R_AND --> GH_REL["GitHub Release (1-tap Android APK download)"]
 ```
 
 ---
