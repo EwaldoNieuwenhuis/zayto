@@ -82,6 +82,7 @@ export interface LessonRoundData {
   lesson: LessonRow;
   batchWords: WordRow[];
   distractorPool: WordRow[];
+  dialogueSentences: SentenceRow[];
   roundNumber: number;
   totalRounds: number;
   totalLessonWords: number;
@@ -174,10 +175,32 @@ export async function getLessonRoundData(
     Math.floor(learnedLessonWords / batchSize) + 1
   );
 
+  // Haal echte dialoogzinnen met audio en Nederlandse vertaling op voor dit hoofdstuk
+  const rawSents = rawDb.getAllSync<any>(
+    `SELECT * FROM sentences WHERE lesson_id = ? AND audio_url IS NOT NULL AND TRIM(translation_nl) != '' LIMIT 12`,
+    [lessonId]
+  );
+  const dialogueSentences: SentenceRow[] = rawSents.map((s) => ({
+    id: s.id,
+    lessonId: s.lesson_id,
+    suraytLat: s.surayt_lat,
+    suraytSerto: s.surayt_serto,
+    suraytSertoUnvocalized: s.surayt_serto_unvocalized,
+    translationNl: s.translation_nl,
+    translationEn: s.translation_en,
+    translationDe: s.translation_de,
+    cefrLevel: s.cefr_level,
+    category: s.category,
+    audioUrl: s.audio_url,
+    audioLocal: s.audio_local,
+    wordTokensJson: s.word_tokens_json,
+  }));
+
   return {
     lesson,
     batchWords,
     distractorPool,
+    dialogueSentences,
     roundNumber,
     totalRounds,
     totalLessonWords,

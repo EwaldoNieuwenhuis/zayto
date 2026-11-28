@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   ArrowRight,
   CheckCircle2,
+  Eye,
   RotateCcw,
   Sparkles,
   Turtle,
@@ -28,9 +31,13 @@ import {
   LessonOption,
   LessonStep,
 } from "../../engine/lessonSession";
+import { PhoneticTypingResult } from "../../engine/suraytLinguistics";
 import { suraytAudio } from "../../engine/audio";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../engine/tracker";
 import { DualScriptText } from "../../components/typography/DualScriptText";
+import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
+import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
+import { ShadowingRecorder } from "../../components/exercises/ShadowingRecorder";
 
 export default function InteractiveLessonScreen() {
   const theme = useSuryoyeTheme();
@@ -45,9 +52,14 @@ export default function InteractiveLessonScreen() {
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [isLastCorrect, setIsLastCorrect] = useState<boolean | null>(null);
+  const [feedbackNote, setFeedbackNote] = useState<string | null>(null);
   const [lastEarnedXp, setLastEarnedXp] = useState(0);
 
-  // Sessie-statistieken voor eindscherm
+  // Audio-eerst intro: Latijn fadet pas na 1.5s in (voorkomt Orthographic Interference)
+  const [showIntroLatin, setShowIntroLatin] = useState(false);
+  // Fading Scaffolding hint toggle bij rep === 2
+  const [latinHintRevealed, setLatinHintRevealed] = useState(false);
+
   const [totalQuizAttempts, setTotalQuizAttempts] = useState(0);
   const [correctQuizAttempts, setCorrectQuizAttempts] = useState(0);
   const [sessionXp, setSessionXp] = useState(0);
@@ -60,13 +72,18 @@ export default function InteractiveLessonScreen() {
     setLoading(true);
     const data = await getLessonRoundData(id, 4);
     if (data && data.batchWords.length > 0) {
-      const builtSteps = buildLessonSteps(data.batchWords, data.distractorPool);
+      const builtSteps = buildLessonSteps(
+        data.batchWords,
+        data.distractorPool,
+        data.dialogueSentences
+      );
       setRoundData(data);
       setSteps(builtSteps);
       setCurrentIdx(0);
       setSelectedOptionId(null);
       setIsAnswered(false);
       setIsLastCorrect(null);
+      setFeedbackNote(null);
       setLastEarnedXp(0);
       setTotalQuizAttempts(0);
       setCorrectQuizAttempts(0);
@@ -86,18 +103,33 @@ export default function InteractiveLessonScreen() {
 
   const currentStep = steps[currentIdx] ?? null;
 
-  // Auto-play audio bij intro, surayt_to_nl en audio_only
+  // Auto-play audio en 1.5s audio-eerst vertraging op intro
   useEffect(() => {
     if (!currentStep || isCompleted) return;
     stepStartRef.current = Date.now();
-    if (
-      currentStep.type === "intro" ||
-      currentStep.type === "surayt_to_nl" ||
-      currentStep.type === "audio_only"
-    ) {
+    setLatinHintRevealed(false);
+
+    if (currentStep.type === "intro") {
+      setShowIntroLatin(false);
       suraytAudio.playPronunciation(
         currentStep.word.id,
         currentStep.word.audioUrl,
+        1.0
+      );
+      const timer = setTimeout(() => setShowIntroLatin(true), 1500);
+      return () => clearTimeout(timer);
+    }
+
+    if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
+      suraytAudio.playPronunciation(
+        currentStep.word.id,
+        currentStep.word.audioUrl,
+        1.0
+      );
+    } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
+      suraytAudio.playPronunciation(
+        currentStep.sentence.id,
+        currentStep.sentence.audioUrl,
         1.0
       );
     }
@@ -105,6 +137,14 @@ export default function InteractiveLessonScreen() {
 
   const handlePlayAudio = (playbackRate = 1.0) => {
     if (!currentStep) return;
+    if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
+      suraytAudio.playPronunciation(
+        currentStep.sentence.id,
+        currentStep.sentence.audioUrl,
+        playbackRate
+      );
+      return;
+    }
     suraytAudio.playPronunciation(
       currentStep.word.id,
       currentStep.word.audioUrl,
@@ -112,64 +152,87 @@ export default function InteractiveLessonScreen() {
     );
   };
 
-  const handleSelectOption = async (option: LessonOption) => {
-    if (!currentStep || isAnswered || !roundData) return;
+  const finalizeAnswer = async (
+    isCorrect: boolean,
+    customNote?: string | null
+  ) => {
+    if (!currentStep || !roundData) return;
 
     const responseTimeMs = Math.max(300, Date.now() - stepStartRef.current);
-    const isCorrect = option.isCorrect;
-
-    setSelectedOptionId(option.id);
     setIsAnswered(true);
     setIsLastCorrect(isCorrect);
+    setFeedbackNote(customNote ?? null);
     setTotalQuizAttempts((n) => n + 1);
     if (isCorrect) {
       setCorrectQuizAttempts((n) => n + 1);
-    }
-
-    // Directe haptische feedback
-    if (isCorrect) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
 
-    // Speel uitspraak van het juiste woord direct nog 1x af ter versterking
-    suraytAudio.playPronunciation(
-      currentStep.word.id,
-      currentStep.word.audioUrl,
-      1.0
-    );
+    // Speel audio ter versterking
+    handlePlayAudio(1.0);
 
-    // Registreer direct in SRS-engine (srs_cards + srs_review_logs + daily_activity + XP)
-    try {
-      const result = await recordExerciseAttempt({
-        itemId: currentStep.word.id,
-        skillPillar: currentStep.skillPillar,
-        isCorrect,
-        responseTimeMs,
-      });
-      setLastEarnedXp(result.xpEarned);
-      setSessionXp((prev) => prev + result.xpEarned);
-    } catch (err) {
-      console.warn("Kon SRS poging niet opslaan:", err);
-      setLastEarnedXp(isCorrect ? 10 : 2);
+    // Sla SRS-poging op (niet voor dialogue_listen die geen word-id is)
+    if (currentStep.type !== "dialogue_listen") {
+      try {
+        const result = await recordExerciseAttempt({
+          itemId: currentStep.word.id,
+          skillPillar: currentStep.skillPillar,
+          isCorrect,
+          responseTimeMs,
+        });
+        setLastEarnedXp(result.xpEarned);
+        setSessionXp((prev) => prev + result.xpEarned);
+      } catch (err) {
+        console.warn("Kon SRS poging niet opslaan:", err);
+        setLastEarnedXp(isCorrect ? 10 : 2);
+      }
+    } else {
+      const xp = isCorrect ? 15 : 2;
+      setLastEarnedXp(xp);
+      setSessionXp((prev) => prev + xp);
     }
 
-    // Fout beantwoord? Plan dit woord achteraan de sessie opnieuw in
-    if (!isCorrect) {
+    // Fout? Plan opnieuw achteraan de sessie in
+    if (!isCorrect && currentStep.type !== "dialogue_listen") {
+      const isOptionStep = currentStep.options.length > 0;
       const optMode = currentStep.type === "nl_to_surayt" ? "surayt" : "nl";
       const retryStep: LessonStep = {
         ...currentStep,
         stepKey: `${currentStep.stepKey}_retry_${Date.now()}`,
-        options: buildOptionsForWord(
-          currentStep.word,
-          roundData.distractorPool,
-          optMode
-        ),
+        options: isOptionStep
+          ? buildOptionsForWord(
+              currentStep.word,
+              roundData.distractorPool,
+              optMode,
+              currentStep.type === "audio_only"
+            )
+          : [],
         isRetry: true,
       };
       setSteps((prev) => [...prev, retryStep]);
     }
+  };
+
+  const handleSelectOption = async (option: LessonOption) => {
+    if (!currentStep || isAnswered) return;
+    setSelectedOptionId(option.id);
+    await finalizeAnswer(option.isCorrect);
+  };
+
+  const handleTileSubmit = async (isCorrect: boolean) => {
+    if (isAnswered) return;
+    await finalizeAnswer(isCorrect);
+  };
+
+  const handleTypingSubmit = async (res: PhoneticTypingResult) => {
+    if (isAnswered) return;
+    const note =
+      res.verdict === "almost"
+        ? `Bijna exact! Officiële spelling: ${res.expectedDisplay}`
+        : null;
+    await finalizeAnswer(res.isCorrect, note);
   };
 
   const handleContinue = async () => {
@@ -179,9 +242,9 @@ export default function InteractiveLessonScreen() {
       setSelectedOptionId(null);
       setIsAnswered(false);
       setIsLastCorrect(null);
+      setFeedbackNote(null);
       setLastEarnedXp(0);
     } else {
-      // Ronde voltooid!
       setIsCompleted(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       try {
@@ -217,7 +280,6 @@ export default function InteractiveLessonScreen() {
     );
   }
 
-  // Eindscherm van de 4-woorden micro-ronde
   if (isCompleted) {
     const accuracy =
       totalQuizAttempts > 0
@@ -318,29 +380,38 @@ export default function InteractiveLessonScreen() {
     if (currentStep.isRetry) return "Nog een keer proberen";
     switch (currentStep.type) {
       case "intro":
-        return "Nieuw woord · Luister en onthoud";
+        return "Luister eerst · Nieuw woord";
       case "surayt_to_nl":
         return "Kies de juiste vertaling";
+      case "serto_only_to_nl":
+        return "Lees het Serto en kies de vertaling";
       case "nl_to_surayt":
         return "Welk Surayt-woord is dit?";
+      case "nl_to_surayt_type":
+        return "Typ het Surayt-woord (fonetisch)";
+      case "serto_tile_build":
+        return "Bouw het woord in Serto";
       case "audio_only":
-        return "Luister en kies de vertaling";
+        return "Luister goed en kies de vertaling";
+      case "dialogue_listen":
+        return "Dialoog · Wat hoor je?";
     }
   };
+
+  const reps = currentStep?.repetitions ?? 0;
 
   return (
     <SafeAreaView
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <View style={styles.container}>
-        {/* 1. Topbar: Sluiten + Voortgangsbalk + Ronde */}
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        {/* 1. Topbar */}
         <View style={styles.topBar}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={10}
-            style={styles.closeBtn}
-          >
+          <Pressable onPress={() => router.back()} hitSlop={10} style={styles.closeBtn}>
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 
@@ -358,15 +429,17 @@ export default function InteractiveLessonScreen() {
           </Text>
         </View>
 
-        {/* 2. Hoofdinhoud van de huidige stap */}
+        {/* 2. Hoofdinhoud */}
         <ScrollView
           contentContainerStyle={styles.stageContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
           <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>
             {getPromptLabel()}
           </Text>
 
+          {/* INTRO: Audio-eerst (1.5s vertraging op Latijn) + A/B Shadowing */}
           {currentStep?.type === "intro" && (
             <View
               style={[
@@ -376,7 +449,7 @@ export default function InteractiveLessonScreen() {
             >
               <DualScriptText
                 serto={currentStep.word.suraytSerto}
-                latin={currentStep.word.suraytLat}
+                latin={showIntroLatin ? currentStep.word.suraytLat : " "}
                 variant="hero"
                 bold
                 align="center"
@@ -402,7 +475,7 @@ export default function InteractiveLessonScreen() {
                     { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
                   ]}
                 >
-                  <Volume2 size={22} color="#FFFFFF" />
+                  <Volume2 size={20} color="#FFFFFF" />
                   <Text style={styles.audioPrimaryText}>Beluister</Text>
                 </Pressable>
 
@@ -417,18 +490,41 @@ export default function InteractiveLessonScreen() {
                     },
                   ]}
                 >
-                  <Turtle size={18} color={theme.textSecondary} />
+                  <Turtle size={17} color={theme.textSecondary} />
                   <Text style={[styles.audioSlowText, { color: theme.textSecondary }]}>
                     0.75x
                   </Text>
                 </Pressable>
               </View>
+
+              <ShadowingRecorder
+                wordId={currentStep.word.id}
+                nativeAudioUrl={currentStep.word.audioUrl}
+              />
             </View>
           )}
 
-          {currentStep && currentStep.type !== "intro" && (
+          {/* RTL SERTO LETTERBOUWER */}
+          {currentStep?.type === "serto_tile_build" && (
+            <SertoTileBuilder
+              word={currentStep.word}
+              disabled={isAnswered}
+              onSubmit={handleTileSubmit}
+            />
+          )}
+
+          {/* FONETISCH TYPEN */}
+          {currentStep?.type === "nl_to_surayt_type" && (
+            <PhoneticTypeInput
+              word={currentStep.word}
+              disabled={isAnswered}
+              onSubmit={handleTypingSubmit}
+            />
+          )}
+
+          {/* 4-KEUZE STAPPEN (2-Kanaals Focus) */}
+          {currentStep && currentStep.options.length > 0 && (
             <View style={styles.quizWrapper}>
-              {/* Stimulus-gebied */}
               {currentStep.type === "surayt_to_nl" && (
                 <View
                   style={[
@@ -438,11 +534,31 @@ export default function InteractiveLessonScreen() {
                 >
                   <DualScriptText
                     serto={currentStep.word.suraytSerto}
-                    latin={currentStep.word.suraytLat}
+                    latin={
+                      reps <= 1 || latinHintRevealed
+                        ? currentStep.word.suraytLat
+                        : undefined
+                    }
+                    forceMode={
+                      reps <= 1 || latinHintRevealed ? "dual" : "serto_only"
+                    }
                     variant="2xl"
                     bold
                     align="center"
                   />
+
+                  {reps === 2 && !latinHintRevealed && (
+                    <Pressable
+                      onPress={() => setLatinHintRevealed(true)}
+                      style={[styles.inlineAudioPill, { backgroundColor: theme.surface }]}
+                    >
+                      <Eye size={14} color={theme.textSecondary} />
+                      <Text style={[styles.audioSlowText, { color: theme.textSecondary }]}>
+                        Uitspraak-hint
+                      </Text>
+                    </Pressable>
+                  )}
+
                   <Pressable
                     onPress={() => handlePlayAudio(1.0)}
                     style={[styles.inlineAudioPill, { backgroundColor: theme.primarySoft }]}
@@ -455,20 +571,30 @@ export default function InteractiveLessonScreen() {
                 </View>
               )}
 
-              {currentStep.type === "nl_to_surayt" && (
+              {currentStep.type === "serto_only_to_nl" && (
                 <View
                   style={[
                     styles.stimulusCard,
                     { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
                   ]}
                 >
-                  <Text style={[styles.nlPromptText, { color: theme.textPrimary }]}>
-                    {currentStep.word.translationNl}
-                  </Text>
+                  <DualScriptText
+                    serto={
+                      currentStep.useUnvocalizedSerto &&
+                      currentStep.word.suraytSertoUnvocalized
+                        ? currentStep.word.suraytSertoUnvocalized
+                        : currentStep.word.suraytSerto
+                    }
+                    forceMode="serto_only"
+                    variant="hero"
+                    bold
+                    align="center"
+                  />
                 </View>
               )}
 
-              {currentStep.type === "audio_only" && (
+              {(currentStep.type === "audio_only" ||
+                currentStep.type === "dialogue_listen") && (
                 <View
                   style={[
                     styles.stimulusCard,
@@ -485,7 +611,7 @@ export default function InteractiveLessonScreen() {
                       },
                     ]}
                   >
-                    <Volume2 size={36} color="#FFFFFF" />
+                    <Volume2 size={34} color="#FFFFFF" />
                   </Pressable>
 
                   <Pressable
@@ -503,7 +629,6 @@ export default function InteractiveLessonScreen() {
                 </View>
               )}
 
-              {/* 4 Keuze-opties */}
               <View style={styles.optionsList}>
                 {currentStep.options.map((opt) => {
                   const isSelected = selectedOptionId === opt.id;
@@ -538,20 +663,9 @@ export default function InteractiveLessonScreen() {
                         },
                       ]}
                     >
-                      {currentStep.type === "nl_to_surayt" ? (
-                        <DualScriptText
-                          serto={opt.labelPrimary}
-                          latin={opt.labelSecondary}
-                          variant="lg"
-                          bold
-                          color={textColor}
-                          align="left"
-                        />
-                      ) : (
-                        <Text style={[styles.optionText, { color: textColor }]}>
-                          {opt.labelPrimary}
-                        </Text>
-                      )}
+                      <Text style={[styles.optionText, { color: textColor }]}>
+                        {opt.labelPrimary}
+                      </Text>
 
                       {isAnswered && opt.isCorrect && (
                         <CheckCircle2 size={20} color={theme.olive} />
@@ -567,8 +681,13 @@ export default function InteractiveLessonScreen() {
           )}
         </ScrollView>
 
-        {/* 3. Onderste Actiebalk: Eén primaire actie per stap */}
-        <View style={[styles.bottomDock, { borderTopColor: theme.border, backgroundColor: theme.background }]}>
+        {/* 3. Onderste Actiebalk */}
+        <View
+          style={[
+            styles.bottomDock,
+            { borderTopColor: theme.border, backgroundColor: theme.background },
+          ]}
+        >
           {currentStep?.type === "intro" && (
             <Pressable
               onPress={handleContinue}
@@ -595,8 +714,10 @@ export default function InteractiveLessonScreen() {
                     ]}
                   >
                     {isLastCorrect
-                      ? `Goed! +${lastEarnedXp} XP`
-                      : `Juiste antwoord: ${currentStep.word.suraytLat} (${currentStep.word.translationNl})`}
+                      ? feedbackNote ?? `Goed! +${lastEarnedXp} XP`
+                      : currentStep.type === "dialogue_listen" && currentStep.sentence
+                      ? `Juiste zin: ${currentStep.sentence.suraytLat}`
+                      : `Juiste antwoord: ${currentStep.word.suraytSerto} · ${currentStep.word.suraytLat} (${currentStep.word.translationNl})`}
                   </Text>
                 </View>
               </View>
@@ -614,27 +735,15 @@ export default function InteractiveLessonScreen() {
             </View>
           )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  centerScreen: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  container: {
-    flex: 1,
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
-  },
+  safeArea: { flex: 1 },
+  centerScreen: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  container: { flex: 1, width: "100%", maxWidth: 640, alignSelf: "center" },
   topBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -643,103 +752,55 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     gap: 12,
   },
-  closeBtn: {
-    padding: 4,
-  },
-  progressTrack: {
-    flex: 1,
-    height: 8,
-    borderRadius: 999,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    borderRadius: 999,
-  },
-  roundMeta: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 12,
-  },
-  stageContent: {
-    flexGrow: 1,
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 20,
-  },
+  closeBtn: { padding: 4 },
+  progressTrack: { flex: 1, height: 8, borderRadius: 999, overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: 999 },
+  roundMeta: { fontFamily: "NotoSans-Bold", fontSize: 12 },
+  stageContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 20 },
   promptLabel: {
     fontFamily: "NotoSans-Bold",
     fontSize: 13,
     textAlign: "center",
-    marginBottom: 16,
+    marginBottom: 14,
   },
-
-  /* Intro Card */
   introCard: {
     borderRadius: 22,
     borderWidth: 1,
-    paddingVertical: 28,
+    paddingVertical: 24,
     paddingHorizontal: 20,
     alignItems: "center",
   },
-  divider: {
-    width: "60%",
-    height: 1,
-    marginVertical: 18,
-  },
-  introTranslation: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 22,
-    textAlign: "center",
-  },
-  pluralHint: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 13,
-    marginTop: 6,
-  },
-  audioControlsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginTop: 24,
-  },
+  divider: { width: "60%", height: 1, marginVertical: 16 },
+  introTranslation: { fontFamily: "NotoSans-Bold", fontSize: 22, textAlign: "center" },
+  pluralHint: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 6 },
+  audioControlsRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 20 },
   audioPrimaryBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 20,
-    paddingVertical: 12,
+    paddingVertical: 11,
     borderRadius: 999,
   },
-  audioPrimaryText: {
-    fontFamily: "NotoSans-Bold",
-    color: "#FFFFFF",
-    fontSize: 15,
-  },
+  audioPrimaryText: { fontFamily: "NotoSans-Bold", color: "#FFFFFF", fontSize: 15 },
   audioSlowBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 11,
     borderRadius: 999,
     borderWidth: 1,
   },
-  audioSlowText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 13,
-  },
-
-  /* Quiz Stage */
-  quizWrapper: {
-    flex: 1,
-  },
+  audioSlowText: { fontFamily: "NotoSans-Bold", fontSize: 13 },
+  quizWrapper: { flex: 1 },
   stimulusCard: {
     borderRadius: 20,
     borderWidth: 1,
-    paddingVertical: 24,
+    paddingVertical: 22,
     paddingHorizontal: 18,
     alignItems: "center",
-    marginBottom: 18,
+    marginBottom: 16,
   },
   inlineAudioPill: {
     flexDirection: "row",
@@ -748,21 +809,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 999,
-    marginTop: 14,
+    marginTop: 12,
   },
-  inlineAudioText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 13,
-  },
-  nlPromptText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 22,
-    textAlign: "center",
-  },
+  inlineAudioText: { fontFamily: "NotoSans-Bold", fontSize: 13 },
   bigListenBtn: {
-    width: 82,
-    height: 82,
-    borderRadius: 41,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     alignItems: "center",
     justifyContent: "center",
     elevation: 3,
@@ -777,11 +830,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginTop: 14,
   },
-  optionsList: {
-    gap: 10,
-  },
+  optionsList: { gap: 10 },
   optionBtn: {
-    minHeight: 56,
+    minHeight: 54,
     borderRadius: 15,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -789,14 +840,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  optionText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 16,
-    flex: 1,
-    paddingRight: 8,
-  },
-
-  /* Bottom Dock */
+  optionText: { fontFamily: "NotoSans-Bold", fontSize: 16, flex: 1, paddingRight: 8 },
   bottomDock: {
     paddingHorizontal: 16,
     paddingTop: 12,
@@ -805,19 +849,9 @@ const styles = StyleSheet.create({
     minHeight: 74,
     justifyContent: "center",
   },
-  feedbackRow: {
-    marginBottom: 10,
-  },
-  feedbackTitleWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  feedbackTitle: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 14,
-    flex: 1,
-  },
+  feedbackRow: { marginBottom: 10 },
+  feedbackTitleWrap: { flexDirection: "row", alignItems: "center", gap: 8 },
+  feedbackTitle: { fontFamily: "NotoSans-Bold", fontSize: 14, flex: 1 },
   primaryBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -827,11 +861,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     borderRadius: 14,
   },
-  primaryBtnText: {
-    fontFamily: "NotoSans-Bold",
-    color: "#FFFFFF",
-    fontSize: 16,
-  },
+  primaryBtnText: { fontFamily: "NotoSans-Bold", color: "#FFFFFF", fontSize: 16 },
   secondaryBtn: {
     alignItems: "center",
     justifyContent: "center",
@@ -839,12 +869,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
   },
-  secondaryBtnText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 15,
-  },
-
-  /* Completion Screen */
+  secondaryBtnText: { fontFamily: "NotoSans-Bold", fontSize: 15 },
   completeWrapper: {
     flex: 1,
     width: "100%",
@@ -862,23 +887,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 18,
   },
-  completeTitle: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 26,
-    marginBottom: 6,
-  },
+  completeTitle: { fontFamily: "NotoSans-Bold", fontSize: 26, marginBottom: 6 },
   completeSub: {
     fontFamily: "NotoSans-Regular",
     fontSize: 14,
     marginBottom: 24,
     textAlign: "center",
   },
-  summaryRow: {
-    flexDirection: "row",
-    gap: 12,
-    width: "100%",
-    marginBottom: 28,
-  },
+  summaryRow: { flexDirection: "row", gap: 12, width: "100%", marginBottom: 28 },
   summaryBox: {
     flex: 1,
     borderRadius: 16,
@@ -886,22 +902,8 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     alignItems: "center",
   },
-  summaryNum: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 22,
-  },
-  summaryLbl: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 12,
-    marginTop: 4,
-  },
-  completeActions: {
-    width: "100%",
-    gap: 10,
-  },
-  emptyTitle: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 16,
-    textAlign: "center",
-  },
+  summaryNum: { fontFamily: "NotoSans-Bold", fontSize: 22 },
+  summaryLbl: { fontFamily: "NotoSans-Regular", fontSize: 12, marginTop: 4 },
+  completeActions: { width: "100%", gap: 10 },
+  emptyTitle: { fontFamily: "NotoSans-Bold", fontSize: 16, textAlign: "center" },
 });

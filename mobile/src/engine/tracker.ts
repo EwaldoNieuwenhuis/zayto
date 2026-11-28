@@ -1,8 +1,20 @@
 import { eq, sql } from "drizzle-orm";
-import { getDb } from "../db/client";
+import { getDb, getRawSqlite } from "../db/client";
 import { dailyActivity, SkillPillar, srsCards, srsReviewLogs } from "../db/schema";
 import { calculateNextSrsState, deriveRatingFromPerformance, ReviewRating } from "./srs";
 import { useAppStore } from "../store/useAppStore";
+
+/**
+ * Haalt alle unieke vaardigheidskanalen op waarop dit woord minstens 1x correct is beantwoord.
+ */
+export function getPassedPillarsForItem(itemId: string): SkillPillar[] {
+  const rawDb = getRawSqlite();
+  const rows = rawDb.getAllSync<{ skill_pillar: SkillPillar }>(
+    `SELECT DISTINCT skill_pillar FROM srs_review_logs WHERE item_id = ? AND is_correct = 1`,
+    [itemId]
+  );
+  return rows.map((r) => r.skill_pillar);
+}
 
 export interface SuryoyeRank {
   level: number;
@@ -128,6 +140,17 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     responseTimeMs: params.responseTimeMs,
     nowMs,
   });
+
+  // Multi-Channel Mastery Gate: een woord mag pas 'mastered' zijn na >= 3 unieke behaalde kanalen
+  if (nextState.status === "mastered") {
+    const passedPillars = new Set<SkillPillar>(getPassedPillarsForItem(params.itemId));
+    if (params.isCorrect) {
+      passedPillars.add(params.skillPillar);
+    }
+    if (passedPillars.size < 3) {
+      nextState.status = "review";
+    }
+  }
 
   // XP berekening: basis XP + snelheid-bonus voor vlot antwoorden
   const xpEarned = params.isCorrect

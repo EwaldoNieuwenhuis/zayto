@@ -9,6 +9,38 @@ export interface DueReviewCard {
   repetitions: number;
   lapses: number;
   avgResponseMs: number;
+  passedPillars: SkillPillar[];
+}
+
+/**
+ * Haalt een algemene afleider-pool op voor SRS-herhalingen (woorden uit dezelfde les of niveau).
+ */
+export function getReviewDistractorPool(limit = 80): WordRow[] {
+  const rawDb = getRawSqlite();
+  const rows = rawDb.getAllSync<any>(
+    `SELECT * FROM words ORDER BY id ASC LIMIT ?`,
+    [limit]
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    lessonId: r.lesson_id,
+    suraytLat: r.surayt_lat,
+    suraytLatSearch: r.surayt_lat_search,
+    suraytSerto: r.surayt_serto,
+    suraytSertoUnvocalized: r.surayt_serto_unvocalized,
+    rootRadicals: r.root_radicals,
+    partOfSpeech: r.part_of_speech,
+    gender: r.gender,
+    pluralLat: r.plural_lat,
+    pluralSerto: r.plural_serto,
+    translationNl: r.translation_nl,
+    translationEn: r.translation_en,
+    translationDe: r.translation_de,
+    audioUrl: r.audio_url,
+    audioLocal: r.audio_local,
+    cefrLevel: r.cefr_level,
+    category: r.category,
+  }));
 }
 
 /**
@@ -46,34 +78,41 @@ export function getDueReviewQueue(limit = 25): DueReviewCard[] {
     [nowMs, limit]
   );
 
-  return rows.map((r) => ({
-    word: {
-      id: r.id,
-      lessonId: r.lesson_id,
-      suraytLat: r.surayt_lat,
-      suraytLatSearch: r.surayt_lat_search,
-      suraytSerto: r.surayt_serto,
-      suraytSertoUnvocalized: r.surayt_serto_unvocalized,
-      rootRadicals: r.root_radicals,
-      partOfSpeech: r.part_of_speech,
-      gender: r.gender,
-      pluralLat: r.plural_lat,
-      pluralSerto: r.plural_serto,
-      translationNl: r.translation_nl,
-      translationEn: r.translation_en,
-      translationDe: r.translation_de,
-      audioUrl: r.audio_url,
-      audioLocal: r.audio_local,
-      cefrLevel: r.cefr_level,
-      category: r.category,
-    },
-    status: r.srs_status,
-    easinessFactor: r.easiness_factor,
-    intervalDays: r.interval_days,
-    repetitions: r.repetitions,
-    lapses: r.lapses,
-    avgResponseMs: r.avg_response_ms,
-  }));
+  return rows.map((r) => {
+    const pillarRows = rawDb.getAllSync<{ skill_pillar: SkillPillar }>(
+      `SELECT DISTINCT skill_pillar FROM srs_review_logs WHERE item_id = ? AND is_correct = 1`,
+      [r.id]
+    );
+    return {
+      word: {
+        id: r.id,
+        lessonId: r.lesson_id,
+        suraytLat: r.surayt_lat,
+        suraytLatSearch: r.surayt_lat_search,
+        suraytSerto: r.surayt_serto,
+        suraytSertoUnvocalized: r.surayt_serto_unvocalized,
+        rootRadicals: r.root_radicals,
+        partOfSpeech: r.part_of_speech,
+        gender: r.gender,
+        pluralLat: r.plural_lat,
+        pluralSerto: r.plural_serto,
+        translationNl: r.translation_nl,
+        translationEn: r.translation_en,
+        translationDe: r.translation_de,
+        audioUrl: r.audio_url,
+        audioLocal: r.audio_local,
+        cefrLevel: r.cefr_level,
+        category: r.category,
+      },
+      status: r.srs_status,
+      easinessFactor: r.easiness_factor,
+      intervalDays: r.interval_days,
+      repetitions: r.repetitions,
+      lapses: r.lapses,
+      avgResponseMs: r.avg_response_ms,
+      passedPillars: pillarRows.map((p) => p.skill_pillar),
+    };
+  });
 }
 
 export interface VocabularyBreakdown {
