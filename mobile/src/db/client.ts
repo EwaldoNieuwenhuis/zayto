@@ -87,93 +87,127 @@ async function syncBundledContentIfNeeded(): Promise<void> {
       return;
     }
 
-    // Alleen bij een nieuwere versie voeren we ATTACH DATABASE uit
+    // Migreer via JS-transactie (100% betrouwbaar op Android & iOS zonder ATTACH DATABASE pad-fouten)
+    const seedDbForRead = SQLite.openDatabaseSync(SEED_DB_NAME);
+    const seedLessons = seedDbForRead.getAllSync<any>("SELECT * FROM lessons");
+    const seedWords = seedDbForRead.getAllSync<any>("SELECT * FROM words");
+    const seedSentences = seedDbForRead.getAllSync<any>("SELECT * FROM sentences");
+    const seedConjugations = seedDbForRead.getAllSync<any>("SELECT * FROM verb_conjugations");
+    seedDbForRead.closeSync();
+
     try {
-      db.execSync(`ATTACH DATABASE '${SEED_DB_NAME}' AS bundled_seed;`);
+      db.withTransactionSync(() => {
+        for (const l of seedLessons) {
+          db.runSync(
+            `INSERT INTO lessons (id, slug, title_nl, title_surayt_lat, title_surayt_serto, location_theme, cefr_level, order_index, description_nl)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET
+               slug = excluded.slug,
+               title_nl = excluded.title_nl,
+               title_surayt_lat = excluded.title_surayt_lat,
+               title_surayt_serto = excluded.title_surayt_serto,
+               location_theme = excluded.location_theme,
+               cefr_level = excluded.cefr_level,
+               order_index = excluded.order_index,
+               description_nl = excluded.description_nl`,
+            [l.id, l.slug, l.title_nl, l.title_surayt_lat, l.title_surayt_serto, l.location_theme, l.cefr_level, l.order_index, l.description_nl]
+          );
+        }
 
-      db.execSync(`
-        BEGIN TRANSACTION;
+        for (const w of seedWords) {
+          db.runSync(
+            `INSERT INTO words (id, lesson_id, surayt_lat, surayt_lat_search, surayt_serto, surayt_serto_unvocalized, root_radicals, part_of_speech, gender, plural_lat, plural_serto, translation_nl, translation_en, translation_de, audio_url, audio_local, cefr_level, category)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET
+               lesson_id = excluded.lesson_id,
+               surayt_lat = excluded.surayt_lat,
+               surayt_lat_search = excluded.surayt_lat_search,
+               surayt_serto = excluded.surayt_serto,
+               surayt_serto_unvocalized = excluded.surayt_serto_unvocalized,
+               root_radicals = COALESCE(excluded.root_radicals, words.root_radicals),
+               part_of_speech = excluded.part_of_speech,
+               gender = COALESCE(excluded.gender, words.gender),
+               plural_lat = COALESCE(excluded.plural_lat, words.plural_lat),
+               plural_serto = COALESCE(excluded.plural_serto, words.plural_serto),
+               translation_nl = excluded.translation_nl,
+               translation_en = excluded.translation_en,
+               translation_de = excluded.translation_de,
+               audio_url = COALESCE(excluded.audio_url, words.audio_url),
+               audio_local = COALESCE(excluded.audio_local, words.audio_local),
+               cefr_level = excluded.cefr_level,
+               category = excluded.category`,
+            [
+              w.id, w.lesson_id, w.surayt_lat, w.surayt_lat_search, w.surayt_serto,
+              w.surayt_serto_unvocalized, w.root_radicals, w.part_of_speech, w.gender,
+              w.plural_lat, w.plural_serto, w.translation_nl, w.translation_en,
+              w.translation_de, w.audio_url, w.audio_local, w.cefr_level, w.category,
+            ]
+          );
+          db.runSync(
+            `INSERT OR IGNORE INTO srs_cards (item_id, item_type, status, next_review_at) VALUES (?, 'word', 'new', 0)`,
+            [w.id]
+          );
+        }
 
-        INSERT INTO main.lessons
-        SELECT * FROM bundled_seed.lessons
-        ON CONFLICT(id) DO UPDATE SET
-          slug = excluded.slug,
-          title_nl = excluded.title_nl,
-          title_surayt_lat = excluded.title_surayt_lat,
-          title_surayt_serto = excluded.title_surayt_serto,
-          location_theme = excluded.location_theme,
-          cefr_level = excluded.cefr_level,
-          order_index = excluded.order_index,
-          description_nl = excluded.description_nl;
+        for (const c of seedConjugations) {
+          db.runSync(
+            `INSERT INTO verb_conjugations (word_id, tense, person, surayt_lat, surayt_serto)
+             VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(word_id, tense, person) DO UPDATE SET
+               surayt_lat = excluded.surayt_lat,
+               surayt_serto = excluded.surayt_serto`,
+            [c.word_id, c.tense, c.person, c.surayt_lat, c.surayt_serto]
+          );
+        }
 
-        INSERT INTO main.words
-        SELECT * FROM bundled_seed.words
-        ON CONFLICT(id) DO UPDATE SET
-          lesson_id = excluded.lesson_id,
-          surayt_lat = excluded.surayt_lat,
-          surayt_lat_search = excluded.surayt_lat_search,
-          surayt_serto = excluded.surayt_serto,
-          surayt_serto_unvocalized = excluded.surayt_serto_unvocalized,
-          root_radicals = COALESCE(excluded.root_radicals, main.words.root_radicals),
-          part_of_speech = excluded.part_of_speech,
-          gender = COALESCE(excluded.gender, main.words.gender),
-          plural_lat = COALESCE(excluded.plural_lat, main.words.plural_lat),
-          plural_serto = COALESCE(excluded.plural_serto, main.words.plural_serto),
-          translation_nl = excluded.translation_nl,
-          translation_en = excluded.translation_en,
-          translation_de = excluded.translation_de,
-          audio_url = COALESCE(excluded.audio_url, main.words.audio_url),
-          audio_local = COALESCE(excluded.audio_local, main.words.audio_local),
-          cefr_level = excluded.cefr_level,
-          category = excluded.category;
+        for (const s of seedSentences) {
+          db.runSync(
+            `INSERT INTO sentences (id, lesson_id, surayt_lat, surayt_serto, surayt_serto_unvocalized, translation_nl, translation_en, translation_de, cefr_level, category, audio_url, audio_local, word_tokens_json)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET
+               lesson_id = excluded.lesson_id,
+               surayt_lat = excluded.surayt_lat,
+               surayt_serto = excluded.surayt_serto,
+               surayt_serto_unvocalized = excluded.surayt_serto_unvocalized,
+               translation_nl = excluded.translation_nl,
+               translation_en = excluded.translation_en,
+               translation_de = excluded.translation_de,
+               cefr_level = excluded.cefr_level,
+               category = excluded.category,
+               audio_url = COALESCE(excluded.audio_url, sentences.audio_url),
+               audio_local = COALESCE(excluded.audio_local, sentences.audio_local),
+               word_tokens_json = excluded.word_tokens_json`,
+            [
+              s.id, s.lesson_id, s.surayt_lat, s.surayt_serto, s.surayt_serto_unvocalized,
+              s.translation_nl, s.translation_en, s.translation_de, s.cefr_level,
+              s.category, s.audio_url, s.audio_local, s.word_tokens_json,
+            ]
+          );
+        }
 
-        INSERT OR IGNORE INTO main.srs_cards (item_id, item_type, status, next_review_at)
-        SELECT id, 'word', 'new', 0 FROM bundled_seed.words;
+        // Verwijder de 4 oude dummy-lessen met dode corpus.surayt.com 404-links
+        db.execSync(`
+          DELETE FROM srs_cards
+          WHERE item_id IN (
+            SELECT id FROM words
+            WHERE lesson_id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04')
+          );
+          DELETE FROM words
+          WHERE lesson_id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
+          DELETE FROM sentences
+          WHERE lesson_id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
+          DELETE FROM lessons
+          WHERE id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
+        `);
 
-        INSERT INTO main.verb_conjugations (word_id, tense, person, surayt_lat, surayt_serto)
-        SELECT word_id, tense, person, surayt_lat, surayt_serto FROM bundled_seed.verb_conjugations
-        ON CONFLICT(word_id, tense, person) DO UPDATE SET
-          surayt_lat = excluded.surayt_lat,
-          surayt_serto = excluded.surayt_serto;
-
-        INSERT INTO main.sentences
-        SELECT * FROM bundled_seed.sentences
-        ON CONFLICT(id) DO UPDATE SET
-          lesson_id = excluded.lesson_id,
-          surayt_lat = excluded.surayt_lat,
-          surayt_serto = excluded.surayt_serto,
-          surayt_serto_unvocalized = excluded.surayt_serto_unvocalized,
-          translation_nl = excluded.translation_nl,
-          translation_en = excluded.translation_en,
-          translation_de = excluded.translation_de,
-          cefr_level = excluded.cefr_level,
-          category = excluded.category,
-          audio_url = COALESCE(excluded.audio_url, main.sentences.audio_url),
-          audio_local = COALESCE(excluded.audio_local, main.sentences.audio_local),
-          word_tokens_json = excluded.word_tokens_json;
-
-        DELETE FROM main.srs_cards
-        WHERE item_id IN (
-          SELECT id FROM main.words
-          WHERE lesson_id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04')
+        db.runSync(
+          `INSERT INTO app_meta (key, value) VALUES ('content_version', ?)
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+          [String(bundledVer)]
         );
-        DELETE FROM main.words
-        WHERE lesson_id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
-        DELETE FROM main.sentences
-        WHERE lesson_id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
-        DELETE FROM main.lessons
-        WHERE id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
-
-        INSERT INTO main.app_meta (key, value)
-        VALUES ('content_version', '${bundledVer}')
-        ON CONFLICT(key) DO UPDATE SET value = excluded.value;
-
-        COMMIT;
-      `);
-
-      db.execSync("DETACH DATABASE bundled_seed;");
-    } catch (attachErr) {
-      console.warn("ATTACH DATABASE niet ondersteund op dit platform, bestaande data behouden:", attachErr);
+      });
+    } catch (migrateErr) {
+      console.warn("Kon database-migratie niet voltooien:", migrateErr);
     } finally {
       db.closeSync();
     }

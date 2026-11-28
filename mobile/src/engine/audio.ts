@@ -1,4 +1,4 @@
-import { createAudioPlayer } from "expo-audio";
+import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { File, Directory, Paths } from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
@@ -12,6 +12,14 @@ class SuraytAudioManager {
     if (this.isConfigured) return;
 
     if (Platform.OS !== "web") {
+      try {
+        await setAudioModeAsync({
+          playsInSilentMode: true,
+        });
+      } catch (err) {
+        console.warn("Kon audio mode niet instellen:", err);
+      }
+
       try {
         this.cacheDir = new Directory(Paths.cache, "surayt_audio_cache");
         if (!this.cacheDir.exists) {
