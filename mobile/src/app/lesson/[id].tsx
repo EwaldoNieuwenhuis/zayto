@@ -420,7 +420,7 @@ export default function InteractiveLessonScreen() {
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* 1. Topbar */}
+        {/* 1. Schone Topbar: alleen Sluiten + Voortgangsbalk (geen overlap rechtsboven) */}
         <View style={styles.topBar}>
           <Pressable onPress={() => router.back()} hitSlop={10} style={styles.closeBtn}>
             <X size={22} color={theme.textSecondary} />
@@ -434,10 +434,6 @@ export default function InteractiveLessonScreen() {
               ]}
             />
           </View>
-
-          <Text style={[styles.roundMeta, { color: theme.textMuted }]}>
-            {roundData.roundNumber}/{roundData.totalRounds}
-          </Text>
         </View>
 
         {/* 2. Hoofdinhoud */}
@@ -478,40 +474,46 @@ export default function InteractiveLessonScreen() {
                 </Text>
               )}
 
+              {/* Symmetrische 3-iconen audiobalk: 0.75x · Luister · Spreek na */}
               <View style={styles.audioControlsRow}>
                 <Pressable
-                  onPress={() => handlePlayAudio(1.0)}
-                  style={({ pressed }) => [
-                    styles.audioPrimaryBtn,
-                    { backgroundColor: theme.primary, opacity: pressed ? 0.88 : 1 },
-                  ]}
-                >
-                  <Volume2 size={20} color="#FFFFFF" />
-                  <Text style={styles.audioPrimaryText}>Beluister</Text>
-                </Pressable>
-
-                <Pressable
                   onPress={() => handlePlayAudio(0.75)}
+                  accessibilityLabel="Langzaam afspelen"
                   style={({ pressed }) => [
-                    styles.audioSlowBtn,
+                    styles.audioCircleSecondary,
                     {
                       backgroundColor: theme.surface,
                       borderColor: theme.border,
-                      opacity: pressed ? 0.85 : 1,
+                      opacity: pressed ? 0.82 : 1,
                     },
                   ]}
                 >
-                  <Turtle size={17} color={theme.textSecondary} />
-                  <Text style={[styles.audioSlowText, { color: theme.textSecondary }]}>
+                  <Text style={[styles.slowRateLabel, { color: theme.textSecondary }]}>
                     0.75x
                   </Text>
                 </Pressable>
-              </View>
 
-              <ShadowingRecorder
-                wordId={currentStep.word.id}
-                nativeAudioUrl={currentStep.word.audioUrl}
-              />
+                <Pressable
+                  onPress={() => handlePlayAudio(1.0)}
+                  accessibilityLabel="Beluister uitspraak"
+                  style={({ pressed }) => [
+                    styles.audioCirclePrimary,
+                    {
+                      backgroundColor: theme.primary,
+                      opacity: pressed ? 0.88 : 1,
+                      transform: [{ scale: pressed ? 0.95 : 1 }],
+                    },
+                  ]}
+                >
+                  <Volume2 size={26} color="#FFFFFF" />
+                </Pressable>
+
+                <ShadowingRecorder
+                  wordId={currentStep.word.id}
+                  nativeAudioUrl={currentStep.word.audioUrl}
+                  compact
+                />
+              </View>
             </View>
           )}
 
@@ -692,60 +694,62 @@ export default function InteractiveLessonScreen() {
           )}
         </ScrollView>
 
-        {/* 3. Onderste Actiebalk */}
-        <View
-          style={[
-            styles.bottomDock,
-            { borderTopColor: theme.border, backgroundColor: theme.background },
-          ]}
-        >
-          {currentStep?.type === "intro" && (
-            <Pressable
-              onPress={handleContinue}
-              style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-            >
-              <Text style={styles.primaryBtnText}>Begrepen</Text>
-              <ArrowRight size={18} color="#FFFFFF" />
-            </Pressable>
-          )}
-
-          {currentStep && currentStep.type !== "intro" && isAnswered && (
-            <View>
-              <View style={styles.feedbackRow}>
-                <View style={styles.feedbackTitleWrap}>
-                  {isLastCorrect ? (
-                    <CheckCircle2 size={18} color={theme.olive} />
-                  ) : (
-                    <RotateCcw size={18} color={theme.error} />
-                  )}
-                  <Text
-                    style={[
-                      styles.feedbackTitle,
-                      { color: isLastCorrect ? theme.olive : theme.error },
-                    ]}
-                  >
-                    {isLastCorrect
-                      ? feedbackNote ?? `Goed! +${lastEarnedXp} XP`
-                      : currentStep.type === "dialogue_listen" && currentStep.sentence
-                      ? `Juiste zin: ${currentStep.sentence.suraytLat}`
-                      : `Juiste antwoord: ${currentStep.word.suraytSerto} · ${currentStep.word.suraytLat} (${currentStep.word.translationNl})`}
-                  </Text>
-                </View>
-              </View>
-
+        {/* 3. Onderste Actiebalk: alleen tonen wanneer er een knop of feedback is */}
+        {(currentStep?.type === "intro" || isAnswered) && (
+          <View
+            style={[
+              styles.bottomDock,
+              { borderTopColor: theme.border, backgroundColor: theme.background },
+            ]}
+          >
+            {currentStep?.type === "intro" && (
               <Pressable
                 onPress={handleContinue}
-                style={[
-                  styles.primaryBtn,
-                  { backgroundColor: isLastCorrect ? theme.olive : theme.primary },
-                ]}
+                style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
               >
-                <Text style={styles.primaryBtnText}>Volgende</Text>
+                <Text style={styles.primaryBtnText}>Begrepen</Text>
                 <ArrowRight size={18} color="#FFFFFF" />
               </Pressable>
-            </View>
-          )}
-        </View>
+            )}
+
+            {currentStep && currentStep.type !== "intro" && isAnswered && (
+              <View>
+                <View style={styles.feedbackRow}>
+                  <View style={styles.feedbackTitleWrap}>
+                    {isLastCorrect ? (
+                      <CheckCircle2 size={18} color={theme.olive} />
+                    ) : (
+                      <RotateCcw size={18} color={theme.error} />
+                    )}
+                    <Text
+                      style={[
+                        styles.feedbackTitle,
+                        { color: isLastCorrect ? theme.olive : theme.error },
+                      ]}
+                    >
+                      {isLastCorrect
+                        ? feedbackNote ?? `Goed! +${lastEarnedXp} XP`
+                        : currentStep.type === "dialogue_listen" && currentStep.sentence
+                        ? `Juiste zin: ${currentStep.sentence.suraytLat}`
+                        : `Juiste antwoord: ${currentStep.word.suraytSerto} · ${currentStep.word.suraytLat} (${currentStep.word.translationNl})`}
+                    </Text>
+                  </View>
+                </View>
+
+                <Pressable
+                  onPress={handleContinue}
+                  style={[
+                    styles.primaryBtn,
+                    { backgroundColor: isLastCorrect ? theme.olive : theme.primary },
+                  ]}
+                >
+                  <Text style={styles.primaryBtnText}>Volgende</Text>
+                  <ArrowRight size={18} color="#FFFFFF" />
+                </Pressable>
+              </View>
+            )}
+          </View>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -767,41 +771,54 @@ const styles = StyleSheet.create({
   progressTrack: { flex: 1, height: 8, borderRadius: 999, overflow: "hidden" },
   progressFill: { height: "100%", borderRadius: 999 },
   roundMeta: { fontFamily: "NotoSans-Bold", fontSize: 12 },
-  stageContent: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 6, paddingBottom: 20 },
+  stageContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+  },
   promptLabel: {
     fontFamily: "NotoSans-Bold",
     fontSize: 13,
     textAlign: "center",
-    marginBottom: 14,
+    marginBottom: 16,
   },
   introCard: {
-    borderRadius: 22,
+    borderRadius: 24,
     borderWidth: 1,
-    paddingVertical: 24,
-    paddingHorizontal: 20,
+    paddingVertical: 32,
+    paddingHorizontal: 22,
     alignItems: "center",
   },
-  divider: { width: "60%", height: 1, marginVertical: 16 },
-  introTranslation: { fontFamily: "NotoSans-Bold", fontSize: 22, textAlign: "center" },
+  divider: { width: "45%", height: 1, marginVertical: 20 },
+  introTranslation: { fontFamily: "NotoSans-Bold", fontSize: 23, textAlign: "center" },
   pluralHint: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 6 },
-  audioControlsRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 20 },
-  audioPrimaryBtn: {
+  audioControlsRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 11,
-    borderRadius: 999,
+    justifyContent: "center",
+    gap: 18,
+    marginTop: 28,
   },
-  audioPrimaryText: { fontFamily: "NotoSans-Bold", color: "#FFFFFF", fontSize: 15 },
-  audioSlowBtn: {
-    flexDirection: "row",
+  audioCirclePrimary: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 999,
+    justifyContent: "center",
+    elevation: 3,
+  },
+  audioCircleSecondary: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
     borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  slowRateLabel: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 11,
   },
   audioSlowText: { fontFamily: "NotoSans-Bold", fontSize: 13 },
   quizWrapper: { flex: 1 },
