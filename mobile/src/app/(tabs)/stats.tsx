@@ -1,21 +1,9 @@
 import React, { useCallback, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import {
-  BookCheck,
-  Check,
-  Flame,
-  Play,
-  Volume2,
-} from "lucide-react-native";
+import { BookCheck, Check, Flame, Play, Volume2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
@@ -75,8 +63,7 @@ export default function ProgressScreen() {
 
   const levelProg = getLevelProgress(totalXp);
 
-  const learnedTotal =
-    breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
+  const learnedTotal = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
   const inProgressCount = breakdown.learningCount + breakdown.reviewCount;
   const safeTotal = Math.max(1, breakdown.total);
   const masteredPct = (breakdown.masteredCount / safeTotal) * 100;
@@ -84,17 +71,9 @@ export default function ProgressScreen() {
   const activeDaysThisWeek = weekCells.filter((c) => c.intensity > 0).length;
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top"]}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>
-          Voortgang
-        </Text>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Voortgang</Text>
 
         {/* 1. Three compact KPI cards */}
         <View style={styles.kpiRow}>
@@ -105,12 +84,8 @@ export default function ProgressScreen() {
             ]}
           >
             <BookCheck size={18} color={theme.olive} />
-            <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>
-              {learnedTotal}
-            </Text>
-            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>
-              Geleerd
-            </Text>
+            <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>{learnedTotal}</Text>
+            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>Geleerd</Text>
           </View>
 
           <View
@@ -120,9 +95,7 @@ export default function ProgressScreen() {
             ]}
           >
             <Flame size={18} color={theme.saffron} />
-            <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>
-              {currentStreak}d
-            </Text>
+            <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>{currentStreak}d</Text>
             <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>
               Streak · Max {longestStreak}d
             </Text>
@@ -138,9 +111,7 @@ export default function ProgressScreen() {
             <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>
               Lvl {levelProg.level}
             </Text>
-            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>
-              {totalXp} XP
-            </Text>
+            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>{totalXp} XP</Text>
           </View>
         </View>
 
@@ -152,9 +123,7 @@ export default function ProgressScreen() {
           ]}
         >
           <View style={styles.cardHeader}>
-            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-              Deze week
-            </Text>
+            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Deze week</Text>
             <Text style={[styles.cardMeta, { color: theme.primary }]}>
               {activeDaysThisWeek} / 7 dagen
             </Text>
@@ -174,8 +143,8 @@ export default function ProgressScreen() {
                         borderColor: isToday
                           ? theme.primary
                           : active
-                          ? theme.primary
-                          : theme.border,
+                            ? theme.primary
+                            : theme.border,
                         borderWidth: isToday ? 2 : 1,
                       },
                     ]}
@@ -207,9 +176,7 @@ export default function ProgressScreen() {
           ]}
         >
           <View style={styles.cardHeader}>
-            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-              Woordenschat
-            </Text>
+            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Woordenschat</Text>
             <Text style={[styles.cardMeta, { color: theme.textSecondary }]}>
               {learnedTotal} / {breakdown.total.toLocaleString("nl-NL")}
             </Text>
@@ -241,9 +208,7 @@ export default function ProgressScreen() {
                 <Text style={[styles.legendCount, { color: theme.textPrimary }]}>
                   {breakdown.masteredCount}
                 </Text>
-                <Text style={[styles.legendLabel, { color: theme.textSecondary }]}>
-                  Beheerst
-                </Text>
+                <Text style={[styles.legendLabel, { color: theme.textSecondary }]}>Beheerst</Text>
               </View>
             </View>
 
@@ -265,9 +230,7 @@ export default function ProgressScreen() {
                 <Text style={[styles.legendCount, { color: theme.textPrimary }]}>
                   {breakdown.newCount}
                 </Text>
-                <Text style={[styles.legendLabel, { color: theme.textSecondary }]}>
-                  Nieuw
-                </Text>
+                <Text style={[styles.legendLabel, { color: theme.textSecondary }]}>Nieuw</Text>
               </View>
             </View>
           </View>
@@ -276,9 +239,7 @@ export default function ProgressScreen() {
         {/* 4. Struggle Words */}
         <StruggleWordsCard
           struggleWords={struggleWords}
-          onPracticeStruggles={() =>
-            router.push("/(tabs)/review?mode=struggle" as any)
-          }
+          onPracticeStruggles={() => router.push("/(tabs)/review?mode=struggle" as any)}
         />
       </ScrollView>
     </SafeAreaView>

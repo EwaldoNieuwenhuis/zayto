@@ -18,14 +18,7 @@ import { padSertoText } from "../../theme/typography";
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 
-const CONFETTI_COLORS = [
-  "#D4AF37",
-  "#F2C94C",
-  "#8C1D24",
-  "#4A5D4E",
-  "#FAF6F0",
-  "#E09F3E",
-];
+const CONFETTI_COLORS = ["#D4AF37", "#F2C94C", "#8C1D24", "#4A5D4E", "#FAF6F0", "#E09F3E"];
 
 const CONFETTI_SEEDS = Array.from({ length: 18 }, (_, i) => ({
   id: i,
@@ -65,11 +58,7 @@ const ConfettiPiece: React.FC<{
     );
     rot.value = withDelay(
       seed.delay,
-      withRepeat(
-        withTiming(360, { duration: 1500, easing: Easing.linear }),
-        -1,
-        false
-      )
+      withRepeat(withTiming(360, { duration: 1500, easing: Easing.linear }), -1, false)
     );
   }, [active]);
 
@@ -118,14 +107,8 @@ export const LevelUpModal: React.FC = () => {
 
     // 3-step haptic celebration pattern
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const h1 = setTimeout(
-      () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
-      180
-    );
-    const h2 = setTimeout(
-      () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy),
-      340
-    );
+    const h1 = setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), 180);
+    const h2 = setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 340);
 
     badgeScale.value = 0.2;
     contentOpacity.value = 0;
@@ -138,10 +121,7 @@ export const LevelUpModal: React.FC = () => {
     );
 
     contentOpacity.value = withDelay(220, withTiming(1, { duration: 360 }));
-    contentTranslateY.value = withDelay(
-      220,
-      withSpring(0, { damping: 16, stiffness: 160 })
-    );
+    contentTranslateY.value = withDelay(220, withSpring(0, { damping: 16, stiffness: 160 }));
 
     raysRotation.value = withRepeat(
       withTiming(360, { duration: 14000, easing: Easing.linear }),
@@ -219,14 +199,10 @@ export const LevelUpModal: React.FC = () => {
           </View>
 
           <Animated.View style={[styles.textBlock, textAnimStyle]}>
-            <Text style={[styles.kicker, { color: tier.secondaryColor }]}>
-              NIEUW LEVEL BEHAALD
-            </Text>
+            <Text style={[styles.kicker, { color: tier.secondaryColor }]}>NIEUW LEVEL BEHAALD</Text>
             <Text style={styles.levelHeading}>Level {toLevel}</Text>
 
-            <Text style={styles.sertoTitle}>
-              {padSertoText(tier.titleSuraytSerto)}
-            </Text>
+            <Text style={styles.sertoTitle}>{padSertoText(tier.titleSuraytSerto)}</Text>
             <Text style={styles.rankSub}>
               {tier.titleSuraytLat} · {tier.titleNl}
             </Text>

@@ -3,7 +3,7 @@ import logging
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Dict, List
+
 import httpx
 
 logger = logging.getLogger(__name__)
@@ -20,12 +20,12 @@ class SuraytAudioDownloader:
         self.semaphore = asyncio.Semaphore(max_concurrency)
         self.has_ffmpeg = shutil.which("ffmpeg") is not None
 
-    async def download_batch(self, items: List[Dict[str, str]]) -> Dict[str, bool]:
+    async def download_batch(self, items: list[dict[str, str]]) -> dict[str, bool]:
         """
         Expects a list of dicts with {'id': ..., 'audio_url': ..., 'audio_local': ...}.
         Returns a boolean download status map keyed by item ID.
         """
-        status_map: Dict[str, bool] = {}
+        status_map: dict[str, bool] = {}
         async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
             tasks = [
                 self._download_and_process(client, item, status_map)
@@ -39,8 +39,8 @@ class SuraytAudioDownloader:
     async def _download_and_process(
         self,
         client: httpx.AsyncClient,
-        item: Dict[str, str],
-        status_map: Dict[str, bool],
+        item: dict[str, str],
+        status_map: dict[str, bool],
     ) -> None:
         item_id = item["id"]
         url = item["audio_url"]
@@ -88,4 +88,4 @@ class SuraytAudioDownloader:
             "64k",
             str(output_path),
         ]
-        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603

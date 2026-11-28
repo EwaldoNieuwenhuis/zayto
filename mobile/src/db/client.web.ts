@@ -48,10 +48,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
   // 2. Download database bytes and matching sql.js WebAssembly binary in parallel
   const sqlJsVersion: string = require("sql.js/package.json").version;
   const wasmUrl = `https://cdn.jsdelivr.net/npm/sql.js@${sqlJsVersion}/dist/sql-wasm.wasm`;
-  const [dbResponse, wasmResponse] = await Promise.all([
-    fetch(dbUri),
-    fetch(wasmUrl),
-  ]);
+  const [dbResponse, wasmResponse] = await Promise.all([fetch(dbUri), fetch(wasmUrl)]);
 
   if (!dbResponse.ok) {
     throw new Error(`Failed to download surayt.db: HTTP status ${dbResponse.status}`);

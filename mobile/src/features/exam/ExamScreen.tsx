@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -20,10 +13,7 @@ import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { ExamGateView } from "./components/ExamGateView";
 import { ExamReportView } from "./components/ExamReportView";
-import {
-  MAX_AUDIO_PLAYS_PER_QUESTION,
-  useExamController,
-} from "./hooks/useExamController";
+import { MAX_AUDIO_PLAYS_PER_QUESTION, useExamController } from "./hooks/useExamController";
 import { useExamProctoring } from "./hooks/useExamProctoring";
 
 function formatTime(sec: number): string {
@@ -61,9 +51,7 @@ export default function ExamScreen() {
 
   if (ctrl.loading) {
     return (
-      <SafeAreaView
-        style={[styles.centerScreen, { backgroundColor: theme.background }]}
-      >
+      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={theme.primary} />
       </SafeAreaView>
     );
@@ -94,9 +82,7 @@ export default function ExamScreen() {
   const q = ctrl.currentQuestion;
   if (!q) {
     return (
-      <SafeAreaView
-        style={[styles.centerScreen, { backgroundColor: theme.background }]}
-      >
+      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
         <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
           Kon deze toets niet laden.
         </Text>
@@ -110,13 +96,8 @@ export default function ExamScreen() {
     );
   }
 
-  const progressPct = Math.round(
-    ((ctrl.currentIndex + 1) / ctrl.questions.length) * 100
-  );
-  const playsLeft = Math.max(
-    0,
-    MAX_AUDIO_PLAYS_PER_QUESTION - ctrl.audioPlaysUsed
-  );
+  const progressPct = Math.round(((ctrl.currentIndex + 1) / ctrl.questions.length) * 100);
+  const playsLeft = Math.max(0, MAX_AUDIO_PLAYS_PER_QUESTION - ctrl.audioPlaysUsed);
 
   const promptLabels: Record<typeof q.type, string> = {
     serto_only_to_nl: "Lees het Serto en kies de vertaling",
@@ -133,11 +114,7 @@ export default function ExamScreen() {
     >
       <Animated.View style={[styles.container, keyboardLiftStyle]}>
         <View style={styles.topBar}>
-          <Pressable
-            onPress={ctrl.confirmAbort}
-            hitSlop={10}
-            style={styles.closeBtn}
-          >
+          <Pressable onPress={ctrl.confirmAbort} hitSlop={10} style={styles.closeBtn}>
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 
@@ -157,22 +134,17 @@ export default function ExamScreen() {
             style={[
               styles.timerPill,
               {
-                backgroundColor:
-                  ctrl.remainingSec <= 30 ? theme.primarySoft : theme.surface,
+                backgroundColor: ctrl.remainingSec <= 30 ? theme.primarySoft : theme.surface,
               },
             ]}
           >
-            <Clock
-              size={14}
-              color={ctrl.remainingSec <= 30 ? theme.error : theme.textSecondary}
-            />
+            <Clock size={14} color={ctrl.remainingSec <= 30 ? theme.error : theme.textSecondary} />
             <Text
               selectable={false}
               style={[
                 styles.timerText,
                 {
-                  color:
-                    ctrl.remainingSec <= 30 ? theme.error : theme.textSecondary,
+                  color: ctrl.remainingSec <= 30 ? theme.error : theme.textSecondary,
                 },
               ]}
             >
@@ -189,10 +161,7 @@ export default function ExamScreen() {
           >
             {ctrl.examTitle}
           </Text>
-          <Text
-            selectable={false}
-            style={[styles.metaCount, { color: theme.textMuted }]}
-          >
+          <Text selectable={false} style={[styles.metaCount, { color: theme.textMuted }]}>
             {ctrl.currentIndex + 1} / {ctrl.questions.length}
           </Text>
         </View>
@@ -205,10 +174,7 @@ export default function ExamScreen() {
             ]}
           >
             <AlertTriangle size={16} color={theme.error} />
-            <Text
-              selectable={false}
-              style={[styles.warningText, { color: theme.error }]}
-            >
+            <Text selectable={false} style={[styles.warningText, { color: theme.error }]}>
               {ctrl.warningBanner}
             </Text>
           </View>
@@ -219,10 +185,7 @@ export default function ExamScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <Text
-            selectable={false}
-            style={[styles.promptLabel, { color: theme.textSecondary }]}
-          >
+          <Text selectable={false} style={[styles.promptLabel, { color: theme.textSecondary }]}>
             {promptLabels[q.type]}
           </Text>
 
@@ -268,10 +231,7 @@ export default function ExamScreen() {
               word={q.word}
               disabled={false}
               examMode
-              keepKeyboardOpen={
-                ctrl.questions[ctrl.currentIndex + 1]?.type ===
-                "nl_to_surayt_type"
-              }
+              keepKeyboardOpen={ctrl.questions[ctrl.currentIndex + 1]?.type === "nl_to_surayt_type"}
               onSubmit={(res) => ctrl.submitAnswer(res.isCorrect)}
             />
           )}
@@ -290,20 +250,14 @@ export default function ExamScreen() {
       </Animated.View>
 
       {isPrivacyShielded && (
-        <View
-          style={[styles.shieldOverlay, { backgroundColor: theme.background }]}
-        >
+        <View style={[styles.shieldOverlay, { backgroundColor: theme.background }]}>
           <Lock size={36} color={theme.primary} />
-          <Text style={[styles.shieldTitle, { color: theme.textPrimary }]}>
-            Toets gepauzeerd
-          </Text>
+          <Text style={[styles.shieldTitle, { color: theme.textPrimary }]}>Toets gepauzeerd</Text>
         </View>
       )}
 
       {isSplitScreenBlocked && (
-        <View
-          style={[styles.shieldOverlay, { backgroundColor: theme.background }]}
-        >
+        <View style={[styles.shieldOverlay, { backgroundColor: theme.background }]}>
           <ShieldAlert size={38} color={theme.error} />
           <Text style={[styles.shieldTitle, { color: theme.textPrimary }]}>
             Sluit split-screen om verder te gaan
@@ -397,5 +351,11 @@ const styles = StyleSheet.create({
     zIndex: 99,
   },
   shieldTitle: { fontFamily: "NotoSans-Bold", fontSize: 20, marginTop: 14, textAlign: "center" },
-  shieldSub: { fontFamily: "NotoSans-Regular", fontSize: 14, marginTop: 8, textAlign: "center", lineHeight: 20 },
+  shieldSub: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 14,
+    marginTop: 8,
+    textAlign: "center",
+    lineHeight: 20,
+  },
 });

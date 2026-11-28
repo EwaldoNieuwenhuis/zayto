@@ -1,8 +1,5 @@
 import { SrsCardRow } from "../../../src/db/schema";
-import {
-  calculateNextSrsState,
-  deriveRatingFromPerformance,
-} from "../../../src/engine/srs";
+import { calculateNextSrsState, deriveRatingFromPerformance } from "../../../src/engine/srs";
 
 function makeCard(overrides: Partial<SrsCardRow> = {}): SrsCardRow {
   return {

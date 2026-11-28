@@ -31,11 +31,7 @@ export function syncUserStatsFromDb(): SyncedUserStats {
   const db = getDb();
   const todayIso = getTodayIsoDate();
 
-  const allActivity = db
-    .select()
-    .from(dailyActivity)
-    .orderBy(asc(dailyActivity.dateIso))
-    .all();
+  const allActivity = db.select().from(dailyActivity).orderBy(asc(dailyActivity.dateIso)).all();
 
   let totalXp = 0;
   let todayXp = 0;
@@ -46,11 +42,7 @@ export function syncUserStatsFromDb(): SyncedUserStats {
     if (row.dateIso === todayIso) {
       todayXp = row.xpEarned;
     }
-    if (
-      row.xpEarned > 0 ||
-      row.reviewsCompleted > 0 ||
-      row.lessonsCompleted > 0
-    ) {
+    if (row.xpEarned > 0 || row.reviewsCompleted > 0 || row.lessonsCompleted > 0) {
       activeDates.push(row.dateIso);
     }
   }
@@ -74,8 +66,8 @@ export function syncUserStatsFromDb(): SyncedUserStats {
   let cursor = activeSet.has(todayIso)
     ? todayIso
     : activeSet.has(yesterdayIso)
-    ? yesterdayIso
-    : null;
+      ? yesterdayIso
+      : null;
 
   while (cursor && activeSet.has(cursor)) {
     currentStreak += 1;
@@ -87,8 +79,7 @@ export function syncUserStatsFromDb(): SyncedUserStats {
     todayXp,
     currentStreak,
     longestStreak,
-    lastActiveDateIso:
-      activeDates.length > 0 ? activeDates[activeDates.length - 1] : null,
+    lastActiveDateIso: activeDates.length > 0 ? activeDates[activeDates.length - 1] : null,
   };
 
   useAppStore.getState().hydrateStatsFromDb(stats);
@@ -152,8 +143,7 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
   const oldTotalXp = useAppStore.getState().totalXp;
 
   const rating =
-    params.explicitRating ??
-    deriveRatingFromPerformance(params.isCorrect, params.responseTimeMs);
+    params.explicitRating ?? deriveRatingFromPerformance(params.isCorrect, params.responseTimeMs);
 
   const existingCards = await db
     .select()
@@ -200,15 +190,10 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
   // Balanced anti-farming XP economy:
   // 0 XP on error or retry; +8 XP for harder modalities; +5 XP for basic recognition
   const xpEarned =
-    !params.isCorrect || params.isRetry
-      ? 0
-      : params.skillPillar === "vocabulary"
-      ? 5
-      : 8;
+    !params.isCorrect || params.isRetry ? 0 : params.skillPillar === "vocabulary" ? 5 : 8;
 
   const addedSeconds =
-    params.studyDurationSeconds ??
-    Math.max(2, Math.round(params.responseTimeMs / 1000));
+    params.studyDurationSeconds ?? Math.max(2, Math.round(params.responseTimeMs / 1000));
 
   await db
     .insert(srsCards)
@@ -250,11 +235,7 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     });
 
   const synced = syncUserStatsFromDb();
-  checkAndQueueLevelUp(
-    oldTotalXp,
-    synced.totalXp,
-    Boolean(params.immediateLevelUpModal)
-  );
+  checkAndQueueLevelUp(oldTotalXp, synced.totalXp, Boolean(params.immediateLevelUpModal));
 
   return {
     nextState,

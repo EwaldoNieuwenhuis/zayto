@@ -1,10 +1,11 @@
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
 import json
-from pathlib import Path
 import re
 import subprocess
-from typing import Any, Dict, List, Tuple
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+
 import httpx
 
 SCRAPER_DIR = Path(__file__).resolve().parent
@@ -29,7 +30,7 @@ async def download_one(
     client: httpx.AsyncClient,
     sem: asyncio.Semaphore,
     url: str,
-) -> Tuple[str, bool]:
+) -> tuple[str, bool]:
     target = url_to_cache_path(url)
     if target.exists() and target.stat().st_size > 128:
         return url, True
@@ -46,7 +47,7 @@ async def download_one(
         return url, False
 
 
-def analyze_mp3(url: str) -> Dict[str, Any]:
+def analyze_mp3(url: str) -> dict[str, Any]:
     path = url_to_cache_path(url)
     if not path.exists() or path.stat().st_size <= 128:
         return {
@@ -70,7 +71,7 @@ def analyze_mp3(url: str) -> Dict[str, Any]:
         "null",
         "-",
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True)  # noqa: S603
     stderr = proc.stderr
 
     dur = 0.0
@@ -110,8 +111,8 @@ def analyze_mp3(url: str) -> Dict[str, Any]:
 async def main() -> None:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     data = json.loads(SEED_JSON_PATH.read_text(encoding="utf-8"))
-    words: List[Dict[str, Any]] = data.get("words", [])
-    sentences: List[Dict[str, Any]] = data.get("sentences", [])
+    words: list[dict[str, Any]] = data.get("words", [])
+    sentences: list[dict[str, Any]] = data.get("sentences", [])
 
     unique_urls = sorted({item["audio_url"] for item in words + sentences if item.get("audio_url")})
     print(f"Downloading/caching {len(unique_urls)} unique MP3 files...")
@@ -132,7 +133,7 @@ async def main() -> None:
 
     by_url = {a["url"]: a for a in analyses}
 
-    def summarize_items(items: List[Dict[str, Any]], kind: str) -> Dict[str, Any]:
+    def summarize_items(items: list[dict[str, Any]], kind: str) -> dict[str, Any]:
         silent_list = []
         suspect_list = []
         ok_count = 0
@@ -176,16 +177,24 @@ async def main() -> None:
     REPORT_PATH.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print("\n=== SILENCE AUDIT SUMMARY ===")
-    print(f"Words:     OK={word_summary['words_ok']}/{word_summary['words_total']} | SILENT={word_summary['words_silent_count']} | SUSPECT={word_summary['words_suspect_count']} | NO_URL={word_summary['words_no_url_count']}")
-    print(f"Sentences: OK={sent_summary['sentences_ok']}/{sent_summary['sentences_total']} | SILENT={sent_summary['sentences_silent_count']} | SUSPECT={sent_summary['sentences_suspect_count']} | NO_URL={sent_summary['sentences_no_url_count']}")
+    print(
+        f"Words:     OK={word_summary['words_ok']}/{word_summary['words_total']} | SILENT={word_summary['words_silent_count']} | SUSPECT={word_summary['words_suspect_count']} | NO_URL={word_summary['words_no_url_count']}"
+    )
+    print(
+        f"Sentences: OK={sent_summary['sentences_ok']}/{sent_summary['sentences_total']} | SILENT={sent_summary['sentences_silent_count']} | SUSPECT={sent_summary['sentences_suspect_count']} | NO_URL={sent_summary['sentences_no_url_count']}"
+    )
     if word_summary["words_silent"]:
         print("\nSILENT WORDS:")
         for w in word_summary["words_silent"][:30]:
-            print(f"  [{w['lesson_id']}] {w['surayt_lat']} ({w['translation_nl']}) -> dur={w['duration_sec']}s max={w['max_volume_db']}dB mean={w['mean_volume_db']}dB speech={w['speech_sec']}s {w['url']}")
+            print(
+                f"  [{w['lesson_id']}] {w['surayt_lat']} ({w['translation_nl']}) -> dur={w['duration_sec']}s max={w['max_volume_db']}dB mean={w['mean_volume_db']}dB speech={w['speech_sec']}s {w['url']}"
+            )
     if word_summary["words_suspect"]:
         print("\nSUSPECT WORDS (first 20):")
         for w in word_summary["words_suspect"][:20]:
-            print(f"  [{w['lesson_id']}] {w['surayt_lat']} ({w['translation_nl']}) -> dur={w['duration_sec']}s max={w['max_volume_db']}dB mean={w['mean_volume_db']}dB speech={w['speech_sec']}s {w['url']}")
+            print(
+                f"  [{w['lesson_id']}] {w['surayt_lat']} ({w['translation_nl']}) -> dur={w['duration_sec']}s max={w['max_volume_db']}dB mean={w['mean_volume_db']}dB speech={w['speech_sec']}s {w['url']}"
+            )
 
 
 if __name__ == "__main__":

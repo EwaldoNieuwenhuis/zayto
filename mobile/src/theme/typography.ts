@@ -7,20 +7,21 @@ export const SURAYT_FONTS = {
   sertoBold: "NotoSansSyriacWestern-Bold",
 } as const;
 
-export const SERTO_FONT_SCALE = 1.45;       // +45% optical scale for open, legible Serto
+export const SERTO_FONT_SCALE = 1.45; // +45% optical scale for open, legible Serto
 export const SERTO_LINE_HEIGHT_SCALE = 1.55; // +55% lineHeight so Zow'e vowels never clip or collide
 
 export type TypographyVariant = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "hero";
 
-export const BASE_LATIN_SIZES: Record<TypographyVariant, { fontSize: number; lineHeight: number }> = {
-  xs: { fontSize: 12, lineHeight: 17 },
-  sm: { fontSize: 14, lineHeight: 20 },
-  md: { fontSize: 16, lineHeight: 23 },
-  lg: { fontSize: 19, lineHeight: 27 },
-  xl: { fontSize: 22, lineHeight: 31 },
-  "2xl": { fontSize: 27, lineHeight: 37 },
-  hero: { fontSize: 34, lineHeight: 46 },
-};
+export const BASE_LATIN_SIZES: Record<TypographyVariant, { fontSize: number; lineHeight: number }> =
+  {
+    xs: { fontSize: 12, lineHeight: 17 },
+    sm: { fontSize: 14, lineHeight: 20 },
+    md: { fontSize: 16, lineHeight: 23 },
+    lg: { fontSize: 19, lineHeight: 27 },
+    xl: { fontSize: 22, lineHeight: 31 },
+    "2xl": { fontSize: 27, lineHeight: 37 },
+    hero: { fontSize: 34, lineHeight: 46 },
+  };
 
 const SYRIAC_UNICODE_REGEX = /[\u0700-\u074F]/;
 const THIN_SPACE = "\u2009";
@@ -48,10 +49,7 @@ export function containsSyriacScript(text?: string | null): boolean {
  * Generates the Android-safe TextStyle for Western Syriac (Serto) script
  * with +45% fontSize, +55% lineHeight, and safe horizontal padding.
  */
-export function getSertoTextStyle(
-  variant: TypographyVariant = "md",
-  _bold = false
-): TextStyle {
+export function getSertoTextStyle(variant: TypographyVariant = "md", _bold = false): TextStyle {
   const base = BASE_LATIN_SIZES[variant];
   const scaledFontSize = Math.round(base.fontSize * SERTO_FONT_SCALE);
   const scaledLineHeight = Math.round(scaledFontSize * SERTO_LINE_HEIGHT_SCALE);
@@ -72,10 +70,7 @@ export function getSertoTextStyle(
 /**
  * Generates the TextStyle for Latin Surayt transliteration (including š, ḥ, ṭ, ṣ, ḏ, ṯ).
  */
-export function getLatinTextStyle(
-  variant: TypographyVariant = "md",
-  bold = false
-): TextStyle {
+export function getLatinTextStyle(variant: TypographyVariant = "md", bold = false): TextStyle {
   const base = BASE_LATIN_SIZES[variant];
   return {
     fontFamily: bold ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,

@@ -4,15 +4,22 @@
     "slug": "zayto",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
     "scheme": "zayto",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F6F0E6"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.zayto.app"
     },
     "android": {
       "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#F6F0E6"
       },
       "package": "com.zayto.app"

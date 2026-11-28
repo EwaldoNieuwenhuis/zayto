@@ -1,0 +1,9 @@
+scraper/archive/
+scraper/.venv/
+scraper/audio_cache/
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/android/
+mobile/ios/
+mobile/assets/

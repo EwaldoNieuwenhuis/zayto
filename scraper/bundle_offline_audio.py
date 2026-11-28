@@ -12,7 +12,6 @@ import os
 import shutil
 import sys
 from pathlib import Path
-from typing import Dict, List
 from urllib.parse import urlparse
 
 import httpx
@@ -21,13 +20,13 @@ SCRAPER_ROOT = Path(__file__).resolve().parent
 if str(SCRAPER_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRAPER_ROOT))
 
-from core.audio_client import AsyncAudioClient
+from core.audio_client import AsyncAudioClient  # noqa: E402
 
 
-def extract_unique_audio_map(seed_path: Path) -> Dict[str, str]:
+def extract_unique_audio_map(seed_path: Path) -> dict[str, str]:
     """Return a sorted mapping of {filename.mp3: audio_url} from surayt_seed.json."""
     data = json.loads(seed_path.read_text(encoding="utf-8"))
-    url_map: Dict[str, str] = {}
+    url_map: dict[str, str] = {}
 
     for section in ("words", "sentences"):
         for item in data.get(section, []):
@@ -48,7 +47,7 @@ async def bundle_audio(
     out_dir: Path,
     manifest_path: Path,
     max_concurrency: int = 12,
-) -> List[str]:
+) -> list[str]:
     """
     Ensure every MP3 referenced in seed_path exists in cache_dir, copy all files to out_dir,
     and write a manifest JSON consumed by the mobile offline audio resolver.
@@ -75,8 +74,8 @@ async def bundle_audio(
             ]
             await asyncio.gather(*tasks)
 
-    staged_files: List[str] = []
-    failed_files: List[str] = []
+    staged_files: list[str] = []
+    failed_files: list[str] = []
 
     for filename in url_map:
         src = cache_dir / filename
@@ -88,18 +87,14 @@ async def bundle_audio(
 
     if failed_files:
         preview = ", ".join(failed_files[:10])
-        raise RuntimeError(
-            f"Failed to download {len(failed_files)} audio file(s): {preview}"
-        )
+        raise RuntimeError(f"Failed to download {len(failed_files)} audio file(s): {preview}")
 
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_payload = {
         "bundled": True,
         "files": staged_files,
     }
-    manifest_path.write_text(
-        json.dumps(manifest_payload, indent=2) + "\n", encoding="utf-8"
-    )
+    manifest_path.write_text(json.dumps(manifest_payload, indent=2) + "\n", encoding="utf-8")
     return staged_files
 
 

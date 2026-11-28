@@ -1,8 +1,4 @@
-import {
-  evaluateExam,
-  ExamAnswer,
-  ExamQuestion,
-} from "../../../src/engine/examEngine";
+import { evaluateExam, ExamAnswer, ExamQuestion } from "../../../src/engine/examEngine";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 function makeQuestions(): ExamQuestion[] {
@@ -84,8 +80,6 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
     expect(res.passed).toBe(false);
     const listening = res.pillarScores.find((p) => p.pillar === "listening");
     expect(listening?.passed).toBe(false);
-    expect(res.missedWordIds).toEqual(
-      expect.arrayContaining(["w_mes", "w_televisie"])
-    );
+    expect(res.missedWordIds).toEqual(expect.arrayContaining(["w_mes", "w_televisie"]));
   });
 });

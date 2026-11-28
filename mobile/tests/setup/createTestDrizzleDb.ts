@@ -129,10 +129,7 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
 `;
 
 export async function createTestDrizzleDb() {
-  const wasmPath = path.resolve(
-    __dirname,
-    "../../node_modules/sql.js/dist/sql-wasm.wasm"
-  );
+  const wasmPath = path.resolve(__dirname, "../../node_modules/sql.js/dist/sql-wasm.wasm");
   const wasmBinary = fs.readFileSync(wasmPath);
   const SQL = await initSqlJs({
     wasmBinary: wasmBinary.buffer.slice(

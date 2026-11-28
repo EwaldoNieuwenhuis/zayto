@@ -43,13 +43,8 @@ export const AudioPromptCard: React.FC<AudioPromptCardProps> = ({
       </Pressable>
 
       {examMode ? (
-        <Text
-          selectable={false}
-          style={[styles.playsLeftText, { color: theme.textMuted }]}
-        >
-          {playsLeft > 0
-            ? `Nog ${playsLeft}x beluisteren`
-            : "Maximum aantal keer afgespeeld"}
+        <Text selectable={false} style={[styles.playsLeftText, { color: theme.textMuted }]}>
+          {playsLeft > 0 ? `Nog ${playsLeft}x beluisteren` : "Maximum aantal keer afgespeeld"}
         </Text>
       ) : (
         onPlaySlow && (

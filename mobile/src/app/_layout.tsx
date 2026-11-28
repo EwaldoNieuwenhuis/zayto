@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, AppState, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Image, StyleSheet, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -67,7 +67,12 @@ export default function RootLayout() {
   if (!fontsLoaded || !dbReady) {
     return (
       <View style={[styles.centerScreen, { backgroundColor: theme.background }]}>
-        <ActivityIndicator size="large" color={theme.primary} />
+        <Image
+          source={require("../../assets/images/splash-icon.png")}
+          style={styles.splashLogo}
+          resizeMode="contain"
+        />
+        <ActivityIndicator size="small" color={theme.primary} style={styles.spinner} />
         <Text style={[styles.loadingTitle, { color: theme.textPrimary }]}>
           Zayto wordt geladen...
         </Text>
@@ -86,10 +91,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="exam/[key]"
-          options={{ headerShown: false, gestureEnabled: false }}
-        />
+        <Stack.Screen name="exam/[key]" options={{ headerShown: false, gestureEnabled: false }} />
       </Stack>
       <LevelUpModal />
     </GestureHandlerRootView>
@@ -101,6 +103,14 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  splashLogo: {
+    width: 144,
+    height: 144,
+    marginBottom: 16,
+  },
+  spinner: {
+    marginTop: 4,
   },
   loadingTitle: {
     marginTop: 14,

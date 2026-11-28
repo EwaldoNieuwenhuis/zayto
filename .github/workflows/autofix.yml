@@ -1,0 +1,68 @@
+name: Auto-Fix Lint & Formatting
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autofix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  autofix:
+    name: Auto-Fix ESLint & Ruff
+    runs-on: ubuntu-latest
+    # Only run auto-commit on same-repo PRs (never forks) or manual dispatch
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref_name }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Auto-fix mobile ESLint and Prettier formatting
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run lint:fix || true
+          npm run format
+
+      - name: Setup uv and Python 3.11
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Auto-fix scraper Ruff lint and formatting
+        working-directory: scraper
+        run: |
+          uv venv .venv
+          uv pip install --python .venv/bin/python -r requirements.txt
+          .venv/bin/ruff check --fix . || true
+          .venv/bin/ruff format .
+
+      - name: Commit and push auto-fixes if any
+        run: |
+          if git diff --quiet; then
+            echo "No lint or formatting fixes needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "style: auto-fix lint and formatting issues"
+          git push

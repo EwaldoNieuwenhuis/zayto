@@ -5,11 +5,7 @@ import { BaseRepository } from "./BaseRepository";
 export class WordRepository extends BaseRepository {
   getByIds(wordIds: string[]): WordRow[] {
     if (!wordIds.length) return [];
-    return this.db
-      .select()
-      .from(words)
-      .where(inArray(words.id, wordIds))
-      .all();
+    return this.db.select().from(words).where(inArray(words.id, wordIds)).all();
   }
 
   getForLesson(lessonId: string): WordRow[] {
@@ -22,25 +18,14 @@ export class WordRepository extends BaseRepository {
   }
 
   getDistractorPool(limit = 80): WordRow[] {
-    return this.db
-      .select()
-      .from(words)
-      .orderBy(asc(words.id))
-      .limit(limit)
-      .all();
+    return this.db.select().from(words).orderBy(asc(words.id)).limit(limit).all();
   }
 
-  getExtraPoolByCefr(
-    excludeLessonId: string,
-    cefrLevel: string,
-    limit = 40
-  ): WordRow[] {
+  getExtraPoolByCefr(excludeLessonId: string, cefrLevel: string, limit = 40): WordRow[] {
     return this.db
       .select()
       .from(words)
-      .where(
-        and(ne(words.lessonId, excludeLessonId), eq(words.cefrLevel, cefrLevel))
-      )
+      .where(and(ne(words.lessonId, excludeLessonId), eq(words.cefrLevel, cefrLevel)))
       .limit(limit)
       .all();
   }
@@ -70,26 +55,16 @@ export class WordRepository extends BaseRepository {
       .all();
 
     if (!allAudioWords.length) return null;
-    const daySeed =
-      date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+    const daySeed = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
     return allAudioWords[daySeed % allAudioWords.length];
   }
 
-  searchDictionary(
-    query: string,
-    categoryFilter?: string | null,
-    limit = 60
-  ): WordRow[] {
+  searchDictionary(query: string, categoryFilter?: string | null, limit = 60): WordRow[] {
     const cleanQuery = query.trim().toLowerCase();
     const hasCategory = Boolean(categoryFilter && categoryFilter !== "all");
 
     if (!cleanQuery && !hasCategory) {
-      return this.db
-        .select()
-        .from(words)
-        .orderBy(asc(words.suraytLat))
-        .limit(limit)
-        .all();
+      return this.db.select().from(words).orderBy(asc(words.suraytLat)).limit(limit).all();
     }
 
     const pattern = `%${cleanQuery}%`;
@@ -125,11 +100,6 @@ export class WordRepository extends BaseRepository {
         .all();
     }
 
-    return this.db
-      .select()
-      .from(words)
-      .where(searchCond)
-      .limit(limit)
-      .all();
+    return this.db.select().from(words).where(searchCond).limit(limit).all();
   }
 }

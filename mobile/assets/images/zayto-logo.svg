@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Zayto App Logo: Midyat Parchment Sprig -->
+  <rect width="1024" height="1024" fill="#F6F0E6"/>
+  <circle cx="512" cy="512" r="356" fill="none" stroke="#DFD3BD" stroke-width="10"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 380 715 C 430 615, 520 490, 645 315" stroke="#4A5D4E" stroke-width="22"/>
+    <path d="M 435 620 C 340 605, 290 535, 320 465 C 385 475, 445 540, 435 620 Z" fill="#4A5D4E"/>
+    <path d="M 505 515 C 405 490, 365 415, 405 345 C 470 365, 520 435, 505 515 Z" fill="#4A5D4E"/>
+    <path d="M 472 575 C 565 595, 645 555, 675 480 C 605 465, 520 500, 472 575 Z" fill="#4A5D4E"/>
+    <path d="M 555 450 C 645 455, 715 405, 730 330 C 660 325, 585 370, 555 450 Z" fill="#4A5D4E"/>
+    <path d="M 638 325 C 610 250, 650 190, 715 190 C 725 255, 695 310, 638 325 Z" fill="#4A5D4E"/>
+    <ellipse cx="445" cy="665" rx="34" ry="44" transform="rotate(-24 445 665)" fill="#D4AF37"/>
+    <ellipse cx="565" cy="535" rx="34" ry="44" transform="rotate(20 565 535)" fill="#D4AF37"/>
+    <ellipse cx="525" cy="395" rx="30" ry="39" transform="rotate(-18 525 395)" fill="#D4AF37"/>
+    <path d="M 435 648 C 430 658, 431 670, 437 678" stroke="#FAF6F0" stroke-width="6" opacity="0.65"/>
+    <path d="M 555 518 C 550 528, 551 540, 557 548" stroke="#FAF6F0" stroke-width="6" opacity="0.65"/>
+  </g>
+</svg>

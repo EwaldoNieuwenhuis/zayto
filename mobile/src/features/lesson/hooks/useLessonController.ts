@@ -51,7 +51,7 @@ export function useLessonController(
   const [sessionXp, setSessionXp] = useState(0);
   const [isCompleted, setIsCompleted] = useState(false);
 
-  const stepStartRef = useRef<number>(Date.now());
+  const stepStartRef = useRef<number>(0);
 
   const loadRound = useCallback(async () => {
     if (!id) return;
@@ -74,15 +74,13 @@ export function useLessonController(
         }
       }
       const targetSlice = combined.slice(0, 5);
-      const pool =
-        refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
+      const pool = refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
       const session = new RemediationQuizSession(targetSlice, pool);
       setRoundData({ ...data, batchWords: targetSlice, distractorPool: pool });
       setSteps(session.getSteps());
     } else if (isRefreshMode && data) {
       const refreshData = lessonRepository.getRefreshWords(id, 8);
-      const pool =
-        refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
+      const pool = refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
       const session = new RefreshQuizSession(refreshData.words, pool);
       setRoundData({
         ...data,
@@ -132,30 +130,15 @@ export function useLessonController(
 
     if (currentStep.type === "intro") {
       setShowIntroLatin(false);
-      suraytAudio.playPronunciation(
-        currentStep.word.id,
-        currentStep.word.audioUrl,
-        1.0
-      );
+      suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
       const timer = setTimeout(() => setShowIntroLatin(true), 1500);
       return () => clearTimeout(timer);
     }
 
-    if (
-      currentStep.type === "audio_only" ||
-      currentStep.type === "surayt_to_nl"
-    ) {
-      suraytAudio.playPronunciation(
-        currentStep.word.id,
-        currentStep.word.audioUrl,
-        1.0
-      );
+    if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
+      suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, 1.0);
     } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
-      suraytAudio.playPronunciation(
-        currentStep.sentence.id,
-        currentStep.sentence.audioUrl,
-        1.0
-      );
+      suraytAudio.playPronunciation(currentStep.sentence.id, currentStep.sentence.audioUrl, 1.0);
     }
   }, [currentStep?.stepKey, isCompleted]);
 
@@ -169,17 +152,10 @@ export function useLessonController(
       );
       return;
     }
-    suraytAudio.playPronunciation(
-      currentStep.word.id,
-      currentStep.word.audioUrl,
-      playbackRate
-    );
+    suraytAudio.playPronunciation(currentStep.word.id, currentStep.word.audioUrl, playbackRate);
   };
 
-  const finalizeAnswer = async (
-    isCorrect: boolean,
-    customNote?: string | null
-  ) => {
+  const finalizeAnswer = async (isCorrect: boolean, customNote?: string | null) => {
     if (!currentStep || !roundData) return;
 
     const responseTimeMs = Math.max(300, Date.now() - stepStartRef.current);
@@ -254,9 +230,7 @@ export function useLessonController(
   const handleTypingSubmit = async (res: PhoneticTypingResult) => {
     if (isAnswered) return;
     const note =
-      res.verdict === "almost"
-        ? `Bijna exact! Officiële spelling: ${res.expectedDisplay}`
-        : null;
+      res.verdict === "almost" ? `Bijna exact! Officiële spelling: ${res.expectedDisplay}` : null;
     await finalizeAnswer(res.isCorrect, note);
   };
 
@@ -294,9 +268,7 @@ export function useLessonController(
   };
 
   const handleSkipSpeakingSession = async () => {
-    const remaining = steps.filter(
-      (s, i) => i <= currentIdx || s.type !== "speak_shadow"
-    );
+    const remaining = steps.filter((s, i) => i <= currentIdx || s.type !== "speak_shadow");
     setSteps(remaining);
     if (currentIdx + 1 < remaining.length) {
       setCurrentIdx((prev) => prev + 1);

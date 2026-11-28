@@ -38,6 +38,12 @@ jobs:
       - name: Run architecture guard (AGENTS.md)
         run: npm run check:arch
 
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Check Prettier formatting
+        run: npm run format:check
+
       - name: TypeScript typecheck
         run: npm run typecheck
 
@@ -64,6 +70,11 @@ jobs:
         run: |
           uv venv .venv
           uv pip install --python .venv/bin/python -r requirements.txt
+
+      - name: Run Ruff lint (including Bandit S-rules) and format check
+        run: |
+          .venv/bin/ruff check .
+          .venv/bin/ruff format --check .
 
       - name: Run pytest suite
         run: .venv/bin/python -m pytest -v

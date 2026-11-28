@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -41,9 +34,7 @@ export default function LessonScreen() {
 
   if (ctrl.loading) {
     return (
-      <SafeAreaView
-        style={[styles.centerScreen, { backgroundColor: theme.background }]}
-      >
+      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={theme.primary} />
       </SafeAreaView>
     );
@@ -51,18 +42,13 @@ export default function LessonScreen() {
 
   if (!ctrl.roundData || ctrl.steps.length === 0) {
     return (
-      <SafeAreaView
-        style={[styles.centerScreen, { backgroundColor: theme.background }]}
-      >
+      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
         <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
           Geen woorden gevonden voor deze les.
         </Text>
         <Pressable
           onPress={() => router.back()}
-          style={[
-            styles.primaryBtn,
-            { backgroundColor: theme.primary, marginTop: 16 },
-          ]}
+          style={[styles.primaryBtn, { backgroundColor: theme.primary, marginTop: 16 }]}
         >
           <Text style={styles.primaryBtnText}>Terug</Text>
         </Pressable>
@@ -121,17 +107,11 @@ export default function LessonScreen() {
     >
       <Animated.View style={[styles.container, keyboardLiftStyle]}>
         <View style={styles.topBar}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={10}
-            style={styles.closeBtn}
-          >
+          <Pressable onPress={() => router.back()} hitSlop={10} style={styles.closeBtn}>
             <X size={22} color={theme.textSecondary} />
           </Pressable>
 
-          <View
-            style={[styles.progressTrack, { backgroundColor: theme.surface }]}
-          >
+          <View style={[styles.progressTrack, { backgroundColor: theme.surface }]}>
             <View
               style={[
                 styles.progressFill,
@@ -202,14 +182,8 @@ export default function LessonScreen() {
                 >
                   <DualScriptText
                     serto={step.word.suraytSerto}
-                    latin={
-                      reps <= 1 || ctrl.latinHintRevealed
-                        ? step.word.suraytLat
-                        : undefined
-                    }
-                    forceMode={
-                      reps <= 1 || ctrl.latinHintRevealed ? "dual" : "serto_only"
-                    }
+                    latin={reps <= 1 || ctrl.latinHintRevealed ? step.word.suraytLat : undefined}
+                    forceMode={reps <= 1 || ctrl.latinHintRevealed ? "dual" : "serto_only"}
                     variant="2xl"
                     bold
                     align="center"
@@ -218,18 +192,10 @@ export default function LessonScreen() {
                   {reps === 2 && !ctrl.latinHintRevealed && (
                     <Pressable
                       onPress={() => ctrl.setLatinHintRevealed(true)}
-                      style={[
-                        styles.inlineAudioPill,
-                        { backgroundColor: theme.surface },
-                      ]}
+                      style={[styles.inlineAudioPill, { backgroundColor: theme.surface }]}
                     >
                       <Eye size={14} color={theme.textSecondary} />
-                      <Text
-                        style={[
-                          styles.audioSlowText,
-                          { color: theme.textSecondary },
-                        ]}
-                      >
+                      <Text style={[styles.audioSlowText, { color: theme.textSecondary }]}>
                         Uitspraak-hint
                       </Text>
                     </Pressable>
@@ -237,15 +203,10 @@ export default function LessonScreen() {
 
                   <Pressable
                     onPress={() => ctrl.handlePlayAudio(1.0)}
-                    style={[
-                      styles.inlineAudioPill,
-                      { backgroundColor: theme.primarySoft },
-                    ]}
+                    style={[styles.inlineAudioPill, { backgroundColor: theme.primarySoft }]}
                   >
                     <Volume2 size={16} color={theme.primary} />
-                    <Text
-                      style={[styles.inlineAudioText, { color: theme.primary }]}
-                    >
+                    <Text style={[styles.inlineAudioText, { color: theme.primary }]}>
                       Opnieuw horen
                     </Text>
                   </Pressable>
@@ -264,8 +225,7 @@ export default function LessonScreen() {
                 >
                   <DualScriptText
                     serto={
-                      step.useUnvocalizedSerto &&
-                      step.word.suraytSertoUnvocalized
+                      step.useUnvocalizedSerto && step.word.suraytSertoUnvocalized
                         ? step.word.suraytSertoUnvocalized
                         : step.word.suraytSerto
                     }
@@ -277,8 +237,7 @@ export default function LessonScreen() {
                 </View>
               )}
 
-              {(step.type === "audio_only" ||
-                step.type === "dialogue_listen") && (
+              {(step.type === "audio_only" || step.type === "dialogue_listen") && (
                 <AudioPromptCard
                   onPlayNormal={() => ctrl.handlePlayAudio(1.0)}
                   onPlaySlow={() => ctrl.handlePlayAudio(0.75)}
@@ -318,9 +277,7 @@ export default function LessonScreen() {
                 earnedXp={ctrl.lastEarnedXp}
                 feedbackNote={ctrl.feedbackNote}
                 word={step.word}
-                dialogueSentence={
-                  step.type === "dialogue_listen" ? step.sentence : undefined
-                }
+                dialogueSentence={step.type === "dialogue_listen" ? step.sentence : undefined}
                 onNext={ctrl.handleContinue}
               />
             )}

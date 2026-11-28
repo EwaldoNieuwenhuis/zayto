@@ -1,7 +1,9 @@
 # DevOps, CI/CD & Hybrid Release Pipeline
 
 Zayto uses a **Hybrid €0/month CI/CD architecture**:
-- **CI (`ci.yml`):** Fast quality gates on GitHub Actions `ubuntu-latest` for both `mobile/` and `scraper/` on every PR and push to `main`.
+- **CI (`ci.yml`):** Fast quality gates on GitHub Actions `ubuntu-latest` for both `mobile/` (`check:arch`, ESLint, `typecheck`, Jest) and `scraper/` (Ruff lint + Bandit `S` security rules + Ruff format + `pytest`) on every PR and push to `main`.
+- **Auto-Fix (`autofix.yml`):** Automatically runs `eslint --fix` and `ruff check --fix` + `ruff format` on same-repo PRs and pushes any fixes back to the PR branch.
+- **Security (`security.yml`):** Cross-language SAST (Semgrep OSS), secret scanning (Gitleaks OSS), and dependency auditing (`npm audit` + `pip-audit`) on every PR, push to `main`, and weekly schedule.
 - **CD Preview (`cd-preview.yml`):** On-demand (`workflow_dispatch`) standalone offline Android Preview APK built via `expo prebuild` + Gradle on `ubuntu-latest` — zero automatic build overhead on normal `main` merges.
 - **Release (`release.yml`):** Triggered by semantic version tags (`v*.*.*`):
   - **Pre-release tags (`v1.0.0-beta.1`):** Publishes a direct, standalone offline Android `.apk` as a GitHub Pre-release (works even before production keystore secrets are configured, and skips EAS iOS to preserve free credits).

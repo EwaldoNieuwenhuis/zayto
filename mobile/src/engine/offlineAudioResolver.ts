@@ -6,9 +6,7 @@ export interface BundledAudioManifest {
 }
 
 const DEFAULT_MANIFEST = defaultManifest as BundledAudioManifest;
-const DEFAULT_FILE_SET = new Set<string>(
-  DEFAULT_MANIFEST.bundled ? DEFAULT_MANIFEST.files : []
-);
+const DEFAULT_FILE_SET = new Set<string>(DEFAULT_MANIFEST.bundled ? DEFAULT_MANIFEST.files : []);
 
 /**
  * Extracts the canonical .mp3 filename from a Surayt remote audio URL.

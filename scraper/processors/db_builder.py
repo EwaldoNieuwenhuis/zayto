@@ -2,19 +2,18 @@ import argparse
 import asyncio
 import json
 import logging
-from pathlib import Path
 import sqlite3
 import sys
-from typing import Any, Dict
-import pandas as pd
+from pathlib import Path
+from typing import Any
 
 SCRAPER_DIR = Path(__file__).resolve().parent.parent
 if str(SCRAPER_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPER_DIR))
 
-from processors.unicode_normalizer import SuraytUnicodeNormalizer
-from scrapers.audio_downloader import SuraytAudioDownloader
-from scrapers.slomo_surayt_scraper import SlomoSuraytScraper
+from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
+from scrapers.audio_downloader import SuraytAudioDownloader  # noqa: E402
+from scrapers.slomo_surayt_scraper import SlomoSuraytScraper  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -150,15 +149,36 @@ class SuraytDatabaseBuilder:
         if not surayt_lat:
             return ""
         text = surayt_lat.lower().strip()
-        simple_map = str.maketrans({
-            "š": "s", "č": "c", "ġ": "g", "ḥ": "h",
-            "ṭ": "t", "ṣ": "s", "ḏ": "d", "ṯ": "t",
-            "ž": "z", "ë": "e", "ʻ": "", "'": "",
-        })
+        simple_map = str.maketrans(
+            {
+                "š": "s",
+                "č": "c",
+                "ġ": "g",
+                "ḥ": "h",
+                "ṭ": "t",
+                "ṣ": "s",
+                "ḏ": "d",
+                "ṯ": "t",
+                "ž": "z",
+                "ë": "e",
+                "ʻ": "",
+                "'": "",
+            }
+        )
         simple = text.translate(simple_map)
         digraph_replacements = {
-            "š": "sh", "č": "ch", "ġ": "gh", "ḏ": "dh", "ṯ": "th", "ž": "zh",
-            "ḥ": "h", "ṭ": "t", "ṣ": "s", "ë": "e", "ʻ": "", "'": "",
+            "š": "sh",
+            "č": "ch",
+            "ġ": "gh",
+            "ḏ": "dh",
+            "ṯ": "th",
+            "ž": "zh",
+            "ḥ": "h",
+            "ṭ": "t",
+            "ṣ": "s",
+            "ë": "e",
+            "ʻ": "",
+            "'": "",
         }
         digraph = text
         for old, new in digraph_replacements.items():
@@ -176,8 +196,8 @@ class SuraytDatabaseBuilder:
     }
 
     def merge_scraped_into_seed(
-        self, seed_data: Dict[str, Any], scraped_data: Dict[str, Any], clean: bool = True
-    ) -> Dict[str, Any]:
+        self, seed_data: dict[str, Any], scraped_data: dict[str, Any], clean: bool = True
+    ) -> dict[str, Any]:
         """
         Merges existing surayt_seed.json with freshly scraped data from textbook.surayt.com.
         When clean=True, removes the 4 legacy dummy lessons and dead corpus.surayt.com links.
@@ -192,7 +212,7 @@ class SuraytDatabaseBuilder:
             words_map = {}
             sents_map = {}
         else:
-            lessons_map = {l["id"]: l for l in seed_data.get("lessons", [])}
+            lessons_map = {lesson["id"]: lesson for lesson in seed_data.get("lessons", [])}
             existing_words_by_id = {w["id"]: w for w in seed_data.get("words", [])}
             words_map = dict(existing_words_by_id)
             sents_map = {s["id"]: s for s in seed_data.get("sentences", [])}
@@ -219,7 +239,7 @@ class SuraytDatabaseBuilder:
         return seed_data
 
     def upsert_sqlite_database(
-        self, data: Dict[str, Any], content_version: int = 1, clean_rebuild: bool = False
+        self, data: dict[str, Any], content_version: int = 1, clean_rebuild: bool = False
     ) -> None:
         """
         Writes or updates (UPSERT) all lessons, words, and sentences into surayt.db.
@@ -406,11 +426,23 @@ class SuraytDatabaseBuilder:
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description="Surayt Scraper & SQLite Upsert Pipeline")
-    parser.add_argument("--scrape", action="store_true", help="Scrape live lessons from textbook.surayt.com")
-    parser.add_argument("--max-units", type=int, default=None, help="Limit number of chapters to scrape (e.g., 4)")
-    parser.add_argument("--download-audio", action="store_true", help="Download and normalize all .mp3 files")
-    parser.add_argument("--version", type=int, default=2, help="Increment content_version for app migrations")
-    parser.add_argument("--clean-rebuild", action="store_true", help="Rebuild surayt.db cleanly without legacy dummy lessons")
+    parser.add_argument(
+        "--scrape", action="store_true", help="Scrape live lessons from textbook.surayt.com"
+    )
+    parser.add_argument(
+        "--max-units", type=int, default=None, help="Limit number of chapters to scrape (e.g., 4)"
+    )
+    parser.add_argument(
+        "--download-audio", action="store_true", help="Download and normalize all .mp3 files"
+    )
+    parser.add_argument(
+        "--version", type=int, default=2, help="Increment content_version for app migrations"
+    )
+    parser.add_argument(
+        "--clean-rebuild",
+        action="store_true",
+        help="Rebuild surayt.db cleanly without legacy dummy lessons",
+    )
     args = parser.parse_args()
 
     builder = SuraytDatabaseBuilder()

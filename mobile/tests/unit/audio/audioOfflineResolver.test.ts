@@ -17,7 +17,9 @@ describe("offlineAudioResolver", () => {
 
   it("extracts the canonical .mp3 basename from Surayt URLs", () => {
     expect(extractAudioFilename("https://textbook.surayt.com/files/14219.mp3")).toBe("14219.mp3");
-    expect(extractAudioFilename("https://textbook.surayt.com/files/14229.mp3?v=2")).toBe("14229.mp3");
+    expect(extractAudioFilename("https://textbook.surayt.com/files/14229.mp3?v=2")).toBe(
+      "14229.mp3"
+    );
     expect(extractAudioFilename("")).toBeNull();
     expect(extractAudioFilename(null)).toBeNull();
     expect(extractAudioFilename("https://textbook.surayt.com/files/readme.txt")).toBeNull();

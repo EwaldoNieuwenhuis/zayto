@@ -26,12 +26,9 @@ export default function LearnPathScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const [lessons, setLessons] = useState<LessonWithProgress[]>([]);
-  const [examResults, setExamResults] = useState<Record<string, ExamResultRow>>(
-    {}
-  );
+  const [examResults, setExamResults] = useState<Record<string, ExamResultRow>>({});
 
-  const [selectedChapter, setSelectedChapter] =
-    useState<LessonWithProgress | null>(null);
+  const [selectedChapter, setSelectedChapter] = useState<LessonWithProgress | null>(null);
   const [wordListMode, setWordListMode] = useState(false);
   const [chapterWords, setChapterWords] = useState<WordRow[]>([]);
 
@@ -44,10 +41,7 @@ export default function LearnPathScreen() {
 
   const activeLesson = useMemo(() => {
     if (lessons.length === 0) return null;
-    return (
-      lessons.find((l) => l.chapterState !== "passed") ??
-      lessons[lessons.length - 1]
-    );
+    return lessons.find((l) => l.chapterState !== "passed") ?? lessons[lessons.length - 1];
   }, [lessons]);
 
   const completedCount = useMemo(
@@ -86,18 +80,10 @@ export default function LearnPathScreen() {
   };
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top"]}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.topHeader}>
-          <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>
-            Leerpad
-          </Text>
+          <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Leerpad</Text>
           <Text style={[styles.counterText, { color: theme.textMuted }]}>
             {completedCount} / {lessons.length || 16}
           </Text>
@@ -105,17 +91,14 @@ export default function LearnPathScreen() {
 
         {LEARNING_PHASES.map((phase) => {
           const phaseLessons = lessons.filter(
-            (l) =>
-              l.orderIndex >= phase.minOrder && l.orderIndex <= phase.maxOrder
+            (l) => l.orderIndex >= phase.minOrder && l.orderIndex <= phase.maxOrder
           );
           if (phaseLessons.length === 0) return null;
 
           const phaseExamKey = `phase_${phase.id}`;
           const phaseExam = examResults[phaseExamKey];
           const phasePassed = Boolean(phaseExam?.passed);
-          const allChaptersPassed = phaseLessons.every(
-            (l) => l.chapterState === "passed"
-          );
+          const allChaptersPassed = phaseLessons.every((l) => l.chapterState === "passed");
 
           return (
             <View key={phase.id} style={styles.phaseSection}>
@@ -128,15 +111,8 @@ export default function LearnPathScreen() {
                 const isReadyForExam = lesson.chapterState === "ready_for_exam";
                 const isCurrent = activeLesson?.id === lesson.id && !isPassed;
                 const isFirst = idx === 0;
-                const shortTitle = getShortLessonTitle(
-                  lesson.orderIndex,
-                  lesson.titleNl
-                );
-                const roundMeta = getLessonRoundMeta(
-                  lesson.learnedWords,
-                  lesson.totalWords,
-                  4
-                );
+                const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
+                const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
 
                 return (
                   <View key={lesson.id} style={styles.stopRow}>
@@ -148,8 +124,8 @@ export default function LearnPathScreen() {
                             backgroundColor: isFirst
                               ? "transparent"
                               : isPassed || isCurrent || isReadyForExam
-                              ? theme.olive
-                              : theme.border,
+                                ? theme.olive
+                                : theme.border,
                           },
                         ]}
                       />
@@ -167,23 +143,13 @@ export default function LearnPathScreen() {
                         </View>
                       ) : isCurrent ? (
                         <View
-                          style={[
-                            styles.nodeActiveRing,
-                            { backgroundColor: theme.primarySoft },
-                          ]}
+                          style={[styles.nodeActiveRing, { backgroundColor: theme.primarySoft }]}
                         >
-                          <View
-                            style={[
-                              styles.nodeActiveDot,
-                              { backgroundColor: theme.primary },
-                            ]}
-                          >
+                          <View style={[styles.nodeActiveDot, { backgroundColor: theme.primary }]}>
                             {isReadyForExam ? (
                               <ClipboardCheck size={13} color="#FFFFFF" />
                             ) : (
-                              <Text style={styles.nodeActiveNum}>
-                                {lesson.orderIndex}
-                              </Text>
+                              <Text style={styles.nodeActiveNum}>{lesson.orderIndex}</Text>
                             )}
                           </View>
                         </View>
@@ -193,9 +159,7 @@ export default function LearnPathScreen() {
                             styles.nodeSmall,
                             {
                               backgroundColor: theme.background,
-                              borderColor: isReadyForExam
-                                ? theme.primary
-                                : theme.border,
+                              borderColor: isReadyForExam ? theme.primary : theme.border,
                             },
                           ]}
                         >
@@ -203,9 +167,7 @@ export default function LearnPathScreen() {
                             style={[
                               styles.nodeUpcomingNum,
                               {
-                                color: isReadyForExam
-                                  ? theme.primary
-                                  : theme.textMuted,
+                                color: isReadyForExam ? theme.primary : theme.textMuted,
                               },
                             ]}
                           >
@@ -238,14 +200,9 @@ export default function LearnPathScreen() {
                         >
                           <View style={styles.activeTextWrap}>
                             <Text style={styles.activeTitle} numberOfLines={1}>
-                              {isReadyForExam
-                                ? `Hoofdstuktoets · ${shortTitle}`
-                                : shortTitle}
+                              {isReadyForExam ? `Hoofdstuktoets · ${shortTitle}` : shortTitle}
                             </Text>
-                            <Text
-                              style={styles.activeSubtitle}
-                              numberOfLines={1}
-                            >
+                            <Text style={styles.activeSubtitle} numberOfLines={1}>
                               {isReadyForExam ? (
                                 lesson.needsRemediation ? (
                                   "Oefen eerst je fouten om opnieuw te starten"
@@ -255,9 +212,7 @@ export default function LearnPathScreen() {
                               ) : (
                                 <>
                                   <Text style={styles.activeSubtitleSerto}>
-                                    {padSertoText(
-                                      cleanSertoDisplay(lesson.titleSuraytSerto)
-                                    )}
+                                    {padSertoText(cleanSertoDisplay(lesson.titleSuraytSerto))}
                                   </Text>
                                   {` · ${lesson.titleSuraytLat}`}
                                 </>
@@ -275,8 +230,7 @@ export default function LearnPathScreen() {
                                   />
                                 </View>
                                 <Text style={styles.activeRoundMeta}>
-                                  {roundMeta.completedRounds}/
-                                  {roundMeta.totalRounds}
+                                  {roundMeta.completedRounds}/{roundMeta.totalRounds}
                                 </Text>
                               </View>
                             )}
@@ -286,11 +240,7 @@ export default function LearnPathScreen() {
                             {isReadyForExam ? (
                               <ClipboardCheck size={19} color={theme.primary} />
                             ) : (
-                              <Play
-                                size={18}
-                                color={theme.primary}
-                                fill={theme.primary}
-                              />
+                              <Play size={18} color={theme.primary} fill={theme.primary} />
                             )}
                           </View>
                         </Pressable>
@@ -306,9 +256,7 @@ export default function LearnPathScreen() {
                             style={[
                               styles.plainTitle,
                               {
-                                color: isPassed
-                                  ? theme.textSecondary
-                                  : theme.textPrimary,
+                                color: isPassed ? theme.textSecondary : theme.textPrimary,
                               },
                             ]}
                             numberOfLines={1}
@@ -322,19 +270,13 @@ export default function LearnPathScreen() {
                             </Text>
                           )}
                           {isReadyForExam && (
+                            <Text style={[styles.tag, { color: theme.primary }]}>Toets</Text>
+                          )}
+                          {!isPassed && !isReadyForExam && lesson.learnedWords > 0 && (
                             <Text style={[styles.tag, { color: theme.primary }]}>
-                              Toets
+                              {lesson.progressPercent}%
                             </Text>
                           )}
-                          {!isPassed &&
-                            !isReadyForExam &&
-                            lesson.learnedWords > 0 && (
-                              <Text
-                                style={[styles.tag, { color: theme.primary }]}
-                              >
-                                {lesson.progressPercent}%
-                              </Text>
-                            )}
                         </Pressable>
                       )}
                     </View>
@@ -348,9 +290,7 @@ export default function LearnPathScreen() {
                     style={[
                       styles.railHalf,
                       {
-                        backgroundColor: allChaptersPassed
-                          ? theme.olive
-                          : theme.border,
+                        backgroundColor: allChaptersPassed ? theme.olive : theme.border,
                       },
                     ]}
                   />
@@ -361,37 +301,28 @@ export default function LearnPathScreen() {
                         backgroundColor: phasePassed
                           ? theme.olive
                           : allChaptersPassed
-                          ? theme.saffron
-                          : theme.background,
+                            ? theme.saffron
+                            : theme.background,
                         borderColor: phasePassed
                           ? theme.olive
                           : allChaptersPassed
-                          ? theme.saffron
-                          : theme.border,
+                            ? theme.saffron
+                            : theme.border,
                       },
                     ]}
                   >
                     <Award
                       size={13}
-                      color={
-                        phasePassed || allChaptersPassed
-                          ? "#FFFFFF"
-                          : theme.textMuted
-                      }
+                      color={phasePassed || allChaptersPassed ? "#FFFFFF" : theme.textMuted}
                     />
                   </View>
-                  <View
-                    style={[styles.railHalf, { backgroundColor: "transparent" }]}
-                  />
+                  <View style={[styles.railHalf, { backgroundColor: "transparent" }]} />
                 </View>
 
                 <View style={styles.contentCol}>
                   <Pressable
                     onPress={() => openExam(phaseExamKey)}
-                    style={({ pressed }) => [
-                      styles.phaseExamRow,
-                      { opacity: pressed ? 0.65 : 1 },
-                    ]}
+                    style={({ pressed }) => [styles.phaseExamRow, { opacity: pressed ? 0.65 : 1 }]}
                   >
                     <Text
                       style={[
@@ -400,8 +331,8 @@ export default function LearnPathScreen() {
                           color: phasePassed
                             ? theme.olive
                             : allChaptersPassed
-                            ? theme.textPrimary
-                            : theme.textMuted,
+                              ? theme.textPrimary
+                              : theme.textMuted,
                         },
                       ]}
                     >
@@ -413,13 +344,9 @@ export default function LearnPathScreen() {
                         {phaseExam?.bestScore ?? 100}%
                       </Text>
                     ) : allChaptersPassed ? (
-                      <Text style={[styles.tag, { color: theme.primary }]}>
-                        Start
-                      </Text>
+                      <Text style={[styles.tag, { color: theme.primary }]}>Start</Text>
                     ) : (
-                      <Text
-                        style={[styles.phaseMetaTag, { color: theme.textMuted }]}
-                      >
+                      <Text style={[styles.phaseMetaTag, { color: theme.textMuted }]}>
                         20 vragen
                       </Text>
                     )}

@@ -45,13 +45,11 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
       raw: chunk.raw,
       display: chunk.display,
     }));
-    const distractorItems: TileItem[] = (extraDistractorTiles ?? []).map(
-      (raw, offset) => ({
-        idx: targetChunks.length + offset,
-        raw,
-        display: raw,
-      })
-    );
+    const distractorItems: TileItem[] = (extraDistractorTiles ?? []).map((raw, offset) => ({
+      idx: targetChunks.length + offset,
+      raw,
+      display: raw,
+    }));
     return shuffle([...baseItems, ...distractorItems]);
   }, [targetChunks, distractorKey]);
 
@@ -93,10 +91,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         ]}
       >
         <View style={styles.targetRow}>
-          <Text
-            selectable={!examMode}
-            style={[styles.targetNl, { color: theme.textPrimary }]}
-          >
+          <Text selectable={!examMode} style={[styles.targetNl, { color: theme.textPrimary }]}>
             {word.translationNl}
           </Text>
           {!examMode && (
@@ -133,10 +128,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
               {padSertoText(assembledSerto)}
             </Text>
           ) : examMode ? (
-            <Text
-              selectable={false}
-              style={[styles.examPlaceholder, { color: theme.textMuted }]}
-            >
+            <Text selectable={false} style={[styles.examPlaceholder, { color: theme.textMuted }]}>
               Tik op de juiste Serto-tegels...
             </Text>
           ) : (
@@ -177,10 +169,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
                 },
               ]}
             >
-              <Text
-                selectable={false}
-                style={[styles.tileGlyph, { color: theme.textPrimary }]}
-              >
+              <Text selectable={false} style={[styles.tileGlyph, { color: theme.textPrimary }]}>
                 {padSertoText(tile.display)}
               </Text>
             </Pressable>
@@ -201,12 +190,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
             },
           ]}
         >
-          <Text
-            style={[
-              styles.checkBtnText,
-              { color: canCheck ? "#FFFFFF" : theme.textMuted },
-            ]}
-          >
+          <Text style={[styles.checkBtnText, { color: canCheck ? "#FFFFFF" : theme.textMuted }]}>
             Controleer
           </Text>
         </Pressable>

@@ -30,9 +30,8 @@ export const ExamGateView: React.FC<ExamGateViewProps> = ({
           Eerst even je fouten oefenen
         </Text>
         <Text style={[styles.gateBody, { color: theme.textSecondary }]}>
-          Je vorige poging voor {examTitle} was nog niet gehaald. Rond eerst een
-          korte gerichte oefensessie van 5 vragen af om de toets weer vrij te
-          spelen.
+          Je vorige poging voor {examTitle} was nog niet gehaald. Rond eerst een korte gerichte
+          oefensessie van 5 vragen af om de toets weer vrij te spelen.
         </Text>
 
         <Pressable

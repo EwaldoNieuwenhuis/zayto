@@ -16,10 +16,7 @@ const PILLAR_LABELS: Record<ExamPillar, string> = {
  * Conjunctive scoring for chapter and phase exams:
  * Passed when total score >= 80% AND every tested pillar scores >= 60%.
  */
-export function evaluateExam(
-  questions: ExamQuestion[],
-  answers: ExamAnswer[]
-): ExamEvaluation {
+export function evaluateExam(questions: ExamQuestion[], answers: ExamAnswer[]): ExamEvaluation {
   const answerByQ = new Map<string, ExamAnswer>();
   for (const a of answers) {
     answerByQ.set(a.questionId, a);
@@ -52,8 +49,7 @@ export function evaluateExam(
   }
 
   const totalQuestions = questions.length;
-  const totalPct =
-    totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+  const totalPct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
 
   const pillarScores: PillarScore[] = pillars.map((p) => {
     const { correct, total } = pillarTotals[p];

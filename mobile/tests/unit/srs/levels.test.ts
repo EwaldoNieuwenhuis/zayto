@@ -1,8 +1,4 @@
-import {
-  getLevelProgress,
-  getTierForLevel,
-  xpStepForLevel,
-} from "../../../src/engine/levels";
+import { getLevelProgress, getTierForLevel, xpStepForLevel } from "../../../src/engine/levels";
 
 describe("Level Engine", () => {
   test("starts at level 1 with 0 XP", () => {

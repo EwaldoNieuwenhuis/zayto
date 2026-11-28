@@ -1,28 +1,12 @@
 import React from "react";
-import {
-  FlatList,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import {
-  BookOpen,
-  ClipboardCheck,
-  RefreshCw,
-  Volume2,
-  X,
-} from "lucide-react-native";
+import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { BookOpen, ClipboardCheck, RefreshCw, Volume2, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
 import { LessonWithProgress } from "../../../core/db/repositories";
 import { WordRow } from "../../../db/schema";
 import { getShortLessonTitle } from "../../../engine/learningPathMeta";
-import {
-  cleanLatinDisplay,
-  cleanSertoDisplay,
-} from "../../../engine/suraytLinguistics";
+import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { suraytAudio } from "../../../engine/audio";
 
 interface ChapterActionModalProps {
@@ -47,12 +31,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
   const theme = useSuryoyeTheme();
 
   return (
-    <Modal
-      visible={chapter !== null}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
+    <Modal visible={chapter !== null} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalBackdrop} onPress={onClose}>
         <Pressable
           onPress={(e) => e.stopPropagation()}
@@ -68,13 +47,9 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                   <Text style={[styles.sheetTitle, { color: theme.textPrimary }]}>
                     {getShortLessonTitle(chapter.orderIndex, chapter.titleNl)}
                   </Text>
-                  <Text
-                    style={[styles.sheetSub, { color: theme.textSecondary }]}
-                  >
+                  <Text style={[styles.sheetSub, { color: theme.textSecondary }]}>
                     Hoofdstuk {chapter.orderIndex} · {chapter.totalWords} woorden
-                    {chapter.bestExamScore !== null
-                      ? ` · Record: ${chapter.bestExamScore}%`
-                      : ""}
+                    {chapter.bestExamScore !== null ? ` · Record: ${chapter.bestExamScore}%` : ""}
                   </Text>
                 </View>
                 <Pressable onPress={onClose} hitSlop={10}>
@@ -95,14 +70,10 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
               >
                 <RefreshCw size={20} color={theme.primary} />
                 <View style={{ flex: 1 }}>
-                  <Text
-                    style={[styles.sheetActionTitle, { color: theme.textPrimary }]}
-                  >
+                  <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
                     Snel opfrissen
                   </Text>
-                  <Text
-                    style={[styles.sheetActionSub, { color: theme.textSecondary }]}
-                  >
+                  <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
                     8 vragen zonder intro-kaarten
                   </Text>
                 </View>
@@ -121,14 +92,10 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
               >
                 <ClipboardCheck size={20} color={theme.olive} />
                 <View style={{ flex: 1 }}>
-                  <Text
-                    style={[styles.sheetActionTitle, { color: theme.textPrimary }]}
-                  >
+                  <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
                     Hoofdstuktoets opnieuw
                   </Text>
-                  <Text
-                    style={[styles.sheetActionSub, { color: theme.textSecondary }]}
-                  >
+                  <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
                     {chapter.bestExamScore !== null
                       ? `Huidig record: ${chapter.bestExamScore}%`
                       : "12 vragen · Verbeter je score"}
@@ -149,14 +116,10 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
               >
                 <BookOpen size={20} color={theme.textSecondary} />
                 <View style={{ flex: 1 }}>
-                  <Text
-                    style={[styles.sheetActionTitle, { color: theme.textPrimary }]}
-                  >
+                  <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
                     Woordenlijst van dit hoofdstuk
                   </Text>
-                  <Text
-                    style={[styles.sheetActionSub, { color: theme.textSecondary }]}
-                  >
+                  <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
                     Bekijk alle {chapter.totalWords} woorden met audio
                   </Text>
                 </View>
@@ -168,8 +131,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
             <View style={styles.wordListContainer}>
               <View style={styles.sheetHeader}>
                 <Text style={[styles.sheetTitle, { color: theme.textPrimary }]}>
-                  Woordenlijst ·{" "}
-                  {getShortLessonTitle(chapter.orderIndex, chapter.titleNl)}
+                  Woordenlijst · {getShortLessonTitle(chapter.orderIndex, chapter.titleNl)}
                 </Text>
                 <Pressable onPress={onClose} hitSlop={10}>
                   <X size={20} color={theme.textSecondary} />
@@ -181,40 +143,24 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                 keyExtractor={(item) => item.id}
                 showsVerticalScrollIndicator={false}
                 renderItem={({ item }) => (
-                  <View
-                    style={[
-                      styles.wordRow,
-                      { borderBottomColor: theme.border },
-                    ]}
-                  >
+                  <View style={[styles.wordRow, { borderBottomColor: theme.border }]}>
                     <View style={{ flex: 1 }}>
-                      <Text
-                        style={[styles.wordNl, { color: theme.textPrimary }]}
-                      >
+                      <Text style={[styles.wordNl, { color: theme.textPrimary }]}>
                         {item.translationNl}
                       </Text>
-                      <Text
-                        style={[styles.wordLat, { color: theme.textSecondary }]}
-                      >
+                      <Text style={[styles.wordLat, { color: theme.textSecondary }]}>
                         {cleanLatinDisplay(item.suraytLat)}
                       </Text>
                     </View>
 
-                    <Text
-                      style={[styles.wordSerto, { color: theme.textPrimary }]}
-                    >
+                    <Text style={[styles.wordSerto, { color: theme.textPrimary }]}>
                       {padSertoText(cleanSertoDisplay(item.suraytSerto))}
                     </Text>
 
                     {item.audioUrl && (
                       <Pressable
-                        onPress={() =>
-                          suraytAudio.playPronunciation(item.id, item.audioUrl)
-                        }
-                        style={[
-                          styles.wordAudioBtn,
-                          { backgroundColor: theme.primarySoft },
-                        ]}
+                        onPress={() => suraytAudio.playPronunciation(item.id, item.audioUrl)}
+                        style={[styles.wordAudioBtn, { backgroundColor: theme.primarySoft }]}
                       >
                         <Volume2 size={16} color={theme.primary} />
                       </Pressable>

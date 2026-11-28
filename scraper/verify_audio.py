@@ -1,7 +1,8 @@
 import asyncio
 import json
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
+
 import httpx
 
 SCRAPER_DIR = Path(__file__).resolve().parent
@@ -13,7 +14,7 @@ async def check_url(
     client: httpx.AsyncClient,
     sem: asyncio.Semaphore,
     url: str,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     async with sem:
         for attempt in range(2):
             try:
@@ -41,17 +42,13 @@ async def check_url(
 
 async def main() -> None:
     data = json.loads(SEED_JSON_PATH.read_text(encoding="utf-8"))
-    words: List[Dict[str, Any]] = data.get("words", [])
-    sentences: List[Dict[str, Any]] = data.get("sentences", [])
+    words: list[dict[str, Any]] = data.get("words", [])
+    sentences: list[dict[str, Any]] = data.get("sentences", [])
 
-    unique_urls = sorted(
-        {
-            item["audio_url"]
-            for item in words + sentences
-            if item.get("audio_url")
-        }
+    unique_urls = sorted({item["audio_url"] for item in words + sentences if item.get("audio_url")})
+    print(
+        f"Checking {len(unique_urls)} unique audio URLs across {len(words)} words and {len(sentences)} sentences..."
     )
-    print(f"Checking {len(unique_urls)} unique audio URLs across {len(words)} words and {len(sentences)} sentences...")
 
     sem = asyncio.Semaphore(16)
     async with httpx.AsyncClient(
@@ -69,11 +66,15 @@ async def main() -> None:
     for w in words:
         u = w.get("audio_url")
         if not u:
-            words_missing.append({"id": w["id"], "surayt_lat": w["surayt_lat"], "lesson_id": w["lesson_id"]})
+            words_missing.append(
+                {"id": w["id"], "surayt_lat": w["surayt_lat"], "lesson_id": w["lesson_id"]}
+            )
         elif url_map.get(u, {}).get("ok"):
             words_ok += 1
         else:
-            words_broken.append({"id": w["id"], "surayt_lat": w["surayt_lat"], "url": u, "info": url_map.get(u)})
+            words_broken.append(
+                {"id": w["id"], "surayt_lat": w["surayt_lat"], "url": u, "info": url_map.get(u)}
+            )
 
     sents_ok = 0
     sents_missing = 0

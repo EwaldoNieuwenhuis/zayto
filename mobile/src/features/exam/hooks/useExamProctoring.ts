@@ -1,11 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  AppState,
-  AppStateStatus,
-  BackHandler,
-  Keyboard,
-  useWindowDimensions,
-} from "react-native";
+import { AppState, AppStateStatus, BackHandler, Keyboard, useWindowDimensions } from "react-native";
 
 interface UseExamProctoringParams {
   active: boolean;
@@ -63,9 +57,7 @@ export function useExamProctoring({
       setIsSplitScreenBlocked(true);
       if (!splitReplacedRef.current) {
         splitReplacedRef.current = true;
-        onReplaceCurrentQuestion(
-          "Split-screen gedetecteerd. De huidige vraag is vervangen."
-        );
+        onReplaceCurrentQuestion("Split-screen gedetecteerd. De huidige vraag is vervangen.");
       }
     };
 
@@ -73,8 +65,7 @@ export function useExamProctoring({
     const widthChanged = Math.abs(winWidth - init.width) > 40;
     const syncKbHeight = Keyboard.metrics?.()?.height ?? 0;
     const kbOpen = keyboardVisibleRef.current || syncKbHeight > 0;
-    const heightShrunkWithoutKeyboard =
-      !kbOpen && winHeight < init.height * 0.75;
+    const heightShrunkWithoutKeyboard = !kbOpen && winHeight < init.height * 0.75;
 
     if (splitGraceTimerRef.current) {
       clearTimeout(splitGraceTimerRef.current);
@@ -85,8 +76,7 @@ export function useExamProctoring({
       triggerSplitBlock();
     } else if (heightShrunkWithoutKeyboard) {
       splitGraceTimerRef.current = setTimeout(() => {
-        const kbNow =
-          keyboardVisibleRef.current || (Keyboard.metrics?.()?.height ?? 0) > 0;
+        const kbNow = keyboardVisibleRef.current || (Keyboard.metrics?.()?.height ?? 0) > 0;
         if (!kbNow) {
           triggerSplitBlock();
         }
@@ -102,13 +92,7 @@ export function useExamProctoring({
         splitGraceTimerRef.current = null;
       }
     };
-  }, [
-    active,
-    winWidth,
-    winHeight,
-    isSplitScreenBlocked,
-    onReplaceCurrentQuestion,
-  ]);
+  }, [active, winWidth, winHeight, isSplitScreenBlocked, onReplaceCurrentQuestion]);
 
   useEffect(() => {
     if (!active) return;

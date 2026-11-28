@@ -12,10 +12,7 @@ import {
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
 import { ExamEvaluation } from "../../../engine/examEngine";
-import {
-  cleanLatinDisplay,
-  cleanSertoDisplay,
-} from "../../../engine/suraytLinguistics";
+import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 
 interface ExamReportViewProps {
   examTitle: string;
@@ -39,17 +36,12 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <ScrollView
-        contentContainerStyle={styles.reportScroll}
-        showsVerticalScrollIndicator={false}
-      >
+      <ScrollView contentContainerStyle={styles.reportScroll} showsVerticalScrollIndicator={false}>
         <View
           style={[
             styles.reportIconWrap,
             {
-              backgroundColor: evaluation.passed
-                ? theme.oliveSoft
-                : theme.primarySoft,
+              backgroundColor: evaluation.passed ? theme.oliveSoft : theme.primarySoft,
             },
           ]}
         >
@@ -64,8 +56,8 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           {evaluation.passed ? "Toets gehaald!" : "Nog niet gehaald"}
         </Text>
         <Text style={[styles.reportSub, { color: theme.textSecondary }]}>
-          {examTitle} · {evaluation.totalCorrect}/{evaluation.totalQuestions}{" "}
-          goed ({evaluation.totalPct}%)
+          {examTitle} · {evaluation.totalCorrect}/{evaluation.totalQuestions} goed (
+          {evaluation.totalPct}%)
         </Text>
 
         {abortReason && (
@@ -76,9 +68,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             ]}
           >
             <AlertTriangle size={16} color={theme.error} />
-            <Text style={[styles.reasonText, { color: theme.error }]}>
-              {abortReason}
-            </Text>
+            <Text style={[styles.reasonText, { color: theme.error }]}>{abortReason}</Text>
           </View>
         )}
 
@@ -94,16 +84,9 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           {evaluation.pillarScores.map((p) => (
             <View key={p.pillar} style={styles.pillarRow}>
               <View style={styles.pillarHeader}>
-                <Text style={[styles.pillarName, { color: theme.textPrimary }]}>
-                  {p.label}
-                </Text>
+                <Text style={[styles.pillarName, { color: theme.textPrimary }]}>{p.label}</Text>
                 <View style={styles.pillarRight}>
-                  <Text
-                    style={[
-                      styles.pillarPct,
-                      { color: p.passed ? theme.olive : theme.error },
-                    ]}
-                  >
+                  <Text style={[styles.pillarPct, { color: p.passed ? theme.olive : theme.error }]}>
                     {p.total > 0 ? `${p.pct}% (${p.correct}/${p.total})` : "—"}
                   </Text>
                   {p.passed ? (
@@ -113,9 +96,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
                   )}
                 </View>
               </View>
-              <View
-                style={[styles.pillarTrack, { backgroundColor: theme.surface }]}
-              >
+              <View style={[styles.pillarTrack, { backgroundColor: theme.surface }]}>
                 <View
                   style={[
                     styles.pillarFill,
@@ -144,43 +125,27 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
               AANDACHTSPUNTEN ({evaluation.missedQuestions.length})
             </Text>
             {evaluation.missedQuestions.map((q) => (
-              <View
-                key={q.id}
-                style={[styles.missedRow, { borderBottomColor: theme.border }]}
-              >
+              <View key={q.id} style={[styles.missedRow, { borderBottomColor: theme.border }]}>
                 {q.type === "dialogue_listen" && q.sentence ? (
                   <View style={{ flex: 1 }}>
-                    <Text
-                      style={[styles.missedNl, { color: theme.textPrimary }]}
-                    >
+                    <Text style={[styles.missedNl, { color: theme.textPrimary }]}>
                       {q.sentence.translationNl}
                     </Text>
-                    <Text
-                      style={[styles.missedLat, { color: theme.textSecondary }]}
-                    >
+                    <Text style={[styles.missedLat, { color: theme.textSecondary }]}>
                       {cleanLatinDisplay(q.sentence.suraytLat)}
                     </Text>
                   </View>
                 ) : (
                   <>
                     <View style={{ flex: 1 }}>
-                      <Text
-                        style={[styles.missedNl, { color: theme.textPrimary }]}
-                      >
+                      <Text style={[styles.missedNl, { color: theme.textPrimary }]}>
                         {q.word.translationNl}
                       </Text>
-                      <Text
-                        style={[
-                          styles.missedLat,
-                          { color: theme.textSecondary },
-                        ]}
-                      >
+                      <Text style={[styles.missedLat, { color: theme.textSecondary }]}>
                         {cleanLatinDisplay(q.word.suraytLat)}
                       </Text>
                     </View>
-                    <Text
-                      style={[styles.missedSerto, { color: theme.textPrimary }]}
-                    >
+                    <Text style={[styles.missedSerto, { color: theme.textPrimary }]}>
                       {padSertoText(cleanSertoDisplay(q.word.suraytSerto))}
                     </Text>
                   </>
@@ -196,9 +161,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
               onPress={onStartRemediation}
               style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
             >
-              <Text style={styles.primaryBtnText}>
-                Oefen mijn fouten (5 vragen)
-              </Text>
+              <Text style={styles.primaryBtnText}>Oefen mijn fouten (5 vragen)</Text>
               <ArrowRight size={18} color="#FFFFFF" />
             </Pressable>
           )}
@@ -217,9 +180,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           >
             <Text
               style={[
-                evaluation.passed
-                  ? styles.primaryBtnText
-                  : styles.secondaryBtnText,
+                evaluation.passed ? styles.primaryBtnText : styles.secondaryBtnText,
                 !evaluation.passed && { color: theme.textPrimary },
               ]}
             >

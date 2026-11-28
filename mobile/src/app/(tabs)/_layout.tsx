@@ -2,13 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  Home,
-  Compass,
-  Layers,
-  Search,
-  BarChart3,
-} from "lucide-react-native";
+import { Home, Compass, Layers, Search, BarChart3 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 

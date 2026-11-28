@@ -1,7 +1,4 @@
-import {
-  lessonRepository,
-  wordRepository,
-} from "../core/db/repositories";
+import { lessonRepository, wordRepository } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
 import { LEARNING_PHASES } from "./learningPathMeta";
@@ -14,11 +11,7 @@ import {
 export type ExamPillar = "serto_reading" | "listening" | "production";
 
 export type ExamQuestionType =
-  | "serto_only_to_nl"
-  | "audio_only"
-  | "dialogue_listen"
-  | "nl_to_surayt_type"
-  | "serto_tile_build";
+  "serto_only_to_nl" | "audio_only" | "dialogue_listen" | "nl_to_surayt_type" | "serto_tile_build";
 
 export interface ExamOption {
   id: string;
@@ -88,9 +81,7 @@ function buildExamOptions(
   usedOptionWordIds: Set<string>,
   qSeq: number
 ): ExamOption[] {
-  const unusedPool = pool.filter(
-    (w) => w.id !== target.id && !usedOptionWordIds.has(w.id)
-  );
+  const unusedPool = pool.filter((w) => w.id !== target.id && !usedOptionWordIds.has(w.id));
   const effectivePool = unusedPool.length >= 6 ? unusedPool : pool;
 
   let distractors: WordRow[] = [];
@@ -174,11 +165,7 @@ function buildDialogueExamOptions(
   }));
 }
 
-function pickExtraSertoDistractorTiles(
-  target: WordRow,
-  pool: WordRow[],
-  count = 2
-): string[] {
+function pickExtraSertoDistractorTiles(target: WordRow, pool: WordRow[], count = 2): string[] {
   const targetChunks = buildSertoTileChunks(target.suraytSerto);
   const targetRawSet = new Set(targetChunks.map((c) => c.raw));
   const wantSingle = splitSertoGraphemes(target.suraytSerto).length <= 4;
@@ -257,10 +244,7 @@ function buildQuestionForWord(
   };
 }
 
-export function generateChapterExam(
-  lessonId: string,
-  attemptNumber = 0
-): GeneratedExam | null {
+export function generateChapterExam(lessonId: string, attemptNumber = 0): GeneratedExam | null {
   const lesson = lessonRepository.getById(lessonId);
   if (!lesson) return null;
 
@@ -268,15 +252,9 @@ export function generateChapterExam(
   if (!chapterWords.length) return null;
 
   const spiralWords =
-    lesson.orderIndex > 1
-      ? wordRepository.getSpiralReviewWords(lesson.orderIndex, 3)
-      : [];
+    lesson.orderIndex > 1 ? wordRepository.getSpiralReviewWords(lesson.orderIndex, 3) : [];
 
-  const extraPool = wordRepository.getExtraPoolByCefr(
-    lessonId,
-    lesson.cefrLevel,
-    40
-  );
+  const extraPool = wordRepository.getExtraPoolByCefr(lessonId, lesson.cefrLevel, 40);
   const distractorPool = [...chapterWords, ...extraPool];
 
   const selected: WordRow[] = [];
@@ -320,10 +298,7 @@ export function generateChapterExam(
   ];
 
   const shift = (attemptNumber * 3) % baseModalities.length;
-  const rotatedModalities = [
-    ...baseModalities.slice(shift),
-    ...baseModalities.slice(0, shift),
-  ];
+  const rotatedModalities = [...baseModalities.slice(shift), ...baseModalities.slice(0, shift)];
 
   const usedOptionWordIds = new Set<string>();
   const questions = shuffle(selected.slice(0, 12)).map((word, idx) =>
@@ -347,17 +322,11 @@ export function generateChapterExam(
   };
 }
 
-export function generatePhaseExam(
-  phaseId: number,
-  attemptNumber = 0
-): GeneratedExam | null {
+export function generatePhaseExam(phaseId: number, attemptNumber = 0): GeneratedExam | null {
   const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
   if (!phase) return null;
 
-  const phaseLessons = lessonRepository.getByPhaseRange(
-    phase.minOrder,
-    phase.maxOrder
-  );
+  const phaseLessons = lessonRepository.getByPhaseRange(phase.minOrder, phase.maxOrder);
   if (!phaseLessons.length) return null;
 
   const lessonIds = phaseLessons.map((l) => l.id);
@@ -385,10 +354,7 @@ export function generatePhaseExam(
     addUnique(w);
   }
 
-  const phaseSentences = lessonRepository.getDialogueSentencesForLessons(
-    lessonIds,
-    30
-  );
+  const phaseSentences = lessonRepository.getDialogueSentencesForLessons(lessonIds, 30);
   const hasDialogues = phaseSentences.length >= 4;
 
   const wordCount = hasDialogues ? 18 : 20;
@@ -422,15 +388,14 @@ export function generatePhaseExam(
   ];
 
   const usedOptionWordIds = new Set<string>();
-  const questions: ExamQuestion[] = shuffle(selected.slice(0, wordCount)).map(
-    (word, idx) =>
-      buildQuestionForWord(
-        word,
-        rotatedModalities[idx % rotatedModalities.length],
-        phaseWords,
-        usedOptionWordIds,
-        idx + 1
-      )
+  const questions: ExamQuestion[] = shuffle(selected.slice(0, wordCount)).map((word, idx) =>
+    buildQuestionForWord(
+      word,
+      rotatedModalities[idx % rotatedModalities.length],
+      phaseWords,
+      usedOptionWordIds,
+      idx + 1
+    )
   );
 
   if (hasDialogues) {
@@ -474,13 +439,8 @@ export function buildReplacementQuestion(
     const phaseId = Number(targetId);
     const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
     if (phase) {
-      const phaseLessons = lessonRepository.getByPhaseRange(
-        phase.minOrder,
-        phase.maxOrder
-      );
-      pool = lessonRepository.getWordsOrderedByWeakness(
-        phaseLessons.map((l) => l.id)
-      );
+      const phaseLessons = lessonRepository.getByPhaseRange(phase.minOrder, phase.maxOrder);
+      pool = lessonRepository.getWordsOrderedByWeakness(phaseLessons.map((l) => l.id));
     }
   }
 

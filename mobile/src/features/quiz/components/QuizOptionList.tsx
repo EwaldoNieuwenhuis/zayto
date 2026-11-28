@@ -62,10 +62,7 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
               {
                 backgroundColor: bg,
                 borderColor: border,
-                borderWidth:
-                  !examMode && isAnswered && (opt.isCorrect || isSelected)
-                    ? 2
-                    : 1.2,
+                borderWidth: !examMode && isAnswered && (opt.isCorrect || isSelected) ? 2 : 1.2,
                 opacity: (!isAnswered || examMode) && pressed ? 0.85 : 1,
               },
             ]}
@@ -78,9 +75,7 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
                 { color: textColor },
               ]}
             >
-              {isSyriac
-                ? padSertoText(cleanSertoDisplay(opt.labelPrimary))
-                : opt.labelPrimary}
+              {isSyriac ? padSertoText(cleanSertoDisplay(opt.labelPrimary)) : opt.labelPrimary}
             </Text>
 
             {!examMode && isAnswered && opt.isCorrect && (

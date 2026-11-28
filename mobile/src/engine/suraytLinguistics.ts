@@ -33,9 +33,7 @@ export function splitSertoGraphemes(serto: string): string[] {
       continue;
     }
     const isCombining =
-      (code >= 0x0730 && code <= 0x074a) ||
-      (code >= 0x0300 && code <= 0x036f) ||
-      code === 0x0711;
+      (code >= 0x0730 && code <= 0x074a) || (code >= 0x0300 && code <= 0x036f) || code === 0x0711;
 
     if (isCombining && clusters.length > 0) {
       clusters[clusters.length - 1] += ch;
@@ -69,10 +67,7 @@ function canJoinLeft(grapheme: string): boolean {
  * Formats a single Serto letter tile in its true contextual form (initial/medial/final)
  * via Unicode Zero-Width Joiner (\u200D), respecting right-join-only letters.
  */
-export function formatContextualSertoTile(
-  graphemes: string[],
-  index: number
-): string {
+export function formatContextualSertoTile(graphemes: string[], index: number): string {
   const current = graphemes[index];
   if (!current) return "";
 
@@ -115,8 +110,7 @@ export function buildSertoTileChunks(serto: string): SertoTileChunk[] {
     const raw = slice.join("");
 
     const joinsFromRight = i > 0 && canJoinLeft(graphemes[i - 1]);
-    const joinsToLeft =
-      i + take < graphemes.length && canJoinLeft(slice[slice.length - 1]);
+    const joinsToLeft = i + take < graphemes.length && canJoinLeft(slice[slice.length - 1]);
     const display = `${joinsFromRight ? ZWJ : ""}${raw}${joinsToLeft ? ZWJ : ""}`;
 
     chunks.push({ raw, display });
@@ -164,20 +158,14 @@ export function levenshteinDistance(a: string, b: string): number {
   if (m === 0) return n;
   if (n === 0) return m;
 
-  const dp: number[][] = Array.from({ length: m + 1 }, () =>
-    Array(n + 1).fill(0)
-  );
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
   for (let i = 0; i <= m; i++) dp[i][0] = i;
   for (let j = 0; j <= n; j++) dp[0][j] = j;
 
   for (let i = 1; i <= m; i++) {
     for (let j = 1; j <= n; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      dp[i][j] = Math.min(
-        dp[i - 1][j] + 1,
-        dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + cost
-      );
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
     }
   }
   return dp[m][n];
@@ -195,10 +183,7 @@ export interface PhoneticTypingResult {
  * Evaluates phonetic Latin input against both suraytLat and all variants in suraytLatSearch
  * (e.g., 'slomo' and 'shlomo' for 'šlomo'). 1 typo on words >= 4 chars counts as 'almost' (correct).
  */
-export function evaluatePhoneticTyping(
-  userInput: string,
-  target: WordRow
-): PhoneticTypingResult {
+export function evaluatePhoneticTyping(userInput: string, target: WordRow): PhoneticTypingResult {
   const cleanUser = normalizeForTypingCheck(userInput);
   const expectedDisplay = target.suraytLat;
 
