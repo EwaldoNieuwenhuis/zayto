@@ -65,40 +65,6 @@ export function getShortLessonTitle(orderIndex: number, fallbackTitleNl: string)
   return SHORT_LESSON_TITLES[orderIndex] ?? getCleanLessonTitle(fallbackTitleNl);
 }
 
-export const LESSON_CAN_DO_PROMISES: Record<number, string> = {
-  1: "De letters van het Serto- en Latijnse schrift herkennen",
-  2: "Klinkers en typische Aramese klanken juist uitspreken",
-  3: "Iemand begroeten, je naam zeggen en vragen hoe het gaat",
-  4: "Praten over je ouders, broers, zussen en familieleden",
-  5: "Over school, leren, boeken en de klas praten",
-  6: "Kamers, spullen en het leven in huis benoemen",
-  7: "Boodschappen doen, aantallen noemen en iets vragen",
-  8: "Klokkijken, dagdelen benoemen en afspraken maken",
-  9: "Dagen van de week, maanden en seizoenen gebruiken",
-  10: "Eten, drinken en gastvrijheid aan tafel benoemen",
-  11: "Kledingstukken en kleuren beschrijven",
-  12: "Natuur, dieren en het dorpsleven in Tur Abdin benoemen",
-  13: "Over feestdagen, tradities en wensen praten",
-  14: "Lichaamsdelen benoemen en uitleggen hoe je je voelt",
-  15: "Over hobby's, sport en je vrije tijd vertellen",
-  16: "Praten over relaties, verloving en bruiloftstradities",
-};
-
-export function getPhaseForOrderIndex(orderIndex: number): LearningPhase {
-  return (
-    LEARNING_PHASES.find(
-      (p) => orderIndex >= p.minOrder && orderIndex <= p.maxOrder
-    ) ?? LEARNING_PHASES[0]
-  );
-}
-
-export function getLessonCanDo(orderIndex: number): string {
-  return (
-    LESSON_CAN_DO_PROMISES[orderIndex] ??
-    "Nieuwe Surayt-woorden herkennen en uitspreken"
-  );
-}
-
 /**
  * Verwijdert een eventueel dubbel voorvoegsel zoals "Les 3: " uit de Nederlandse titel.
  */

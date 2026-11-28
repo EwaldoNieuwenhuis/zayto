@@ -1,4 +1,3 @@
-import "../../global.css";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from "react-native";
 import { Stack } from "expo-router";

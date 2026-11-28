@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
@@ -9,20 +9,12 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { ArrowRight, Check, Mic, RotateCcw, Volume2 } from "lucide-react-native";
-import {
-  createAudioPlayer,
-  RecordingPresets,
-  requestRecordingPermissionsAsync,
-  setAudioModeAsync,
-  useAudioRecorder,
-} from "expo-audio";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { WordRow } from "../../db/schema";
 import { suraytAudio } from "../../engine/audio";
 import { DualScriptText } from "../typography/DualScriptText";
-
-type PlaybackPhase = "idle" | "native" | "user";
+import { useShadowRecorder } from "../../features/quiz/hooks/useShadowRecorder";
 
 interface SpeakShadowStepProps {
   word: WordRow;
@@ -36,38 +28,13 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
   onSkipSpeakingSession,
 }) => {
   const theme = useSuryoyeTheme();
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordedUri, setRecordedUri] = useState<string | null>(null);
-  const [playbackPhase, setPlaybackPhase] = useState<PlaybackPhase>("idle");
-  const [hintText, setHintText] = useState<string | null>(null);
-
-  const recordStartRef = useRef<number>(0);
-  const timer1Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const timer2Ref = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rec = useShadowRecorder(word);
 
   const pulseScale = useSharedValue(1);
   const pulseOpacity = useSharedValue(0);
 
-  const clearTimers = () => {
-    if (timer1Ref.current) clearTimeout(timer1Ref.current);
-    if (timer2Ref.current) clearTimeout(timer2Ref.current);
-  };
-
   useEffect(() => {
-    setIsRecording(false);
-    setRecordedUri(null);
-    setPlaybackPhase("idle");
-    setHintText(null);
-    suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0);
-    return () => {
-      clearTimers();
-    };
-  }, [word.id]);
-
-  useEffect(() => {
-    if (isRecording) {
+    if (rec.isRecording) {
       pulseOpacity.value = withTiming(0.35, { duration: 150 });
       pulseScale.value = withRepeat(
         withSequence(
@@ -81,93 +48,17 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
       pulseOpacity.value = withTiming(0, { duration: 150 });
       pulseScale.value = withTiming(1, { duration: 150 });
     }
-  }, [isRecording]);
+  }, [rec.isRecording]);
 
   const pulseStyle = useAnimatedStyle(() => ({
     opacity: pulseOpacity.value,
     transform: [{ scale: pulseScale.value }],
   }));
 
-  const playABComparison = async (userUri: string) => {
-    clearTimers();
-    setPlaybackPhase("native");
-    await suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0);
-
-    timer1Ref.current = setTimeout(() => {
-      Haptics.selectionAsync();
-      setPlaybackPhase("user");
-      try {
-        const player = createAudioPlayer(userUri);
-        player.play();
-      } catch {}
-
-      timer2Ref.current = setTimeout(() => {
-        setPlaybackPhase("idle");
-      }, 1500);
-    }, 1350);
-  };
-
-  const handlePressIn = async () => {
-    if (Platform.OS === "web") return;
-    try {
-      clearTimers();
-      setPlaybackPhase("idle");
-      setHintText(null);
-
-      const perm = await requestRecordingPermissionsAsync();
-      if (!perm.granted) {
-        setHintText("Geef microfoontoestemming om jezelf op te nemen");
-        return;
-      }
-
-      await setAudioModeAsync({
-        allowsRecording: true,
-        playsInSilentMode: true,
-      });
-      await recorder.prepareToRecordAsync();
-      recorder.record();
-      recordStartRef.current = Date.now();
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      setIsRecording(true);
-    } catch (err) {
-      setIsRecording(false);
-      setHintText("Kon microfoon niet starten");
-      console.warn("SpeakShadowStep start fout:", err);
-    }
-  };
-
-  const handlePressOut = async () => {
-    if (!isRecording) return;
-    const elapsedMs = Date.now() - recordStartRef.current;
-    setIsRecording(false);
-
-    try {
-      await recorder.stop();
-      await setAudioModeAsync({
-        allowsRecording: false,
-        playsInSilentMode: true,
-      });
-
-      if (elapsedMs < 300) {
-        setHintText("Houd de knop iets langer ingedrukt tijdens het spreken");
-        return;
-      }
-
-      const uri = recorder.uri;
-      if (uri) {
-        setRecordedUri(uri);
-        await playABComparison(uri);
-      }
-    } catch (err) {
-      console.warn("SpeakShadowStep stop fout:", err);
-    }
-  };
-
   const isWeb = Platform.OS === "web";
 
   return (
     <View style={styles.wrapper}>
-      {/* Woordkaart met heldere Serto & schone uitspraak */}
       <View
         style={[
           styles.wordCard,
@@ -185,30 +76,35 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
           {word.translationNl}
         </Text>
 
-        {/* A/B Tijdlijn: 1. Native -> 2. Jij */}
         <View style={styles.abTimeline}>
           <Pressable
-            onPress={() => suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0)}
+            onPress={() =>
+              suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0)
+            }
             style={[
               styles.abPill,
               {
                 backgroundColor:
-                  playbackPhase === "native" ? theme.primary : theme.surface,
+                  rec.playbackPhase === "native" ? theme.primary : theme.surface,
                 borderColor:
-                  playbackPhase === "native" ? theme.primary : theme.border,
+                  rec.playbackPhase === "native" ? theme.primary : theme.border,
               },
             ]}
           >
             <Volume2
               size={14}
-              color={playbackPhase === "native" ? "#FFFFFF" : theme.textSecondary}
+              color={
+                rec.playbackPhase === "native" ? "#FFFFFF" : theme.textSecondary
+              }
             />
             <Text
               style={[
                 styles.abPillText,
                 {
                   color:
-                    playbackPhase === "native" ? "#FFFFFF" : theme.textPrimary,
+                    rec.playbackPhase === "native"
+                      ? "#FFFFFF"
+                      : theme.textPrimary,
                 },
               ]}
             >
@@ -219,31 +115,33 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
           <ArrowRight size={14} color={theme.textMuted} />
 
           <Pressable
-            disabled={!recordedUri}
-            onPress={() => recordedUri && playABComparison(recordedUri)}
+            disabled={!rec.recordedUri}
+            onPress={() =>
+              rec.recordedUri && rec.playABComparison(rec.recordedUri)
+            }
             style={[
               styles.abPill,
               {
                 backgroundColor:
-                  playbackPhase === "user"
+                  rec.playbackPhase === "user"
                     ? theme.olive
-                    : recordedUri
+                    : rec.recordedUri
                     ? theme.oliveSoft
                     : "transparent",
                 borderColor:
-                  playbackPhase === "user" || recordedUri
+                  rec.playbackPhase === "user" || rec.recordedUri
                     ? theme.olive
                     : theme.border,
-                borderStyle: recordedUri ? "solid" : "dashed",
+                borderStyle: rec.recordedUri ? "solid" : "dashed",
               },
             ]}
           >
             <Mic
               size={14}
               color={
-                playbackPhase === "user"
+                rec.playbackPhase === "user"
                   ? "#FFFFFF"
-                  : recordedUri
+                  : rec.recordedUri
                   ? theme.olive
                   : theme.textMuted
               }
@@ -253,9 +151,9 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
                 styles.abPillText,
                 {
                   color:
-                    playbackPhase === "user"
+                    rec.playbackPhase === "user"
                       ? "#FFFFFF"
-                      : recordedUri
+                      : rec.recordedUri
                       ? theme.olive
                       : theme.textMuted,
                 },
@@ -267,8 +165,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
         </View>
       </View>
 
-      {/* Primaire Houd-ingedrukt Microfoonknop (of A/B evaluatie na opname) */}
-      {!isWeb && !recordedUri && (
+      {!isWeb && !rec.recordedUri && (
         <View style={styles.recordStage}>
           <View style={styles.micRingHolder}>
             <Animated.View
@@ -280,12 +177,12 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
               ]}
             />
             <Pressable
-              onPressIn={handlePressIn}
-              onPressOut={handlePressOut}
+              onPressIn={rec.handlePressIn}
+              onPressOut={rec.handlePressOut}
               style={({ pressed }) => [
                 styles.holdMicBtn,
                 {
-                  backgroundColor: isRecording ? theme.error : theme.primary,
+                  backgroundColor: rec.isRecording ? theme.error : theme.primary,
                   transform: [{ scale: pressed ? 0.96 : 1 }],
                 },
               ]}
@@ -295,24 +192,23 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
           </View>
 
           <Text style={[styles.holdCaption, { color: theme.textPrimary }]}>
-            {isRecording
+            {rec.isRecording
               ? "Spreek nu in… laat los om te vergelijken"
               : "Houd ingedrukt om in te spreken"}
           </Text>
 
-          {hintText && (
+          {rec.hintText && (
             <Text style={[styles.hintText, { color: theme.terracotta }]}>
-              {hintText}
+              {rec.hintText}
             </Text>
           )}
         </View>
       )}
 
-      {/* Na opname: Vergelijk opnieuw + Nog eens / Klinkt goed (+5 XP) */}
-      {!isWeb && recordedUri && (
+      {!isWeb && rec.recordedUri && (
         <View style={styles.evalStage}>
           <Pressable
-            onPress={() => playABComparison(recordedUri)}
+            onPress={() => rec.playABComparison(rec.recordedUri!)}
             style={[
               styles.compareAgainBtn,
               { backgroundColor: theme.surface, borderColor: theme.border },
@@ -326,14 +222,13 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
 
           <View style={styles.evalButtonsRow}>
             <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                setRecordedUri(null);
-                setPlaybackPhase("idle");
-              }}
+              onPress={rec.resetRecording}
               style={[
                 styles.retryBtn,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                },
               ]}
             >
               <RotateCcw size={16} color={theme.textSecondary} />
@@ -344,7 +239,9 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
 
             <Pressable
               onPress={() => {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                Haptics.notificationAsync(
+                  Haptics.NotificationFeedbackType.Success
+                );
                 onComplete();
               }}
               style={[styles.doneBtn, { backgroundColor: theme.olive }]}
@@ -356,10 +253,14 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
         </View>
       )}
 
-      {/* Web fallback (geen native recorder) */}
       {isWeb && (
         <View style={styles.evalStage}>
-          <Text style={[styles.holdCaption, { color: theme.textSecondary, marginBottom: 14 }]}>
+          <Text
+            style={[
+              styles.holdCaption,
+              { color: theme.textSecondary, marginBottom: 14 },
+            ]}
+          >
             Zeg het woord hardop na (opname & vergelijking werkt op je telefoon)
           </Text>
           <Pressable
@@ -372,7 +273,6 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
         </View>
       )}
 
-      {/* Rustige escape voor stille omgevingen */}
       <Pressable
         onPress={() => {
           Haptics.selectionAsync();
@@ -390,10 +290,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
 };
 
 const styles = StyleSheet.create({
-  wrapper: {
-    width: "100%",
-    alignItems: "center",
-  },
+  wrapper: { width: "100%", alignItems: "center" },
   wordCard: {
     width: "100%",
     borderRadius: 24,
@@ -425,14 +322,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  abPillText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 12,
-  },
-  recordStage: {
-    alignItems: "center",
-    marginBottom: 12,
-  },
+  abPillText: { fontFamily: "NotoSans-Bold", fontSize: 12 },
+  recordStage: { alignItems: "center", marginBottom: 12 },
   micRingHolder: {
     width: 104,
     height: 104,
@@ -440,12 +331,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 14,
   },
-  pulseRing: {
-    position: "absolute",
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-  },
+  pulseRing: { position: "absolute", width: 84, height: 84, borderRadius: 42 },
   holdMicBtn: {
     width: 78,
     height: 78,
@@ -453,27 +339,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     elevation: 4,
-    shadowColor: "#8C1D24",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
   },
-  holdCaption: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 14,
-    textAlign: "center",
-  },
+  holdCaption: { fontFamily: "NotoSans-Bold", fontSize: 14, textAlign: "center" },
   hintText: {
     fontFamily: "NotoSans-Regular",
     fontSize: 12,
     marginTop: 6,
     textAlign: "center",
   },
-  evalStage: {
-    width: "100%",
-    gap: 12,
-    marginBottom: 8,
-  },
+  evalStage: { width: "100%", gap: 12, marginBottom: 8 },
   compareAgainBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -483,14 +357,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
   },
-  compareAgainText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 14,
-  },
-  evalButtonsRow: {
-    flexDirection: "row",
-    gap: 10,
-  },
+  compareAgainText: { fontFamily: "NotoSans-Bold", fontSize: 14 },
+  evalButtonsRow: { flexDirection: "row", gap: 10 },
   retryBtn: {
     flex: 1,
     flexDirection: "row",
@@ -501,10 +369,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
   },
-  retryText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 14,
-  },
+  retryText: { fontFamily: "NotoSans-Bold", fontSize: 14 },
   doneBtn: {
     flex: 1.4,
     flexDirection: "row",
@@ -514,18 +379,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 14,
   },
-  doneText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 14,
-    color: "#FFFFFF",
-  },
-  skipLinkWrap: {
-    marginTop: 18,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  skipLinkText: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 13,
-  },
+  doneText: { fontFamily: "NotoSans-Bold", fontSize: 14, color: "#FFFFFF" },
+  skipLinkWrap: { marginTop: 18, paddingVertical: 6, paddingHorizontal: 12 },
+  skipLinkText: { fontFamily: "NotoSans-Regular", fontSize: 13 },
 });

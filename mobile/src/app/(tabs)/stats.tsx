@@ -31,6 +31,7 @@ import {
 import { suraytAudio } from "../../engine/audio";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
+import { StruggleWordsCard } from "../../features/stats/components/StruggleWordsCard";
 
 const DAY_LABELS_NL = ["Zo", "Ma", "Di", "Wo", "Do", "Vr", "Za"];
 
@@ -272,97 +273,13 @@ export default function ProgressScreen() {
           </View>
         </View>
 
-        {/* 4. Moeilijke Woorden (Top 5, zonder jargon) */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-          ]}
-        >
-          <View style={styles.cardHeader}>
-            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-              Moeilijke woorden
-            </Text>
-            {struggleWords.length > 0 && (
-              <Text style={[styles.cardMeta, { color: theme.terracotta }]}>
-                Top {struggleWords.length}
-              </Text>
-            )}
-          </View>
-
-          {struggleWords.length === 0 ? (
-            <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-              Nog geen moeilijke woorden. Zodra je woordjes oefent, verschijnen de lastigste hier vanzelf zodat je ze gericht kunt herhalen.
-            </Text>
-          ) : (
-            <View>
-              <Pressable
-                onPress={async () => {
-                  await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  router.push("/(tabs)/review?mode=struggle" as any);
-                }}
-                style={({ pressed }) => [
-                  styles.practiceBtn,
-                  { backgroundColor: theme.primary, opacity: pressed ? 0.9 : 1 },
-                ]}
-              >
-                <Play size={14} color="#FFFFFF" fill="#FFFFFF" />
-                <Text style={styles.practiceBtnText}>Oefen deze woorden</Text>
-              </Pressable>
-
-              {struggleWords.map((item, idx) => (
-                <View
-                  key={item.id}
-                  style={[
-                    styles.wordRow,
-                    idx < struggleWords.length - 1 && {
-                      borderBottomWidth: 1,
-                      borderBottomColor: theme.border,
-                    },
-                  ]}
-                >
-                  <View style={{ flex: 1, paddingRight: 10 }}>
-                    <DualScriptText
-                      serto={item.suraytSerto}
-                      latin={item.suraytLat}
-                      variant="md"
-                      bold
-                    />
-                    <Text
-                      style={[styles.wordTrans, { color: theme.textSecondary }]}
-                    >
-                      {item.translationNl}
-                    </Text>
-                  </View>
-
-                  <View
-                    style={[
-                      styles.missPill,
-                      { backgroundColor: theme.primarySoft },
-                    ]}
-                  >
-                    <Text style={[styles.missText, { color: theme.primary }]}>
-                      {Math.max(1, item.lapses)}x fout
-                    </Text>
-                  </View>
-
-                  <Pressable
-                    onPress={async () => {
-                      await Haptics.selectionAsync();
-                      suraytAudio.playPronunciation(item.id, item.audioUrl);
-                    }}
-                    style={[
-                      styles.audioBtn,
-                      { backgroundColor: theme.surface, borderColor: theme.border },
-                    ]}
-                  >
-                    <Volume2 size={16} color={theme.primary} />
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
+        {/* 4. Moeilijke Woorden */}
+        <StruggleWordsCard
+          struggleWords={struggleWords}
+          onPracticeStruggles={() =>
+            router.push("/(tabs)/review?mode=struggle" as any)
+          }
+        />
       </ScrollView>
     </SafeAreaView>
   );

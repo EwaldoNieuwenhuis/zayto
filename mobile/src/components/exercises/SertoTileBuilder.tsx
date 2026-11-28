@@ -6,6 +6,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
 import { WordRow } from "../../db/schema";
 import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
+import { shuffle } from "../../core/utils/arrayUtils";
 import { suraytAudio } from "../../engine/audio";
 
 interface TileItem {
@@ -20,15 +21,6 @@ interface SertoTileBuilderProps {
   onSubmit: (isCorrect: boolean) => void;
   extraDistractorTiles?: string[];
   examMode?: boolean;
-}
-
-function shuffleTiles(items: TileItem[]): TileItem[] {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
 }
 
 export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
@@ -60,7 +52,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         display: raw,
       })
     );
-    return shuffleTiles([...baseItems, ...distractorItems]);
+    return shuffle([...baseItems, ...distractorItems]);
   }, [targetChunks, distractorKey]);
 
   const [picked, setPicked] = useState<TileItem[]>([]);

@@ -1,5 +1,5 @@
-import { eq, sql } from "drizzle-orm";
-import { getDb, getRawSqlite } from "../db/client";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { getDb } from "../db/client";
 import { dailyActivity, SkillPillar, srsCards, srsReviewLogs } from "../db/schema";
 import { calculateNextSrsState, deriveRatingFromPerformance, ReviewRating } from "./srs";
 import { getLevelProgress } from "./levels";
@@ -28,21 +28,32 @@ function addDaysIso(iso: string, deltaDays: number): string {
  * en synchroniseert deze atomair met Zustand. Reset todayXp automatisch op een nieuwe dag.
  */
 export function syncUserStatsFromDb(): SyncedUserStats {
-  const rawDb = getRawSqlite();
+  const db = getDb();
   const todayIso = getTodayIsoDate();
 
-  const totalRow = rawDb.getFirstSync<{ total_xp: number | null }>(
-    `SELECT COALESCE(SUM(xp_earned), 0) AS total_xp FROM daily_activity`
-  );
-  const todayRow = rawDb.getFirstSync<{ today_xp: number | null }>(
-    `SELECT COALESCE(xp_earned, 0) AS today_xp FROM daily_activity WHERE date_iso = ?`,
-    [todayIso]
-  );
-  const activeDates = rawDb
-    .getAllSync<{ date_iso: string }>(
-      `SELECT date_iso FROM daily_activity WHERE xp_earned > 0 OR reviews_completed > 0 OR lessons_completed > 0 ORDER BY date_iso ASC`
-    )
-    .map((r) => r.date_iso);
+  const allActivity = db
+    .select()
+    .from(dailyActivity)
+    .orderBy(asc(dailyActivity.dateIso))
+    .all();
+
+  let totalXp = 0;
+  let todayXp = 0;
+  const activeDates: string[] = [];
+
+  for (const row of allActivity) {
+    totalXp += row.xpEarned;
+    if (row.dateIso === todayIso) {
+      todayXp = row.xpEarned;
+    }
+    if (
+      row.xpEarned > 0 ||
+      row.reviewsCompleted > 0 ||
+      row.lessonsCompleted > 0
+    ) {
+      activeDates.push(row.dateIso);
+    }
+  }
 
   // Bereken longestStreak en currentStreak exact uit aaneengesloten kalenderdagen
   let longestStreak = 0;
@@ -72,8 +83,8 @@ export function syncUserStatsFromDb(): SyncedUserStats {
   }
 
   const stats: SyncedUserStats = {
-    totalXp: totalRow?.total_xp ?? 0,
-    todayXp: todayRow?.today_xp ?? 0,
+    totalXp,
+    todayXp,
     currentStreak,
     longestStreak,
     lastActiveDateIso:
@@ -88,12 +99,13 @@ export function syncUserStatsFromDb(): SyncedUserStats {
  * Haalt alle unieke vaardigheidskanalen op waarop dit woord minstens 1x correct is beantwoord.
  */
 export function getPassedPillarsForItem(itemId: string): SkillPillar[] {
-  const rawDb = getRawSqlite();
-  const rows = rawDb.getAllSync<{ skill_pillar: SkillPillar }>(
-    `SELECT DISTINCT skill_pillar FROM srs_review_logs WHERE item_id = ? AND is_correct = 1`,
-    [itemId]
-  );
-  return rows.map((r) => r.skill_pillar);
+  const db = getDb();
+  const rows = db
+    .select({ skillPillar: srsReviewLogs.skillPillar })
+    .from(srsReviewLogs)
+    .where(and(eq(srsReviewLogs.itemId, itemId), eq(srsReviewLogs.isCorrect, 1)))
+    .all();
+  return Array.from(new Set(rows.map((r) => r.skillPillar)));
 }
 
 /**

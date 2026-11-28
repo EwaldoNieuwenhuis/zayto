@@ -124,11 +124,3 @@ class SuraytUnicodeNormalizer:
         flush_marks()
         return "".join(result)
 
-    @staticmethod
-    def normalize_root(root_str: str) -> str:
-        """Standaardiseert een 3-radicale of 4-radicale wortel naar 'k-ṯ-w' formaat."""
-        if not root_str:
-            return ""
-        clean = SuraytUnicodeNormalizer.normalize_latin(root_str.lower())
-        radicals = [r.strip() for r in re.split(r"[-.\s/]+", clean) if r.strip()]
-        return "-".join(radicals)

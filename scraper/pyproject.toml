@@ -1,0 +1,7 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "unit: snelle geisoleerde unit tests",
+    "integration: SQLite database en pipeline integratietests",
+]

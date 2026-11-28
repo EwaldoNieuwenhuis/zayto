@@ -135,10 +135,36 @@ export const dailyActivity = sqliteTable("daily_activity", {
   xpEarned: integer("xp_earned").notNull().default(0),
 });
 
+export type ExamType = "chapter" | "phase";
+export type ExamSessionStatus = "in_progress" | "abandoned" | "completed";
+
+export const examResults = sqliteTable("exam_results", {
+  examKey: text("exam_key").primaryKey().notNull(),
+  examType: text("exam_type").$type<ExamType>().notNull(),
+  passed: integer("passed").notNull().default(0),
+  bestScore: integer("best_score").notNull().default(0),
+  attempts: integer("attempts").notNull().default(0),
+  needsRemediation: integer("needs_remediation").notNull().default(0),
+  remediationWordIdsJson: text("remediation_word_ids_json").notNull().default("[]"),
+  passedAt: integer("passed_at"),
+});
+
+export const examSessions = sqliteTable("exam_sessions", {
+  examKey: text("exam_key").primaryKey().notNull(),
+  examType: text("exam_type").$type<ExamType>().notNull(),
+  questionsJson: text("questions_json").notNull(),
+  answersJson: text("answers_json").notNull().default("[]"),
+  currentIndex: integer("current_index").notNull().default(0),
+  leaveWarnings: integer("leave_warnings").notNull().default(0),
+  startedAt: integer("started_at").notNull(),
+  timeLimitSec: integer("time_limit_sec").notNull(),
+  status: text("status").$type<ExamSessionStatus>().notNull().default("in_progress"),
+});
+
 export type LessonRow = typeof lessons.$inferSelect;
 export type WordRow = typeof words.$inferSelect;
 export type VerbConjugationRow = typeof verbConjugations.$inferSelect;
 export type SentenceRow = typeof sentences.$inferSelect;
 export type SrsCardRow = typeof srsCards.$inferSelect;
-export type SrsReviewLogRow = typeof srsReviewLogs.$inferSelect;
-export type DailyActivityRow = typeof dailyActivity.$inferSelect;
+export type ExamResultDbRow = typeof examResults.$inferSelect;
+export type ExamSessionDbRow = typeof examSessions.$inferSelect;

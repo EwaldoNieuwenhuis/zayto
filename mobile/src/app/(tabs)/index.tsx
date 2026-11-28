@@ -29,11 +29,12 @@ import {
   getVocabularyBreakdown,
   VocabularyBreakdown,
 } from "../../db/queries/analytics";
-import { getRawSqlite } from "../../db/client";
+import { wordRepository } from "../../core/db/repositories";
 import { WordRow } from "../../db/schema";
 import { suraytAudio } from "../../engine/audio";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
+import { WordOfTheDayCard } from "../../features/dashboard/components/WordOfTheDayCard";
 
 function getTimeBasedSuraytGreeting() {
   const hour = new Date().getHours();
@@ -88,38 +89,14 @@ export default function DashboardScreen() {
         const recommended =
           allLessons.find((l) => l.progressPercent < 100) ?? allLessons[0] ?? null;
 
-        // Kies een deterministisch 'Woord van de Dag' uit de database
-        const rawDb = getRawSqlite();
-        const daySeed = new Date().getDate() + new Date().getMonth() * 31;
-        const wotdRow = rawDb.getFirstSync<any>(
-          `SELECT * FROM words ORDER BY id LIMIT 1 OFFSET ?`,
-          [daySeed % Math.max(1, vocStats.total)]
-        );
+        // Kies een deterministisch 'Woord van de Dag' via Drizzle WordRepository
+        const wotd = wordRepository.getWordOfTheDay();
 
         if (active) {
           setNextLesson(recommended);
           setBreakdown(vocStats);
-          if (wotdRow) {
-            setWordOfTheDay({
-              id: wotdRow.id,
-              lessonId: wotdRow.lesson_id,
-              suraytLat: wotdRow.surayt_lat,
-              suraytLatSearch: wotdRow.surayt_lat_search,
-              suraytSerto: wotdRow.surayt_serto,
-              suraytSertoUnvocalized: wotdRow.surayt_serto_unvocalized,
-              rootRadicals: wotdRow.root_radicals,
-              partOfSpeech: wotdRow.part_of_speech,
-              gender: wotdRow.gender,
-              pluralLat: wotdRow.plural_lat,
-              pluralSerto: wotdRow.plural_serto,
-              translationNl: wotdRow.translation_nl,
-              translationEn: wotdRow.translation_en,
-              translationDe: wotdRow.translation_de,
-              audioUrl: wotdRow.audio_url,
-              audioLocal: wotdRow.audio_local,
-              cefrLevel: wotdRow.cefr_level,
-              category: wotdRow.category,
-            });
+          if (wotd) {
+            setWordOfTheDay(wotd);
           }
         }
       })();
@@ -350,77 +327,8 @@ export default function DashboardScreen() {
           </Pressable>
         </View>
 
-        {/* 4. WOORD VAN DE DAG — Audio Spotlight Kaart (Terracotta linker-accent) */}
-        {wordOfTheDay && (
-          <View
-            style={[
-              styles.wotdCard,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                borderLeftColor: theme.terracotta,
-              },
-            ]}
-          >
-            <View style={styles.wotdTopRow}>
-              <Text style={[styles.wotdKicker, { color: theme.terracotta }]}>
-                WOORD VAN DE DAG · {wordOfTheDay.category.toUpperCase()}
-              </Text>
-              <Text style={[styles.wotdCefr, { color: theme.textMuted }]}>
-                {wordOfTheDay.cefrLevel}
-              </Text>
-            </View>
-
-            <View style={styles.wotdMainRow}>
-              <View style={{ flex: 1, paddingRight: 12 }}>
-                <DualScriptText
-                  serto={wordOfTheDay.suraytSerto}
-                  sertoUnvocalized={wordOfTheDay.suraytSertoUnvocalized}
-                  latin={wordOfTheDay.suraytLat}
-                  variant="2xl"
-                  bold
-                  interactiveToggle
-                />
-              </View>
-
-              <Pressable
-                onPress={async () => {
-                  await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  suraytAudio.playPronunciation(
-                    wordOfTheDay.id,
-                    wordOfTheDay.audioUrl
-                  );
-                }}
-                style={({ pressed }) => [
-                  styles.audioCircleBtn,
-                  {
-                    backgroundColor: theme.terracotta,
-                    opacity: pressed ? 0.85 : 1,
-                    transform: [{ scale: pressed ? 0.94 : 1 }],
-                  },
-                ]}
-              >
-                <Volume2 size={22} color="#FFFFFF" />
-              </Pressable>
-            </View>
-
-            <View
-              style={[
-                styles.wotdFooter,
-                { backgroundColor: theme.surface, borderTopColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.wotdTranslation, { color: theme.textPrimary }]}>
-                {wordOfTheDay.translationNl}
-              </Text>
-              {wordOfTheDay.rootRadicals && (
-                <Text style={[styles.wotdRoot, { color: theme.terracotta }]}>
-                  Wortel: {wordOfTheDay.rootRadicals}
-                </Text>
-              )}
-            </View>
-          </View>
-        )}
+        {/* 4. WOORD VAN DE DAG — Audio Spotlight Kaart */}
+        {wordOfTheDay && <WordOfTheDayCard word={wordOfTheDay} />}
       </ScrollView>
     </SafeAreaView>
   );
