@@ -1,6 +1,6 @@
 # AGENTS.md — Repository Engineering Rules
 
-This file defines mandatory constraints for AI coding agents working in **Zayto** (`suryat-learning`). Follow every rule below without exception. For deeper architectural diagrams and ADRs, read `docs/architecture.md` and `docs/decisions.md`.
+This file defines mandatory constraints for AI coding agents working in **Zayto** (`zayto`). Follow every rule below without exception. For deeper architectural diagrams and ADRs, read `docs/architecture.md` and `docs/decisions.md`.
 
 ## 1. Language & Style Policy
 - **English only** for all code, comments, JSDoc, Python docstrings, developer logs (`console.*`, `logger.*`), error messages, test descriptions, `README.md`, and `docs/`.

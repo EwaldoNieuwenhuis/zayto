@@ -5,7 +5,7 @@ Offline-first mobile application (Dutch learner UI) for learning **Surayt (Turoy
 ## Architecture Overview
 
 ```text
-suryat-learning/
+zayto/
 ├── docs/                          # High-signal technical documentation & ADRs
 ├── mobile/                        # Expo SDK 58 / React Native 0.88 app
 │   ├── assets/
