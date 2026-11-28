@@ -72,7 +72,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="stats"
         options={{
-          title: "Analytics",
+          title: "Voortgang",
           tabBarIcon: ({ color, size }) => <BarChart3 size={size} color={color} />,
         }}
       />

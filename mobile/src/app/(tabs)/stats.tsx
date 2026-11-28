@@ -8,33 +8,38 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
 import {
-  AlertTriangle,
+  BookCheck,
+  Check,
   Flame,
+  Play,
   Trophy,
   Volume2,
-  Play,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
 import {
-  getFourPillarSkillMatrix,
   getStruggleWords,
   getVocabularyBreakdown,
   getYearlyActivityHeatmap,
   HeatmapDayCell,
-  SkillMatrixScores,
   StruggleWordItem,
   VocabularyBreakdown,
 } from "../../db/queries/analytics";
 import { suraytAudio } from "../../engine/audio";
-import { QantreCard } from "../../components/suryoye-ui/QantreCard";
 import { DualScriptText } from "../../components/typography/DualScriptText";
-import { StreakHeatmap } from "../../components/charts/StreakHeatmap";
-import { MasteryRadarChart } from "../../components/charts/MasteryRadarChart";
-import { RetentionGraph } from "../../components/charts/RetentionGraph";
 
-export default function StatsAnalyticsScreen() {
+const DAY_LABELS_NL = ["Zo", "Ma", "Di", "Wo", "Do", "Vr", "Za"];
+
+function getShortDayNl(dateIso: string): string {
+  const [y, m, d] = dateIso.split("-").map(Number);
+  if (!y || !m || !d) return "";
+  const dt = new Date(y, m - 1, d);
+  return DAY_LABELS_NL[dt.getDay()] ?? "";
+}
+
+export default function ProgressScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
 
@@ -42,13 +47,7 @@ export default function StatsAnalyticsScreen() {
   const longestStreak = useAppStore((s) => s.longestStreak);
   const totalXp = useAppStore((s) => s.totalXp);
 
-  const [skillScores, setSkillScores] = useState<SkillMatrixScores>({
-    serto_reading: 15,
-    listening: 15,
-    vocabulary: 15,
-    grammar_roots: 15,
-  });
-  const [heatmapCells, setHeatmapCells] = useState<HeatmapDayCell[]>([]);
+  const [weekCells, setWeekCells] = useState<HeatmapDayCell[]>([]);
   const [breakdown, setBreakdown] = useState<VocabularyBreakdown>({
     total: 1345,
     newCount: 1345,
@@ -62,27 +61,34 @@ export default function StatsAnalyticsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      setSkillScores(getFourPillarSkillMatrix());
-      setHeatmapCells(getYearlyActivityHeatmap(140));
+      setWeekCells(getYearlyActivityHeatmap(7));
       setBreakdown(getVocabularyBreakdown());
-      setStruggleWords(getStruggleWords(8));
+      setStruggleWords(getStruggleWords(5));
     }, [])
   );
 
+  const learnedTotal =
+    breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
+  const inProgressCount = breakdown.learningCount + breakdown.reviewCount;
+  const safeTotal = Math.max(1, breakdown.total);
+  const masteredPct = (breakdown.masteredCount / safeTotal) * 100;
+  const inProgressPct = (inProgressCount / safeTotal) * 100;
+  const activeDaysThisWeek = weekCells.filter((c) => c.intensity > 0).length;
+
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.background }]}
+      edges={["top"]}
+    >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[styles.kicker, { color: theme.textSecondary }]}>
-          PRESTATIES & FSRS TELEMETRIE
-        </Text>
         <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>
-          Meenschap & Analytics
+          Voortgang
         </Text>
 
-        {/* Top KPI Tegels */}
+        {/* 1. 3 Compacte Kerncijfers naast elkaar */}
         <View style={styles.kpiRow}>
           <View
             style={[
@@ -90,12 +96,12 @@ export default function StatsAnalyticsScreen() {
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Flame size={20} color={theme.saffron} />
+            <BookCheck size={18} color={theme.olive} />
             <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>
-              {currentStreak}d
+              {learnedTotal}
             </Text>
             <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>
-              Huidige Streak (Max {longestStreak}d)
+              Geleerd
             </Text>
           </View>
 
@@ -105,125 +111,241 @@ export default function StatsAnalyticsScreen() {
               { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
             ]}
           >
-            <Trophy size={20} color={theme.gold} />
+            <Flame size={18} color={theme.saffron} />
+            <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>
+              {currentStreak}d
+            </Text>
+            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>
+              Streak · Max {longestStreak}d
+            </Text>
+          </View>
+
+          <View
+            style={[
+              styles.kpiCard,
+              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+            ]}
+          >
+            <Trophy size={18} color={theme.gold} />
             <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>
               {totalXp}
             </Text>
             <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>
-              Totale Ervaring (XP)
+              XP
             </Text>
           </View>
         </View>
 
-        {/* 1. 4-Pijler Vaardigheidsmatrix (Radar Chart) */}
-        <QantreCard
-          title="4-Pijler Vaardigheidsmatrix"
-          titleSerto="ܡܰܘܕܥܳܢܽܘܬ݂ܐ ܕܝܽܘܠܦܳܢܐ"
-          titleLatin="Mawdʻonuṯo d-yulfono"
-          badgeText="0-100%"
-          badgeVariant="crimson"
+        {/* 2. Deze Week (7 simpele dagen) */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+          ]}
         >
-          <MasteryRadarChart scores={skillScores} />
-        </QantreCard>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
+              Deze week
+            </Text>
+            <Text style={[styles.cardMeta, { color: theme.primary }]}>
+              {activeDaysThisWeek} / 7 dagen
+            </Text>
+          </View>
 
-        {/* 2. GitHub-stijl Activiteiten Heatmap */}
-        <QantreCard
-          title="Activiteiten Heatmap"
-          titleSerto="ܣܽܘܪܓܳܕ݂ܐ ܕܝܰܘܡܳܬ݂̈ܐ"
-          titleLatin="Surgodo d-yawmoṯe"
-          badgeText="Dagelijks Ritme"
-          badgeVariant="gold"
-        >
-          <StreakHeatmap cells={heatmapCells} />
-        </QantreCard>
+          <View style={styles.weekRow}>
+            {weekCells.map((cell, idx) => {
+              const active = cell.intensity > 0;
+              const isToday = idx === weekCells.length - 1;
+              return (
+                <View key={cell.dateIso} style={styles.dayCol}>
+                  <View
+                    style={[
+                      styles.dayCircle,
+                      {
+                        backgroundColor: active ? theme.primary : theme.surface,
+                        borderColor: isToday
+                          ? theme.primary
+                          : active
+                          ? theme.primary
+                          : theme.border,
+                        borderWidth: isToday ? 2 : 1,
+                      },
+                    ]}
+                  >
+                    {active && <Check size={15} color="#FFFFFF" strokeWidth={3} />}
+                  </View>
+                  <Text
+                    style={[
+                      styles.dayLabel,
+                      {
+                        color: isToday ? theme.textPrimary : theme.textMuted,
+                        fontFamily: isToday ? "NotoSans-Bold" : "NotoSans-Regular",
+                      },
+                    ]}
+                  >
+                    {getShortDayNl(cell.dateIso)}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
 
-        {/* 3. Woordenschat Breakdown & Fluency */}
-        <QantreCard
-          title="Woordenschat Breakdown & Fluency"
-          titleSerto="ܟܽܘܢܳܫ ܡܶܠ̈ܶܐ"
-          titleLatin="Kunoš mele"
-          badgeText={`${breakdown.total} Woorden`}
-          badgeVariant="olive"
+        {/* 3. Woordenschat Voortgang (1 gesegmenteerde balk) */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+          ]}
         >
-          <RetentionGraph breakdown={breakdown} />
-        </QantreCard>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
+              Woordenschat
+            </Text>
+            <Text style={[styles.cardMeta, { color: theme.textSecondary }]}>
+              {learnedTotal} / {breakdown.total.toLocaleString("nl-NL")}
+            </Text>
+          </View>
 
-        {/* 4. Struggle Words (Zwakste Woorden met hoogste foutpercentage) */}
-        <QantreCard
-          title="Struggle Words Analyse"
-          titleSerto="ܡܶܠ̈ܶܐ ܥܰܣܩܳܬ݂̈ܐ"
-          titleLatin="Mele ʻasqoṯo"
-          badgeText={`${struggleWords.length} Aandachtspunten`}
-          badgeVariant="terracotta"
+          <View style={[styles.progressTrack, { backgroundColor: theme.surface }]}>
+            {masteredPct > 0 && (
+              <View
+                style={[
+                  styles.progressSegment,
+                  { width: `${masteredPct}%`, backgroundColor: theme.olive },
+                ]}
+              />
+            )}
+            {inProgressPct > 0 && (
+              <View
+                style={[
+                  styles.progressSegment,
+                  { width: `${inProgressPct}%`, backgroundColor: theme.saffron },
+                ]}
+              />
+            )}
+          </View>
+
+          <View style={styles.legendRow}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: theme.olive }]} />
+              <View>
+                <Text style={[styles.legendCount, { color: theme.textPrimary }]}>
+                  {breakdown.masteredCount}
+                </Text>
+                <Text style={[styles.legendLabel, { color: theme.textSecondary }]}>
+                  Beheerst
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: theme.saffron }]} />
+              <View>
+                <Text style={[styles.legendCount, { color: theme.textPrimary }]}>
+                  {inProgressCount}
+                </Text>
+                <Text style={[styles.legendLabel, { color: theme.textSecondary }]}>
+                  Aan het leren
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: theme.border }]} />
+              <View>
+                <Text style={[styles.legendCount, { color: theme.textPrimary }]}>
+                  {breakdown.newCount}
+                </Text>
+                <Text style={[styles.legendLabel, { color: theme.textSecondary }]}>
+                  Nieuw
+                </Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* 4. Moeilijke Woorden (Top 5, zonder jargon) */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+          ]}
         >
+          <View style={styles.cardHeader}>
+            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
+              Moeilijke woorden
+            </Text>
+            {struggleWords.length > 0 && (
+              <Text style={[styles.cardMeta, { color: theme.terracotta }]}>
+                Top {struggleWords.length}
+              </Text>
+            )}
+          </View>
+
           {struggleWords.length === 0 ? (
             <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-              Je hebt nog geen woorden met herhaalde fouten (lapses). Maak een les of SRS-review om je zwakke woorden hier automatisch te analyseren!
+              Nog geen moeilijke woorden. Zodra je woordjes oefent, verschijnen de lastigste hier vanzelf zodat je ze gericht kunt herhalen.
             </Text>
           ) : (
             <View>
               <Pressable
-                onPress={() => router.push("/(tabs)/review?mode=struggle" as any)}
-                style={[
-                  styles.practiceStruggleBtn,
-                  { backgroundColor: theme.primary },
+                onPress={async () => {
+                  await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  router.push("/(tabs)/review?mode=struggle" as any);
+                }}
+                style={({ pressed }) => [
+                  styles.practiceBtn,
+                  { backgroundColor: theme.primary, opacity: pressed ? 0.9 : 1 },
                 ]}
               >
-                <Play size={15} color="#FFFFFF" fill="#FFFFFF" />
-                <Text style={styles.practiceStruggleBtnText}>
-                  Oefen Direct Deze {struggleWords.length} Zwakke Woorden
-                </Text>
+                <Play size={14} color="#FFFFFF" fill="#FFFFFF" />
+                <Text style={styles.practiceBtnText}>Oefen deze woorden</Text>
               </Pressable>
 
-              {struggleWords.map((item) => (
+              {struggleWords.map((item, idx) => (
                 <View
                   key={item.id}
                   style={[
-                    styles.struggleRow,
-                    { borderBottomColor: theme.border },
+                    styles.wordRow,
+                    idx < struggleWords.length - 1 && {
+                      borderBottomWidth: 1,
+                      borderBottomColor: theme.border,
+                    },
                   ]}
                 >
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, paddingRight: 10 }}>
                     <DualScriptText
                       serto={item.suraytSerto}
                       latin={item.suraytLat}
-                      variant="lg"
+                      variant="md"
                       bold
                     />
                     <Text
-                      style={[
-                        styles.struggleTrans,
-                        { color: theme.textSecondary },
-                      ]}
+                      style={[styles.wordTrans, { color: theme.textSecondary }]}
                     >
                       {item.translationNl}
-                      {item.rootRadicals ? ` • Wortel: ${item.rootRadicals}` : ""}
                     </Text>
                   </View>
 
-                  <View style={styles.struggleMetrics}>
-                    <View
-                      style={[
-                        styles.errorBadge,
-                        { backgroundColor: theme.primarySoft },
-                      ]}
-                    >
-                      <AlertTriangle size={12} color={theme.primary} />
-                      <Text
-                        style={[styles.errorBadgeText, { color: theme.primary }]}
-                      >
-                        {item.errorRatePercent}% fout ({item.lapses}x)
-                      </Text>
-                    </View>
-                    <Text style={[styles.msText, { color: theme.textMuted }]}>
-                      Gem. {item.avgResponseMs} ms
+                  <View
+                    style={[
+                      styles.missPill,
+                      { backgroundColor: theme.primarySoft },
+                    ]}
+                  >
+                    <Text style={[styles.missText, { color: theme.primary }]}>
+                      {Math.max(1, item.lapses)}x fout
                     </Text>
                   </View>
 
                   <Pressable
-                    onPress={() => suraytAudio.playPronunciation(item.id)}
+                    onPress={async () => {
+                      await Haptics.selectionAsync();
+                      suraytAudio.playPronunciation(item.id);
+                    }}
                     style={[
-                      styles.smallAudioBtn,
+                      styles.audioBtn,
                       { backgroundColor: theme.surface, borderColor: theme.border },
                     ]}
                   >
@@ -233,7 +355,7 @@ export default function StatsAnalyticsScreen() {
               ))}
             </View>
           )}
-        </QantreCard>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -244,95 +366,153 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 36,
-  },
-  kicker: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 11,
-    letterSpacing: 1.2,
+    paddingTop: 12,
+    paddingBottom: 32,
   },
   screenTitle: {
     fontFamily: "NotoSans-Bold",
-    fontSize: 22,
-    marginTop: 2,
-    marginBottom: 14,
+    fontSize: 24,
+    marginBottom: 16,
   },
   kpiRow: {
     flexDirection: "row",
-    gap: 12,
+    gap: 10,
     marginBottom: 14,
   },
   kpiCard: {
     flex: 1,
-    padding: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
     borderRadius: 16,
     borderWidth: 1,
-    alignItems: "flex-start",
+    alignItems: "center",
   },
   kpiValue: {
     fontFamily: "NotoSans-Bold",
-    fontSize: 22,
+    fontSize: 20,
     marginTop: 6,
   },
   kpiLabel: {
     fontFamily: "NotoSans-Regular",
     fontSize: 11,
     marginTop: 2,
+    textAlign: "center",
+  },
+  card: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 16,
+    marginBottom: 14,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 14,
+  },
+  cardTitle: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 16,
+  },
+  cardMeta: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 12,
+  },
+  weekRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  dayCol: {
+    alignItems: "center",
+    gap: 6,
+  },
+  dayCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dayLabel: {
+    fontSize: 11,
+  },
+  progressTrack: {
+    height: 10,
+    borderRadius: 999,
+    overflow: "hidden",
+    flexDirection: "row",
+    marginBottom: 16,
+  },
+  progressSegment: {
+    height: "100%",
+  },
+  legendRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  legendDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  legendCount: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 15,
+  },
+  legendLabel: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 11,
   },
   emptyText: {
     fontFamily: "NotoSans-Regular",
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 20,
   },
-  practiceStruggleBtn: {
+  practiceBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 11,
     borderRadius: 12,
     gap: 8,
-    marginBottom: 12,
+    marginBottom: 10,
   },
-  practiceStruggleBtnText: {
+  practiceBtnText: {
     fontFamily: "NotoSans-Bold",
     color: "#FFFFFF",
     fontSize: 13,
   },
-  struggleRow: {
+  wordRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 10,
-    borderBottomWidth: 1,
-    gap: 10,
+    gap: 8,
   },
-  struggleTrans: {
+  wordTrans: {
     fontFamily: "NotoSans-Regular",
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 2,
   },
-  struggleMetrics: {
-    alignItems: "flex-end",
-  },
-  errorBadge: {
-    flexDirection: "row",
-    alignItems: "center",
+  missPill: {
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 999,
-    gap: 4,
   },
-  errorBadgeText: {
+  missText: {
     fontFamily: "NotoSans-Bold",
     fontSize: 11,
   },
-  msText: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 10,
-    marginTop: 3,
-  },
-  smallAudioBtn: {
+  audioBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
