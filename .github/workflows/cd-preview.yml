@@ -1,11 +1,10 @@
 name: CD Preview (Android Offline APK)
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
     branches: [main]
-    paths:
-      - "mobile/**"
-      - ".github/workflows/cd-preview.yml"
   workflow_dispatch:
 
 permissions:
@@ -19,9 +18,14 @@ jobs:
   android-preview-apk:
     name: Build Android Preview APK
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -55,7 +59,7 @@ jobs:
 
       - name: Package preview APK artifact
         run: |
-          SHORT_SHA="${GITHUB_SHA::7}"
+          SHORT_SHA="$(git rev-parse --short HEAD)"
           mkdir -p dist-preview
           cp mobile/android/app/build/outputs/apk/release/app-release.apk "dist-preview/zayto-preview-${SHORT_SHA}.apk"
           ls -lh dist-preview/

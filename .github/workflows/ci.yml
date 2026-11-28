@@ -62,8 +62,8 @@ jobs:
 
       - name: Install Python test dependencies
         run: |
-          uv venv
-          uv pip install -r requirements.txt
+          uv venv .venv
+          uv pip install --python .venv/bin/python -r requirements.txt
 
       - name: Run pytest suite
-        run: .venv/bin/pytest -v
+        run: .venv/bin/python -m pytest -v

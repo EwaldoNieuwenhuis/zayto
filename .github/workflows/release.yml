@@ -51,9 +51,9 @@ jobs:
       - name: Verify scraper pipeline
         working-directory: scraper
         run: |
-          uv venv
-          uv pip install -r requirements.txt
-          .venv/bin/pytest -v
+          uv venv .venv
+          uv pip install --python .venv/bin/python -r requirements.txt
+          .venv/bin/python -m pytest -v
 
   android-release:
     name: Android Signed Release (APK + AAB)
