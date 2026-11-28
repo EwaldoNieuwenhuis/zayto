@@ -179,9 +179,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   pillarSerto: {
-    fontFamily: "NotoSansSyriacWestern-Bold",
-    fontSize: 18,
-    lineHeight: 25,
+    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontSize: 20,
+    lineHeight: 32,
+    writingDirection: "rtl",
+    includeFontPadding: true,
+    paddingHorizontal: 6,
   },
   pillarScore: {
     fontFamily: "NotoSans-Bold",

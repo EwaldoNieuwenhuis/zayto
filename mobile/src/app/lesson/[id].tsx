@@ -24,6 +24,7 @@ import {
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { containsSyriacScript, padSertoText } from "../../theme/typography";
 import {
   getLessonRoundData,
   getRefreshWordsForLesson,
@@ -42,6 +43,7 @@ import {
   LessonStepType,
 } from "../../engine/lessonSession";
 import {
+  cleanSertoDisplay,
   PhoneticTypingResult,
   splitSertoGraphemes,
 } from "../../engine/suraytLinguistics";
@@ -820,8 +822,17 @@ export default function InteractiveLessonScreen() {
                         },
                       ]}
                     >
-                      <Text style={[styles.optionText, { color: textColor }]}>
-                        {opt.labelPrimary}
+                      <Text
+                        style={[
+                          containsSyriacScript(opt.labelPrimary)
+                            ? styles.optionTextSerto
+                            : styles.optionText,
+                          { color: textColor },
+                        ]}
+                      >
+                        {containsSyriacScript(opt.labelPrimary)
+                          ? padSertoText(cleanSertoDisplay(opt.labelPrimary))
+                          : opt.labelPrimary}
                       </Text>
 
                       {isAnswered && opt.isCorrect && (
@@ -871,11 +882,22 @@ export default function InteractiveLessonScreen() {
                         { color: isLastCorrect ? theme.olive : theme.error },
                       ]}
                     >
-                      {isLastCorrect
-                        ? feedbackNote ?? `Goed! +${lastEarnedXp} XP`
-                        : currentStep.type === "dialogue_listen" && currentStep.sentence
-                        ? `Juiste zin: ${currentStep.sentence.suraytLat}`
-                        : `Juiste antwoord: ${currentStep.word.suraytSerto} · ${currentStep.word.suraytLat} (${currentStep.word.translationNl})`}
+                      {isLastCorrect ? (
+                        feedbackNote ?? `Goed! +${lastEarnedXp} XP`
+                      ) : currentStep.type === "dialogue_listen" &&
+                        currentStep.sentence ? (
+                        `Juiste zin: ${currentStep.sentence.suraytLat}`
+                      ) : (
+                        <>
+                          {"Juiste antwoord: "}
+                          <Text style={styles.feedbackSerto}>
+                            {padSertoText(
+                              cleanSertoDisplay(currentStep.word.suraytSerto)
+                            )}
+                          </Text>
+                          {` · ${currentStep.word.suraytLat} (${currentStep.word.translationNl})`}
+                        </>
+                      )}
                     </Text>
                   </View>
                 </View>
@@ -1013,6 +1035,15 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   optionText: { fontFamily: "NotoSans-Bold", fontSize: 16, flex: 1, paddingRight: 8 },
+  optionTextSerto: {
+    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontSize: 24,
+    lineHeight: 38,
+    writingDirection: "rtl",
+    includeFontPadding: true,
+    paddingHorizontal: 6,
+    flex: 1,
+  },
   bottomDock: {
     paddingHorizontal: 16,
     paddingTop: 12,
@@ -1024,6 +1055,11 @@ const styles = StyleSheet.create({
   feedbackRow: { marginBottom: 10 },
   feedbackTitleWrap: { flexDirection: "row", alignItems: "center", gap: 8 },
   feedbackTitle: { fontFamily: "NotoSans-Bold", fontSize: 14, flex: 1 },
+  feedbackSerto: {
+    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontSize: 22,
+    writingDirection: "rtl",
+  },
   primaryBtn: {
     flexDirection: "row",
     alignItems: "center",

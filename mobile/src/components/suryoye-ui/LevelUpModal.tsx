@@ -14,6 +14,7 @@ import Svg, { Polygon } from "react-native-svg";
 import * as Haptics from "expo-haptics";
 import { useAppStore } from "../../store/useAppStore";
 import { LevelBadge } from "./LevelBadge";
+import { padSertoText } from "../../theme/typography";
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
 
@@ -223,7 +224,9 @@ export const LevelUpModal: React.FC = () => {
             </Text>
             <Text style={styles.levelHeading}>Level {toLevel}</Text>
 
-            <Text style={styles.sertoTitle}>{tier.titleSuraytSerto}</Text>
+            <Text style={styles.sertoTitle}>
+              {padSertoText(tier.titleSuraytSerto)}
+            </Text>
             <Text style={styles.rankSub}>
               {tier.titleSuraytLat} · {tier.titleNl}
             </Text>
@@ -295,10 +298,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sertoTitle: {
-    fontFamily: "NotoSansSyriacWestern-Bold",
-    fontSize: 30,
+    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontSize: 32,
+    lineHeight: 50,
     color: "#F5EFE6",
     writingDirection: "rtl",
+    includeFontPadding: true,
+    paddingHorizontal: 10,
   },
   rankSub: {
     fontFamily: "NotoSans-Bold",

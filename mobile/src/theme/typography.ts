@@ -23,6 +23,18 @@ export const BASE_LATIN_SIZES: Record<TypographyVariant, { fontSize: number; lin
 };
 
 const SYRIAC_UNICODE_REGEX = /[\u0700-\u074F]/;
+const THIN_SPACE = "\u2009";
+
+/**
+ * Voegt aan beide zijden een Unicode Thin Space toe zodat Android StaticLayout/Skia
+ * voldoende horizontale pixelbreedte reserveert voor cursieve Serto-uiteinden en Zow'e.
+ */
+export function padSertoText(text?: string | null): string {
+  if (!text) return "";
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  return `${THIN_SPACE}${trimmed}${THIN_SPACE}`;
+}
 
 /**
  * Detecteert of een string West-Syrische (Serto) Unicode-karakters bevat.
@@ -34,7 +46,7 @@ export function containsSyriacScript(text?: string | null): boolean {
 
 /**
  * Genereert de exacte Android-veilige TextStyle voor West-Syrisch (Serto) schrift
- * met 25% grotere fontSize en 35% verhoogde lineHeight.
+ * met 45% grotere fontSize, 55% verhoogde lineHeight en veilige horizontale padding.
  */
 export function getSertoTextStyle(
   variant: TypographyVariant = "md",
@@ -53,6 +65,7 @@ export function getSertoTextStyle(
     includeFontPadding: true,
     paddingTop: 4,
     paddingBottom: 4,
+    paddingHorizontal: 6,
   };
 }
 

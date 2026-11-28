@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Delete, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { padSertoText } from "../../theme/typography";
 import { WordRow } from "../../db/schema";
 import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
 import { suraytAudio } from "../../engine/audio";
@@ -137,7 +138,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
               minimumFontScale={0.62}
               style={[styles.previewSerto, { color: theme.textPrimary }]}
             >
-              {assembledSerto}
+              {padSertoText(assembledSerto)}
             </Text>
           ) : examMode ? (
             <Text
@@ -184,8 +185,11 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
                 },
               ]}
             >
-              <Text style={[styles.tileGlyph, { color: theme.textPrimary }]}>
-                {tile.display}
+              <Text
+                selectable={false}
+                style={[styles.tileGlyph, { color: theme.textPrimary }]}
+              >
+                {padSertoText(tile.display)}
               </Text>
             </Pressable>
           );
@@ -270,12 +274,13 @@ const styles = StyleSheet.create({
   previewSerto: {
     fontFamily: "NotoSansSyriacWestern-Regular",
     fontSize: 42,
-    lineHeight: 64,
+    lineHeight: 66,
     writingDirection: "rtl",
     textAlign: "center",
     includeFontPadding: true,
     paddingTop: 4,
     paddingBottom: 4,
+    paddingHorizontal: 12,
     flex: 1,
   },
   slotsRow: {
@@ -307,24 +312,27 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   tileKeycap: {
-    minWidth: 74,
-    minHeight: 76,
+    minWidth: 92,
+    minHeight: 80,
     borderRadius: 16,
     borderWidth: 1,
     borderBottomWidth: 3,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: 14,
     paddingVertical: 10,
   },
   tileGlyph: {
     fontFamily: "NotoSansSyriacWestern-Regular",
     fontSize: 36,
-    lineHeight: 58,
+    lineHeight: 62,
     writingDirection: "rtl",
+    textAlign: "center",
     includeFontPadding: true,
     paddingTop: 4,
     paddingBottom: 4,
+    paddingHorizontal: 10,
+    flexShrink: 0,
   },
   checkBtn: {
     paddingVertical: 15,

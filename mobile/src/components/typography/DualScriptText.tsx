@@ -12,6 +12,7 @@ import {
   containsSyriacScript,
   getLatinTextStyle,
   getSertoTextStyle,
+  padSertoText,
   TypographyVariant,
 } from "../../theme/typography";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -94,13 +95,14 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
           style,
         ]}
       >
-        {text}
+        {isSyriac ? padSertoText(text) : text}
       </Text>
     );
   }
 
   // Geval 2: Dual-Script (altijd standaard Serto + Latijn)
   const effectiveSerto = cleanAnnotations ? cleanSertoDisplay(serto) : serto;
+  const paddedSerto = effectiveSerto ? padSertoText(effectiveSerto) : "";
 
   const sertoStyle = getSertoTextStyle(variant, bold);
   const latPrimaryStyle = getLatinTextStyle(variant, bold);
@@ -108,7 +110,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
   const latSubStyle = getLatinTextStyle(latSubVariant, false);
 
   const renderContent = () => {
-    if (activeMode === "serto_only" && effectiveSerto) {
+    if (activeMode === "serto_only" && paddedSerto) {
       return (
         <Text
           style={[
@@ -120,7 +122,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
             style,
           ]}
         >
-          {effectiveSerto}
+          {paddedSerto}
         </Text>
       );
     }
@@ -147,6 +149,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
       <View
         style={[
           {
+            maxWidth: "100%",
             alignItems:
               align === "center"
                 ? "center"
@@ -157,7 +160,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
           containerStyle,
         ]}
       >
-        {effectiveSerto ? (
+        {paddedSerto ? (
           <Text
             style={[
               sertoStyle,
@@ -168,7 +171,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
               style,
             ]}
           >
-            {effectiveSerto}
+            {paddedSerto}
           </Text>
         ) : null}
 

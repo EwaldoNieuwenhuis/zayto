@@ -22,6 +22,7 @@ import {
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { containsSyriacScript, padSertoText } from "../../theme/typography";
 import {
   DueReviewCard,
   getDueReviewQueue,
@@ -33,7 +34,10 @@ import {
   LessonOption,
   LessonStep,
 } from "../../engine/lessonSession";
-import { PhoneticTypingResult } from "../../engine/suraytLinguistics";
+import {
+  cleanSertoDisplay,
+  PhoneticTypingResult,
+} from "../../engine/suraytLinguistics";
 import { suraytAudio } from "../../engine/audio";
 import { recordExerciseAttempt } from "../../engine/tracker";
 import { DualScriptText } from "../../components/typography/DualScriptText";
@@ -426,8 +430,17 @@ export default function ReviewScreen() {
                             },
                           ]}
                         >
-                          <Text style={[styles.optionText, { color: textColor }]}>
-                            {opt.labelPrimary}
+                          <Text
+                            style={[
+                              containsSyriacScript(opt.labelPrimary)
+                                ? styles.optionTextSerto
+                                : styles.optionText,
+                              { color: textColor },
+                            ]}
+                          >
+                            {containsSyriacScript(opt.labelPrimary)
+                              ? padSertoText(cleanSertoDisplay(opt.labelPrimary))
+                              : opt.labelPrimary}
                           </Text>
                           {isAnswered && opt.isCorrect && (
                             <CheckCircle2 size={20} color={theme.olive} />
@@ -456,9 +469,19 @@ export default function ReviewScreen() {
                         { color: isLastCorrect ? theme.olive : theme.error },
                       ]}
                     >
-                      {isLastCorrect
-                        ? feedbackNote ?? `Goed! +${lastEarnedXp} XP`
-                        : `Juist: ${currentStep.word.suraytSerto} · ${currentStep.word.suraytLat} (${currentStep.word.translationNl})`}
+                      {isLastCorrect ? (
+                        feedbackNote ?? `Goed! +${lastEarnedXp} XP`
+                      ) : (
+                        <>
+                          {"Juist: "}
+                          <Text style={styles.feedbackSerto}>
+                            {padSertoText(
+                              cleanSertoDisplay(currentStep.word.suraytSerto)
+                            )}
+                          </Text>
+                          {` · ${currentStep.word.suraytLat} (${currentStep.word.translationNl})`}
+                        </>
+                      )}
                     </Text>
                   </View>
 
@@ -557,9 +580,23 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   optionText: { fontFamily: "NotoSans-Bold", fontSize: 16, flex: 1, paddingRight: 8 },
+  optionTextSerto: {
+    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontSize: 24,
+    lineHeight: 38,
+    writingDirection: "rtl",
+    includeFontPadding: true,
+    paddingHorizontal: 6,
+    flex: 1,
+  },
   feedbackBlock: { marginTop: 18 },
   feedbackRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12 },
   feedbackText: { fontFamily: "NotoSans-Bold", fontSize: 14, flex: 1 },
+  feedbackSerto: {
+    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontSize: 22,
+    writingDirection: "rtl",
+  },
   nextBtn: {
     flexDirection: "row",
     alignItems: "center",

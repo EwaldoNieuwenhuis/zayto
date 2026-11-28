@@ -22,6 +22,7 @@ import {
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { padSertoText } from "../../theme/typography";
 import {
   getAllLessonsWithProgress,
   getWordsForLesson,
@@ -275,11 +276,22 @@ export default function LearnPathScreen() {
                                 : shortTitle}
                             </Text>
                             <Text style={styles.activeSubtitle} numberOfLines={1}>
-                              {isReadyForExam
-                                ? lesson.needsRemediation
-                                  ? "Oefen eerst je fouten om opnieuw te starten"
-                                  : "12 vragen · Bewijs je beheersing"
-                                : `${cleanSertoDisplay(lesson.titleSuraytSerto)} · ${lesson.titleSuraytLat}`}
+                              {isReadyForExam ? (
+                                lesson.needsRemediation ? (
+                                  "Oefen eerst je fouten om opnieuw te starten"
+                                ) : (
+                                  "12 vragen · Bewijs je beheersing"
+                                )
+                              ) : (
+                                <>
+                                  <Text style={styles.activeSubtitleSerto}>
+                                    {padSertoText(
+                                      cleanSertoDisplay(lesson.titleSuraytSerto)
+                                    )}
+                                  </Text>
+                                  {` · ${lesson.titleSuraytLat}`}
+                                </>
+                              )}
                             </Text>
 
                             {!isReadyForExam && roundMeta.completedRounds > 0 && (
@@ -624,7 +636,7 @@ export default function LearnPathScreen() {
                       <Text
                         style={[styles.wordSerto, { color: theme.textPrimary }]}
                       >
-                        {cleanSertoDisplay(item.suraytSerto)}
+                        {padSertoText(cleanSertoDisplay(item.suraytSerto))}
                       </Text>
 
                       {item.audioUrl && (
@@ -770,6 +782,12 @@ const styles = StyleSheet.create({
     color: "rgba(255, 255, 255, 0.85)",
     marginTop: 2,
   },
+  activeSubtitleSerto: {
+    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontSize: 18,
+    color: "rgba(255, 255, 255, 0.95)",
+    writingDirection: "rtl",
+  },
   activeProgressRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -913,8 +931,11 @@ const styles = StyleSheet.create({
   wordSerto: {
     fontFamily: "NotoSansSyriacWestern-Regular",
     fontSize: 22,
-    lineHeight: 34,
+    lineHeight: 38,
     writingDirection: "rtl",
+    includeFontPadding: true,
+    paddingHorizontal: 8,
+    flexShrink: 0,
   },
   wordAudioBtn: {
     width: 34,

@@ -31,6 +31,7 @@ import {
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
+import { padSertoText } from "../../theme/typography";
 import {
   ExamType,
   getActiveExamSession,
@@ -833,7 +834,7 @@ export default function ExamScreen() {
                         </Text>
                       </View>
                       <Text style={[styles.missedSerto, { color: theme.textPrimary }]}>
-                        {cleanSertoDisplay(q.word.suraytSerto)}
+                        {padSertoText(cleanSertoDisplay(q.word.suraytSerto))}
                       </Text>
                     </>
                   )}
@@ -1421,8 +1422,11 @@ const styles = StyleSheet.create({
   missedSerto: {
     fontFamily: "NotoSansSyriacWestern-Regular",
     fontSize: 24,
-    lineHeight: 36,
+    lineHeight: 40,
     writingDirection: "rtl",
+    includeFontPadding: true,
+    paddingHorizontal: 8,
+    flexShrink: 0,
   },
 
   reportActions: {
