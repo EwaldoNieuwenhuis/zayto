@@ -1,21 +1,21 @@
 {
   "expo": {
-    "name": "Šlomo Surayt",
-    "slug": "surayt-mobile",
+    "name": "Zayto",
+    "slug": "zayto",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "surayt",
+    "scheme": "zayto",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.surayt.learning"
+      "bundleIdentifier": "com.zayto.app"
     },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#F6F0E6"
       },
-      "package": "com.surayt.learning"
+      "package": "com.zayto.app"
     },
     "web": {
       "bundler": "metro"

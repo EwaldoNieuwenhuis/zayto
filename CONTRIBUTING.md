@@ -1,6 +1,6 @@
-# Contributing to Šlomo Surayt
+# Contributing to Zayto
 
-Thank you for contributing to **Šlomo Surayt**. This guide covers practical setup, architectural conventions, testing, and documentation standards. For the concise checklist of hard engineering invariants (also enforced by AI coding agents), see [AGENTS.md](AGENTS.md).
+Thank you for contributing to **Zayto**. This guide covers practical setup, architectural conventions, testing, and documentation standards. For the concise checklist of hard engineering invariants (also enforced by AI coding agents), see [AGENTS.md](AGENTS.md).
 
 ## 1. Local Setup
 

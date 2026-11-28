@@ -309,7 +309,7 @@ export default function ExamScreen() {
             Sluit split-screen om verder te gaan
           </Text>
           <Text style={[styles.shieldSub, { color: theme.textSecondary }]}>
-            Tijdens een toets moet Šlomo Surayt op volledig scherm openstaan.
+            Tijdens een toets moet Zayto op volledig scherm openstaan.
           </Text>
         </View>
       )}

@@ -1,4 +1,4 @@
-# Šlomo Surayt
+# Zayto (`ܙܰܝܬܳܐ`)
 
 Offline-first mobile application (Dutch learner UI) for learning **Surayt (Turoyo / Western Syriac)** with authentic Dual-Script rendering (vocalized Serto + Latin transliteration), hybrid SM-2/FSRS spaced repetition, hold-to-record A/B pronunciation shadowing, and proctored chapter and phase exams.
 

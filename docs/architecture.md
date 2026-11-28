@@ -1,6 +1,6 @@
 # System Architecture
 
-Šlomo Surayt is structured as a **layered, feature-oriented Expo Router application** backed by **Drizzle ORM OOP Repositories** and an **OOP Quiz Session hierarchy**. Route files under `mobile/src/app/` are thin wrappers that delegate to feature screens under `mobile/src/features/`.
+Zayto is structured as a **layered, feature-oriented Expo Router application** backed by **Drizzle ORM OOP Repositories** and an **OOP Quiz Session hierarchy**. Route files under `mobile/src/app/` are thin wrappers that delegate to feature screens under `mobile/src/features/`.
 
 ## Layered Component Flow
 

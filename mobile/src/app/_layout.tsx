@@ -69,7 +69,7 @@ export default function RootLayout() {
       <View style={[styles.centerScreen, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={theme.primary} />
         <Text style={[styles.loadingTitle, { color: theme.textPrimary }]}>
-          Šlomo Surayt wordt geladen...
+          Zayto wordt geladen...
         </Text>
       </View>
     );
