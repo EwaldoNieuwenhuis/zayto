@@ -126,6 +126,31 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     },
   };
 
+  // Zorg dat exam-tabellen ook op web altijd bestaan
+  sqlJsDbInstance.exec(`
+    CREATE TABLE IF NOT EXISTS exam_results (
+      exam_key TEXT PRIMARY KEY NOT NULL,
+      exam_type TEXT NOT NULL,
+      passed INTEGER NOT NULL DEFAULT 0,
+      best_score INTEGER NOT NULL DEFAULT 0,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      needs_remediation INTEGER NOT NULL DEFAULT 0,
+      remediation_word_ids_json TEXT NOT NULL DEFAULT '[]',
+      passed_at INTEGER
+    );
+    CREATE TABLE IF NOT EXISTS exam_sessions (
+      exam_key TEXT PRIMARY KEY NOT NULL,
+      exam_type TEXT NOT NULL,
+      questions_json TEXT NOT NULL,
+      answers_json TEXT NOT NULL DEFAULT '[]',
+      current_index INTEGER NOT NULL DEFAULT 0,
+      leave_warnings INTEGER NOT NULL DEFAULT 0,
+      started_at INTEGER NOT NULL,
+      time_limit_sec INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'in_progress'
+    );
+  `);
+
   // 5. Initialiseer Drizzle ORM met de sql.js driver
   drizzleInstance = drizzle(sqlJsDbInstance, { schema });
   return drizzleInstance;

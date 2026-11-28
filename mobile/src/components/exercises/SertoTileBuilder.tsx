@@ -17,6 +17,8 @@ interface SertoTileBuilderProps {
   word: WordRow;
   disabled: boolean;
   onSubmit: (isCorrect: boolean) => void;
+  extraDistractorTiles?: string[];
+  examMode?: boolean;
 }
 
 function shuffleTiles(items: TileItem[]): TileItem[] {
@@ -32,6 +34,8 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   word,
   disabled,
   onSubmit,
+  extraDistractorTiles,
+  examMode = false,
 }) => {
   const theme = useSuryoyeTheme();
 
@@ -40,17 +44,23 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
     [word.id, word.suraytSerto]
   );
 
-  const shuffledTiles = useMemo(
-    () =>
-      shuffleTiles(
-        targetChunks.map((chunk, idx) => ({
-          idx,
-          raw: chunk.raw,
-          display: chunk.display,
-        }))
-      ),
-    [targetChunks]
-  );
+  const distractorKey = (extraDistractorTiles ?? []).join("|");
+
+  const shuffledTiles = useMemo(() => {
+    const baseItems: TileItem[] = targetChunks.map((chunk, idx) => ({
+      idx,
+      raw: chunk.raw,
+      display: chunk.display,
+    }));
+    const distractorItems: TileItem[] = (extraDistractorTiles ?? []).map(
+      (raw, offset) => ({
+        idx: targetChunks.length + offset,
+        raw,
+        display: raw,
+      })
+    );
+    return shuffleTiles([...baseItems, ...distractorItems]);
+  }, [targetChunks, distractorKey]);
 
   const [picked, setPicked] = useState<TileItem[]>([]);
 
@@ -90,22 +100,27 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         ]}
       >
         <View style={styles.targetRow}>
-          <Text style={[styles.targetNl, { color: theme.textPrimary }]}>
+          <Text
+            selectable={!examMode}
+            style={[styles.targetNl, { color: theme.textPrimary }]}
+          >
             {word.translationNl}
           </Text>
-          <View style={styles.targetRight}>
-            <Text style={[styles.slotCounter, { color: theme.textMuted }]}>
-              {picked.length}/{targetChunks.length}
-            </Text>
-            {word.audioUrl && (
-              <Pressable
-                onPress={() => suraytAudio.playPronunciation(word.id, word.audioUrl)}
-                style={[styles.audioCircle, { backgroundColor: theme.primarySoft }]}
-              >
-                <Volume2 size={18} color={theme.primary} />
-              </Pressable>
-            )}
-          </View>
+          {!examMode && (
+            <View style={styles.targetRight}>
+              <Text style={[styles.slotCounter, { color: theme.textMuted }]}>
+                {picked.length}/{targetChunks.length}
+              </Text>
+              {word.audioUrl && (
+                <Pressable
+                  onPress={() => suraytAudio.playPronunciation(word.id, word.audioUrl)}
+                  style={[styles.audioCircle, { backgroundColor: theme.primarySoft }]}
+                >
+                  <Volume2 size={18} color={theme.primary} />
+                </Pressable>
+              )}
+            </View>
+          )}
         </View>
 
         <View
@@ -116,12 +131,20 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         >
           {assembledSerto ? (
             <Text
+              selectable={!examMode}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.62}
               style={[styles.previewSerto, { color: theme.textPrimary }]}
             >
               {assembledSerto}
+            </Text>
+          ) : examMode ? (
+            <Text
+              selectable={false}
+              style={[styles.examPlaceholder, { color: theme.textMuted }]}
+            >
+              Tik op de juiste Serto-tegels...
             </Text>
           ) : (
             <View style={styles.slotsRow}>
@@ -267,6 +290,10 @@ const styles = StyleSheet.create({
     height: 28,
     borderBottomWidth: 2,
     opacity: 0.45,
+  },
+  examPlaceholder: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 14,
   },
   backspaceBtn: {
     padding: 6,

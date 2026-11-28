@@ -11,12 +11,14 @@ interface PhoneticTypeInputProps {
   word: WordRow;
   disabled: boolean;
   onSubmit: (result: PhoneticTypingResult) => void;
+  examMode?: boolean;
 }
 
 export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
   word,
   disabled,
   onSubmit,
+  examMode = false,
 }) => {
   const theme = useSuryoyeTheme();
   const [value, setValue] = useState("");
@@ -39,7 +41,10 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
-        <Text style={[styles.promptNl, { color: theme.textPrimary }]}>
+        <Text
+          selectable={!examMode}
+          style={[styles.promptNl, { color: theme.textPrimary }]}
+        >
           {word.translationNl}
         </Text>
       </View>
@@ -48,10 +53,16 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
         value={value}
         onChangeText={setValue}
         editable={!disabled}
-        placeholder="Typ Surayt (bijv. slomo of shlomo)..."
+        placeholder={
+          examMode
+            ? "Typ het Surayt-woord..."
+            : "Typ Surayt (bijv. slomo of shlomo)..."
+        }
         placeholderTextColor={theme.textMuted}
         autoCapitalize="none"
         autoCorrect={false}
+        autoComplete="off"
+        spellCheck={false}
         returnKeyType="done"
         onSubmitEditing={handleCheck}
         style={[

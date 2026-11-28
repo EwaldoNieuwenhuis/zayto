@@ -12,15 +12,22 @@ import {
   VerbConjugationRow,
 } from "../schema";
 
+export type ChapterState = "upcoming" | "in_progress" | "ready_for_exam" | "passed";
+
 export interface LessonWithProgress extends LessonRow {
   totalWords: number;
   learnedWords: number;
   masteredWords: number;
   progressPercent: number;
+  examPassed: boolean;
+  bestExamScore: number | null;
+  needsRemediation: boolean;
+  chapterState: ChapterState;
 }
 
 /**
- * Haalt alle 20 lessen op gesorteerd op order_index inclusief de voortgang per les.
+ * Haalt alle lessen op gesorteerd op order_index inclusief eerlijke voortgang (repetitions >= 1)
+ * én hoofdstuktoets-status uit exam_results.
  */
 export async function getAllLessonsWithProgress(): Promise<LessonWithProgress[]> {
   const rawDb = getRawSqlite();
@@ -37,15 +44,22 @@ export async function getAllLessonsWithProgress(): Promise<LessonWithProgress[]>
     total_words: number;
     learned_words: number;
     mastered_words: number;
+    exam_passed: number | null;
+    best_exam_score: number | null;
+    needs_remediation: number | null;
   }>(`
     SELECT
       l.*,
       COUNT(w.id) AS total_words,
-      SUM(CASE WHEN c.status IN ('learning', 'review', 'mastered') THEN 1 ELSE 0 END) AS learned_words,
-      SUM(CASE WHEN c.status = 'mastered' THEN 1 ELSE 0 END) AS mastered_words
+      SUM(CASE WHEN c.repetitions >= 1 THEN 1 ELSE 0 END) AS learned_words,
+      SUM(CASE WHEN c.status = 'mastered' THEN 1 ELSE 0 END) AS mastered_words,
+      e.passed AS exam_passed,
+      e.best_score AS best_exam_score,
+      e.needs_remediation AS needs_remediation
     FROM lessons l
     LEFT JOIN words w ON w.lesson_id = l.id
     LEFT JOIN srs_cards c ON c.item_id = w.id
+    LEFT JOIN exam_results e ON e.exam_key = 'chapter_' || l.id
     GROUP BY l.id
     ORDER BY l.order_index ASC, l.id ASC;
   `);
@@ -53,6 +67,23 @@ export async function getAllLessonsWithProgress(): Promise<LessonWithProgress[]>
   return rows.map((r) => {
     const total = r.total_words || 0;
     const learned = r.learned_words || 0;
+    const progressPercent = total > 0 ? Math.round((learned / total) * 100) : 0;
+    const examPassed = Boolean(r.exam_passed);
+    const bestExamScore =
+      r.best_exam_score !== null && r.best_exam_score !== undefined
+        ? r.best_exam_score
+        : null;
+    const needsRemediation = Boolean(r.needs_remediation);
+
+    let chapterState: ChapterState = "upcoming";
+    if (examPassed) {
+      chapterState = "passed";
+    } else if (total > 0 && learned >= total) {
+      chapterState = "ready_for_exam";
+    } else if (learned > 0) {
+      chapterState = "in_progress";
+    }
+
     return {
       id: r.id,
       slug: r.slug,
@@ -66,7 +97,11 @@ export async function getAllLessonsWithProgress(): Promise<LessonWithProgress[]>
       totalWords: total,
       learnedWords: learned,
       masteredWords: r.mastered_words || 0,
-      progressPercent: total > 0 ? Math.round((learned / total) * 100) : 0,
+      progressPercent,
+      examPassed,
+      bestExamScore,
+      needsRemediation,
+      chapterState,
     };
   });
 }
@@ -206,6 +241,46 @@ export async function getLessonRoundData(
     totalLessonWords,
     learnedLessonWords,
   };
+}
+
+/**
+ * Haalt voor een afgeronde les de 8 zwakste/oudste woorden op voor de 'Snel opfrissen'-modus (zonder intro's).
+ */
+export function getRefreshWordsForLesson(
+  lessonId: string,
+  limit = 8
+): { words: WordRow[]; pool: WordRow[] } {
+  const rawDb = getRawSqlite();
+  const rows = rawDb.getAllSync<any>(
+    `
+    SELECT w.*
+    FROM words w
+    LEFT JOIN srs_cards c ON c.item_id = w.id
+    WHERE w.lesson_id = ?
+    ORDER BY
+      COALESCE(c.lapses, 0) DESC,
+      COALESCE(c.next_review_at, 0) ASC,
+      COALESCE(c.repetitions, 0) ASC
+    `,
+    [lessonId]
+  );
+  const all = rows.map(mapRawWordRow);
+  return {
+    words: all.slice(0, limit),
+    pool: all,
+  };
+}
+
+/**
+ * Haalt alle woorden van een specifiek hoofdstuk op voor de hoofdstuk-woordenlijst.
+ */
+export function getWordsForLesson(lessonId: string): WordRow[] {
+  const rawDb = getRawSqlite();
+  const rows = rawDb.getAllSync<any>(
+    `SELECT * FROM words WHERE lesson_id = ? ORDER BY surayt_lat ASC`,
+    [lessonId]
+  );
+  return rows.map(mapRawWordRow);
 }
 
 /**
