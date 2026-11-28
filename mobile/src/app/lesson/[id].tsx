@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -60,6 +59,7 @@ import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { SpeakShadowStep } from "../../components/exercises/SpeakShadowStep";
+import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 
 function buildQuizOnlySteps(
   targetWords: WordRow[],
@@ -108,6 +108,11 @@ export default function InteractiveLessonScreen() {
   }>();
   const isRefreshMode = mode === "refresh";
   const isRemediationMode = mode === "remediation" && Boolean(examKey);
+
+  const { keyboardHeightSv } = useKeyboardHeight();
+  const keyboardLiftStyle = useAnimatedStyle(() => ({
+    paddingBottom: keyboardHeightSv.value,
+  }));
 
   const [roundData, setRoundData] = useState<LessonRoundData | null>(null);
   const [steps, setSteps] = useState<LessonStep[]>([]);
@@ -559,10 +564,7 @@ export default function InteractiveLessonScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <Animated.View style={[styles.container, keyboardLiftStyle]}>
         {/* 1. Schone Topbar: alleen Sluiten + Voortgangsbalk (geen overlap rechtsboven) */}
         <View style={styles.topBar}>
           <Pressable onPress={() => router.back()} hitSlop={10} style={styles.closeBtn}>
@@ -581,7 +583,10 @@ export default function InteractiveLessonScreen() {
 
         {/* 2. Hoofdinhoud */}
         <ScrollView
-          contentContainerStyle={styles.stageContent}
+          contentContainerStyle={[
+            styles.stageContent,
+            currentStep?.type === "nl_to_surayt_type" && styles.stageContentTop,
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -916,7 +921,7 @@ export default function InteractiveLessonScreen() {
             )}
           </View>
         )}
-      </KeyboardAvoidingView>
+      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -942,6 +947,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 18,
     paddingVertical: 16,
+  },
+  stageContentTop: {
+    justifyContent: "flex-start",
+    paddingTop: 20,
   },
   promptLabel: {
     fontFamily: "NotoSans-Bold",

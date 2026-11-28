@@ -6,8 +6,6 @@ import {
   AppStateStatus,
   BackHandler,
   Keyboard,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +13,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -60,6 +59,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
+import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { getRawSqlite } from "../../db/client";
 
 const PER_QUESTION_TIMEOUT_SEC = 30;
@@ -108,6 +108,12 @@ export default function ExamScreen() {
   const { width: winWidth, height: winHeight } = useWindowDimensions();
   const initialDimsRef = useRef<{ width: number; height: number } | null>(null);
   const keyboardVisibleRef = useRef(false);
+  const splitGraceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const { keyboardHeightSv } = useKeyboardHeight();
+  const keyboardLiftStyle = useAnimatedStyle(() => ({
+    paddingBottom: keyboardHeightSv.value,
+  }));
 
   const [loading, setLoading] = useState(true);
   const [needsRemediationGate, setNeedsRemediationGate] = useState(false);
@@ -353,6 +359,10 @@ export default function ExamScreen() {
   useEffect(() => {
     const showSub = Keyboard.addListener("keyboardDidShow", () => {
       keyboardVisibleRef.current = true;
+      if (splitGraceTimerRef.current) {
+        clearTimeout(splitGraceTimerRef.current);
+        splitGraceTimerRef.current = null;
+      }
     });
     const hideSub = Keyboard.addListener("keyboardDidHide", () => {
       keyboardVisibleRef.current = false;
@@ -363,21 +373,21 @@ export default function ExamScreen() {
     };
   }, []);
 
-  // 3. Split-screen / window-resize guard
+  // 3. Split-screen / window-resize guard (direct bij breedte, 350ms grace + Keyboard.metrics bij hoogte)
   useEffect(() => {
     if (loading || needsRemediationGate || evaluation) return;
     if (!initialDimsRef.current) {
       initialDimsRef.current = { width: winWidth, height: winHeight };
       return;
     }
-    const init = initialDimsRef.current;
-    const widthChanged = Math.abs(winWidth - init.width) > 40;
-    const heightShrunkWithoutKeyboard =
-      !keyboardVisibleRef.current && winHeight < init.height * 0.75;
 
-    if (widthChanged || heightShrunkWithoutKeyboard) {
+    const triggerSplitBlock = () => {
       setIsSplitScreenBlocked(true);
-      if (!splitReplacedRef.current && parsed && questionsRef.current[currentIndexRef.current]) {
+      if (
+        !splitReplacedRef.current &&
+        parsed &&
+        questionsRef.current[currentIndexRef.current]
+      ) {
         splitReplacedRef.current = true;
         const curIdx = currentIndexRef.current;
         const replacement = buildReplacementQuestion(
@@ -398,11 +408,43 @@ export default function ExamScreen() {
           timeLimitSecRef.current
         );
       }
+    };
+
+    const init = initialDimsRef.current;
+    const widthChanged = Math.abs(winWidth - init.width) > 40;
+    const syncKbHeight = Keyboard.metrics?.()?.height ?? 0;
+    const kbOpen = keyboardVisibleRef.current || syncKbHeight > 0;
+    const heightShrunkWithoutKeyboard =
+      !kbOpen && winHeight < init.height * 0.75;
+
+    if (splitGraceTimerRef.current) {
+      clearTimeout(splitGraceTimerRef.current);
+      splitGraceTimerRef.current = null;
+    }
+
+    if (widthChanged) {
+      triggerSplitBlock();
+    } else if (heightShrunkWithoutKeyboard) {
+      // 350 ms grace-window om Android resize-voor-keyboardDidShow race condition uit te sluiten
+      splitGraceTimerRef.current = setTimeout(() => {
+        const kbNow =
+          keyboardVisibleRef.current || (Keyboard.metrics?.()?.height ?? 0) > 0;
+        if (!kbNow) {
+          triggerSplitBlock();
+        }
+      }, 350);
     } else if (isSplitScreenBlocked) {
       setIsSplitScreenBlocked(false);
       splitReplacedRef.current = false;
       setWarningBanner("Split-screen gedetecteerd. De huidige vraag is vervangen.");
     }
+
+    return () => {
+      if (splitGraceTimerRef.current) {
+        clearTimeout(splitGraceTimerRef.current);
+        splitGraceTimerRef.current = null;
+      }
+    };
   }, [
     winWidth,
     winHeight,
@@ -925,10 +967,7 @@ export default function ExamScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <Animated.View style={[styles.container, keyboardLiftStyle]}>
         {/* Topbar: Sluiten + Voortgang + Rustige Timer */}
         <View style={styles.topBar}>
           <Pressable onPress={confirmAbort} hitSlop={10} style={styles.closeBtn}>
@@ -1104,6 +1143,9 @@ export default function ExamScreen() {
               word={currentQuestion.word}
               disabled={false}
               examMode
+              keepKeyboardOpen={
+                questions[currentIndex + 1]?.type === "nl_to_surayt_type"
+              }
               onSubmit={handleTypingSubmit}
             />
           )}
@@ -1120,7 +1162,7 @@ export default function ExamScreen() {
             />
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </Animated.View>
 
       {/* Privacy Blur-Shield bij App Switcher (inactive) */}
       {isPrivacyShielded && (

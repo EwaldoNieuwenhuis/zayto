@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
@@ -43,11 +42,17 @@ import { recordExerciseAttempt } from "../../engine/tracker";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
+import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 
 export default function ReviewScreen() {
   const theme = useSuryoyeTheme();
   const params = useLocalSearchParams<{ mode?: string }>();
   const isStruggleMode = params.mode === "struggle";
+
+  const { keyboardHeightSv } = useKeyboardHeight();
+  const keyboardLiftStyle = useAnimatedStyle(() => ({
+    paddingBottom: keyboardHeightSv.value,
+  }));
 
   const [steps, setSteps] = useState<LessonStep[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -228,10 +233,7 @@ export default function ReviewScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top"]}
     >
-      <KeyboardAvoidingView
-        style={styles.outer}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <Animated.View style={[styles.outer, keyboardLiftStyle]}>
         <ScrollView
           contentContainerStyle={styles.container}
           showsVerticalScrollIndicator={false}
@@ -500,7 +502,7 @@ export default function ReviewScreen() {
             </View>
           ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </Animated.View>
     </SafeAreaView>
   );
 }
