@@ -132,7 +132,7 @@ jobs:
           enable-cache: true
 
       - name: Cache Surayt MP3 audio assets
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: scraper/audio_cache
           key: zayto-audio-${{ hashFiles('scraper/surayt_seed.json') }}
