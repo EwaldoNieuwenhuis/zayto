@@ -24,14 +24,28 @@ import {
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { getLessonRoundData, LessonRoundData } from "../../db/queries/lessons";
+import {
+  getLessonRoundData,
+  getRefreshWordsForLesson,
+  LessonRoundData,
+} from "../../db/queries/lessons";
+import {
+  clearExamRemediation,
+  getExamResult,
+  getWordsByIds,
+} from "../../db/queries/exams";
 import {
   buildLessonSteps,
   buildOptionsForWord,
   LessonOption,
   LessonStep,
+  LessonStepType,
 } from "../../engine/lessonSession";
-import { PhoneticTypingResult } from "../../engine/suraytLinguistics";
+import {
+  PhoneticTypingResult,
+  splitSertoGraphemes,
+} from "../../engine/suraytLinguistics";
+import { WordRow } from "../../db/schema";
 import { suraytAudio } from "../../engine/audio";
 import {
   recordDialogueAttempt,
@@ -45,10 +59,53 @@ import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { SpeakShadowStep } from "../../components/exercises/SpeakShadowStep";
 
+function buildQuizOnlySteps(
+  targetWords: WordRow[],
+  distractorPool: WordRow[]
+): LessonStep[] {
+  return targetWords.map((word, idx) => {
+    const graphemes = splitSertoGraphemes(word.suraytSerto);
+    const cycle: LessonStepType[] = [
+      word.audioUrl ? "audio_only" : "serto_only_to_nl",
+      "serto_only_to_nl",
+      graphemes.length >= 2 && graphemes.length <= 9
+        ? "serto_tile_build"
+        : "nl_to_surayt_type",
+      "nl_to_surayt_type",
+    ];
+    const type = cycle[idx % cycle.length];
+    if (type === "serto_tile_build" || type === "nl_to_surayt_type") {
+      return {
+        stepKey: `quiz_${idx}_${type}_${word.id}`,
+        type,
+        word,
+        options: [],
+        skillPillar: "grammar_roots",
+        repetitions: 1,
+      };
+    }
+    const isAudio = type === "audio_only";
+    return {
+      stepKey: `quiz_${idx}_${type}_${word.id}`,
+      type,
+      word,
+      options: buildOptionsForWord(word, distractorPool, "nl", isAudio),
+      skillPillar: isAudio ? "listening" : "serto_reading",
+      repetitions: 1,
+    };
+  });
+}
+
 export default function InteractiveLessonScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, mode, examKey } = useLocalSearchParams<{
+    id: string;
+    mode?: string;
+    examKey?: string;
+  }>();
+  const isRefreshMode = mode === "refresh";
+  const isRemediationMode = mode === "remediation" && Boolean(examKey);
 
   const [roundData, setRoundData] = useState<LessonRoundData | null>(null);
   const [steps, setSteps] = useState<LessonStep[]>([]);
@@ -77,7 +134,34 @@ export default function InteractiveLessonScreen() {
     if (!id) return;
     setLoading(true);
     const data = await getLessonRoundData(id, 4);
-    if (data && data.batchWords.length > 0) {
+
+    if (isRemediationMode && examKey && data) {
+      const examRes = getExamResult(examKey);
+      const missedWords = examRes?.remediationWordIds?.length
+        ? getWordsByIds(examRes.remediationWordIds)
+        : [];
+      const refreshData = getRefreshWordsForLesson(id, 8);
+      const combined: WordRow[] = [...missedWords];
+      const seenIds = new Set(combined.map((w) => w.id));
+      for (const w of refreshData.words) {
+        if (combined.length >= 5) break;
+        if (!seenIds.has(w.id)) {
+          seenIds.add(w.id);
+          combined.push(w);
+        }
+      }
+      const targetSlice = combined.slice(0, 5);
+      const pool = refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
+      const builtSteps = buildQuizOnlySteps(targetSlice, pool);
+      setRoundData({ ...data, batchWords: targetSlice, distractorPool: pool });
+      setSteps(builtSteps);
+    } else if (isRefreshMode && data) {
+      const refreshData = getRefreshWordsForLesson(id, 8);
+      const pool = refreshData.pool.length >= 6 ? refreshData.pool : data.distractorPool;
+      const builtSteps = buildQuizOnlySteps(refreshData.words, pool);
+      setRoundData({ ...data, batchWords: refreshData.words, distractorPool: pool });
+      setSteps(builtSteps);
+    } else if (data && data.batchWords.length > 0) {
       const builtSteps = buildLessonSteps(
         data.batchWords,
         data.distractorPool,
@@ -85,23 +169,26 @@ export default function InteractiveLessonScreen() {
       );
       setRoundData(data);
       setSteps(builtSteps);
-      setCurrentIdx(0);
-      setSelectedOptionId(null);
-      setIsAnswered(false);
-      setIsLastCorrect(null);
-      setFeedbackNote(null);
-      setLastEarnedXp(0);
-      setTotalQuizAttempts(0);
-      setCorrectQuizAttempts(0);
-      setSessionXp(0);
-      setIsCompleted(false);
-      stepStartRef.current = Date.now();
     } else {
       setRoundData(data);
       setSteps([]);
+      setLoading(false);
+      return;
     }
+
+    setCurrentIdx(0);
+    setSelectedOptionId(null);
+    setIsAnswered(false);
+    setIsLastCorrect(null);
+    setFeedbackNote(null);
+    setLastEarnedXp(0);
+    setTotalQuizAttempts(0);
+    setCorrectQuizAttempts(0);
+    setSessionXp(0);
+    setIsCompleted(false);
+    stepStartRef.current = Date.now();
     setLoading(false);
-  }, [id]);
+  }, [id, isRefreshMode, isRemediationMode, examKey]);
 
   useEffect(() => {
     loadRound();
@@ -284,6 +371,11 @@ export default function InteractiveLessonScreen() {
     } else {
       setIsCompleted(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (isRemediationMode && examKey) {
+        try {
+          clearExamRemediation(examKey);
+        } catch {}
+      }
       try {
         await recordLessonCompletion(15);
         setSessionXp((prev) => prev + 15);
@@ -335,10 +427,18 @@ export default function InteractiveLessonScreen() {
           </View>
 
           <Text style={[styles.completeTitle, { color: theme.textPrimary }]}>
-            Ronde voltooid!
+            {isRemediationMode
+              ? "Fouten geoefend!"
+              : isRefreshMode
+              ? "Opfrisronde voltooid!"
+              : "Ronde voltooid!"}
           </Text>
           <Text style={[styles.completeSub, { color: theme.textSecondary }]}>
-            {roundData.lesson.titleNl} · Ronde {roundData.roundNumber} van {roundData.totalRounds}
+            {isRemediationMode
+              ? "Je toets is weer vrijgespeeld."
+              : isRefreshMode
+              ? `${roundData.lesson.titleNl} · Snel opfrissen`
+              : `${roundData.lesson.titleNl} · Ronde ${roundData.roundNumber} van ${roundData.totalRounds}`}
           </Text>
 
           <View style={styles.summaryRow}>
@@ -386,13 +486,25 @@ export default function InteractiveLessonScreen() {
           </View>
 
           <View style={styles.completeActions}>
-            <Pressable
-              onPress={loadRound}
-              style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
-            >
-              <Text style={styles.primaryBtnText}>Volgende ronde</Text>
-              <ArrowRight size={18} color="#FFFFFF" />
-            </Pressable>
+            {isRemediationMode && examKey ? (
+              <Pressable
+                onPress={() => router.replace(`/exam/${examKey}` as any)}
+                style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
+              >
+                <Text style={styles.primaryBtnText}>Terug naar toets</Text>
+                <ArrowRight size={18} color="#FFFFFF" />
+              </Pressable>
+            ) : (
+              <Pressable
+                onPress={loadRound}
+                style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
+              >
+                <Text style={styles.primaryBtnText}>
+                  {isRefreshMode ? "Nog een keer opfrissen" : "Volgende ronde"}
+                </Text>
+                <ArrowRight size={18} color="#FFFFFF" />
+              </Pressable>
+            )}
 
             <Pressable
               onPress={() => router.back()}
@@ -402,7 +514,7 @@ export default function InteractiveLessonScreen() {
               ]}
             >
               <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-                Terug naar Start
+                Terug naar Leerpad
               </Text>
             </Pressable>
           </View>
