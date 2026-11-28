@@ -2,6 +2,7 @@ import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { File, Directory, Paths } from "expo-file-system";
 import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
+import { resolveBundledAudioUri } from "./offlineAudioResolver";
 
 class SuraytAudioManager {
   private currentPlayer: any = null;
@@ -60,10 +61,11 @@ class SuraytAudioManager {
         this.currentPlayer = null;
       }
 
-      let sourceUri: string | null = null;
+      // 1. Prefer bundled Android APK asset for instant 100% offline playback
+      let sourceUri: string | null = resolveBundledAudioUri(remoteAudioUrl, Platform.OS);
 
-      // On mobile: use local offline cache via Expo FileSystem File API
-      if (Platform.OS !== "web" && this.cacheDir) {
+      // 2. Fallback on mobile: use local offline cache via Expo FileSystem File API
+      if (!sourceUri && Platform.OS !== "web" && this.cacheDir) {
         const cachedFile = new File(this.cacheDir, `${itemId}.mp3`);
         const cachedSize = cachedFile.exists ? cachedFile.info().size ?? 0 : 0;
         if (cachedFile.exists && cachedSize > 1024) {
@@ -85,7 +87,7 @@ class SuraytAudioManager {
             sourceUri = remoteAudioUrl;
           }
         }
-      } else if (remoteAudioUrl && remoteAudioUrl.startsWith("http")) {
+      } else if (!sourceUri && remoteAudioUrl && remoteAudioUrl.startsWith("http")) {
         // On web: stream directly from the remote URL
         sourceUri = remoteAudioUrl;
       }

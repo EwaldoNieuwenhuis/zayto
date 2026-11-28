@@ -46,6 +46,29 @@ jobs:
         working-directory: mobile
         run: npx expo prebuild --platform android --non-interactive --clean
 
+      - name: Setup uv and Python 3.11 (for offline audio bundling)
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+          enable-cache: true
+
+      - name: Cache Surayt MP3 audio assets
+        uses: actions/cache@v4
+        with:
+          path: scraper/audio_cache
+          key: zayto-audio-${{ hashFiles('scraper/surayt_seed.json') }}
+
+      - name: Stage 100% offline MP3 audio into Android APK assets
+        run: |
+          cd scraper
+          uv venv .venv
+          uv pip install --python .venv/bin/python -r requirements.txt
+          .venv/bin/python bundle_offline_audio.py \
+            --seed surayt_seed.json \
+            --cache-dir audio_cache \
+            --out-dir ../mobile/android/app/src/main/assets/audio \
+            --manifest ../mobile/src/engine/bundledAudioManifest.json
+
       - name: Build standalone offline Preview APK
         working-directory: mobile/android
         run: |

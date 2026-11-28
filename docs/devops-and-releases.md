@@ -92,7 +92,10 @@ Add these under **Settings -> Secrets and variables -> Actions**:
 
 ## 4. Offline Scope of Release Builds
 
-Standalone APK/AAB builds bundle the React Native JS bundle, Noto Sans + Noto Sans Syriac Western (Serto) fonts, and `mobile/assets/database/surayt.db` (16 lessons, 1,329 words, 183 sentences) via `expo-sqlite` asset import, so the app boots and runs completely offline without Expo Go or Metro. Word pronunciation MP3s are streamed/cached on demand from `textbook.surayt.com`.
+Standalone Android APK/AAB builds are **100% offline out of the box** (airplane-mode ready, no Expo Go or Metro):
+- **App bundle & fonts:** Full React Native JS bundle + Noto Sans & Noto Sans Syriac Western (Serto) fonts.
+- **Database:** `mobile/assets/database/surayt.db` (16 lessons, 1,329 words, 183 sentences) imported via `expo-sqlite`.
+- **Pronunciation Audio (1,468 MP3s, ~34 MB):** Staged dynamically during CI via `scraper/bundle_offline_audio.py` (cached by `hashFiles('scraper/surayt_seed.json')`, 0 MB of MP3s committed in Git) into `mobile/android/app/src/main/assets/audio/` with a generated `bundledAudioManifest.json`. `suraytAudio` plays `asset:///audio/<filename>.mp3` directly on Android standalone builds and seamlessly falls back to remote URLs in Expo Go / web.
 
 ---
 
