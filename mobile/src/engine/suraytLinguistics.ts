@@ -82,6 +82,50 @@ export function formatContextualSertoTile(
   return `${joinsFromRight ? ZWJ : ""}${current}${joinsToLeft ? ZWJ : ""}`;
 }
 
+export interface SertoTileChunk {
+  raw: string;
+  display: string;
+}
+
+/**
+ * Bouwt leesbare Serto-tegels:
+ * - Korte woorden (2-4 letters): losse contextuele lettertegels.
+ * - Langere woorden (5+ letters): gegroepeerd in verbonden 2-letter lettergrepen
+ *   zodat er geen piepkleine stip-letters ontstaan en lange woorden compact blijven.
+ */
+export function buildSertoTileChunks(serto: string): SertoTileChunk[] {
+  const graphemes = splitSertoGraphemes(serto);
+  if (graphemes.length === 0) return [];
+
+  if (graphemes.length <= 4) {
+    return graphemes.map((raw, idx) => ({
+      raw,
+      display: formatContextualSertoTile(graphemes, idx),
+    }));
+  }
+
+  const chunks: SertoTileChunk[] = [];
+  let i = 0;
+  while (i < graphemes.length) {
+    // Voorkom een eenzame 1-letter staart aan het eind door de laatste 3 als 3 of 2+1 te verdelen:
+    // bij 5 letters -> 2 + 3; bij 6 -> 2 + 2 + 2; bij 7 -> 2 + 2 + 3; bij 8 -> 2 + 2 + 2 + 2
+    const remaining = graphemes.length - i;
+    const take = remaining === 3 ? 3 : Math.min(2, remaining);
+    const slice = graphemes.slice(i, i + take);
+    const raw = slice.join("");
+
+    const joinsFromRight = i > 0 && canJoinLeft(graphemes[i - 1]);
+    const joinsToLeft =
+      i + take < graphemes.length && canJoinLeft(slice[slice.length - 1]);
+    const display = `${joinsFromRight ? ZWJ : ""}${raw}${joinsToLeft ? ZWJ : ""}`;
+
+    chunks.push({ raw, display });
+    i += take;
+  }
+
+  return chunks;
+}
+
 /**
  * Stript rauwe woordenboek-annotaties zoals (m.), (f.), (pl.), (v.), (L.3) uit Latijnse weergave.
  */

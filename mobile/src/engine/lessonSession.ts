@@ -207,7 +207,7 @@ export function buildLessonSteps(
       pushStep("audio_only", w);
     } else if (idx === 1) {
       pushStep("serto_only_to_nl", w);
-    } else if (idx === 2 && graphemes.length >= 2 && graphemes.length <= 7) {
+    } else if (idx === 2 && graphemes.length >= 2 && graphemes.length <= 9) {
       pushStep("serto_tile_build", w);
     } else {
       pushStep("nl_to_surayt_type", w);
@@ -255,7 +255,7 @@ export function buildReviewStepForCard(
     type = "serto_only_to_nl";
   } else if (!passed.has("grammar_roots")) {
     type =
-      graphemes.length >= 2 && graphemes.length <= 7
+      graphemes.length >= 2 && graphemes.length <= 9
         ? "serto_tile_build"
         : "nl_to_surayt_type";
   } else {
@@ -263,7 +263,7 @@ export function buildReviewStepForCard(
     const cycle: LessonStepType[] = [
       "audio_only",
       "serto_only_to_nl",
-      graphemes.length >= 2 && graphemes.length <= 7
+      graphemes.length >= 2 && graphemes.length <= 9
         ? "serto_tile_build"
         : "nl_to_surayt_type",
       "nl_to_surayt_type",

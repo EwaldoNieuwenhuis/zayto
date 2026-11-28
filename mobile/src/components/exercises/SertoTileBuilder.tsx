@@ -4,16 +4,13 @@ import { Delete, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { WordRow } from "../../db/schema";
-import {
-  formatContextualSertoTile,
-  splitSertoGraphemes,
-} from "../../engine/suraytLinguistics";
+import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
 import { suraytAudio } from "../../engine/audio";
 
 interface TileItem {
   idx: number;
-  glyph: string;
-  contextualGlyph: string;
+  raw: string;
+  display: string;
 }
 
 interface SertoTileBuilderProps {
@@ -38,21 +35,21 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
 
-  const targetGraphemes = useMemo(
-    () => splitSertoGraphemes(word.suraytSerto),
+  const targetChunks = useMemo(
+    () => buildSertoTileChunks(word.suraytSerto),
     [word.id, word.suraytSerto]
   );
 
   const shuffledTiles = useMemo(
     () =>
       shuffleTiles(
-        targetGraphemes.map((glyph, idx) => ({
+        targetChunks.map((chunk, idx) => ({
           idx,
-          glyph,
-          contextualGlyph: formatContextualSertoTile(targetGraphemes, idx),
+          raw: chunk.raw,
+          display: chunk.display,
         }))
       ),
-    [targetGraphemes]
+    [targetChunks]
   );
 
   const [picked, setPicked] = useState<TileItem[]>([]);
@@ -62,7 +59,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   }, [word.id]);
 
   const pickedIds = useMemo(() => new Set(picked.map((p) => p.idx)), [picked]);
-  const assembledSerto = picked.map((p) => p.glyph).join("");
+  const assembledSerto = picked.map((p) => p.raw).join("");
   const canCheck = picked.length > 0;
 
   const handlePickTile = (tile: TileItem) => {
@@ -79,13 +76,13 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 
   const handleCheck = () => {
     if (disabled || !canCheck) return;
-    const expected = targetGraphemes.join("");
+    const expected = targetChunks.map((c) => c.raw).join("");
     onSubmit(assembledSerto === expected);
   };
 
   return (
     <View style={styles.wrapper}>
-      {/* Verenigde kaart: Doelwoord + Audio + RTL Opbouwbalk met lege letter-slots */}
+      {/* Verenigde kaart: Doelwoord + Teller + Audio + Auto-scaling RTL Opbouwbalk */}
       <View
         style={[
           styles.unifiedCard,
@@ -98,7 +95,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
           </Text>
           <View style={styles.targetRight}>
             <Text style={[styles.slotCounter, { color: theme.textMuted }]}>
-              {picked.length}/{targetGraphemes.length}
+              {picked.length}/{targetChunks.length}
             </Text>
             {word.audioUrl && (
               <Pressable
@@ -118,12 +115,17 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
           ]}
         >
           {assembledSerto ? (
-            <Text style={[styles.previewSerto, { color: theme.textPrimary }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.62}
+              style={[styles.previewSerto, { color: theme.textPrimary }]}
+            >
               {assembledSerto}
             </Text>
           ) : (
             <View style={styles.slotsRow}>
-              {targetGraphemes.map((_, slotIdx) => (
+              {targetChunks.map((_, slotIdx) => (
                 <View
                   key={slotIdx}
                   style={[styles.emptySlot, { borderBottomColor: theme.textMuted }]}
@@ -140,7 +142,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         </View>
       </View>
 
-      {/* Tactiele keycap-tegels met contextuele ZWJ Serto-vormen */}
+      {/* Ruime, niet-clippende tactiele keycap-tegels (2-letter chunks bij lange woorden) */}
       <View style={styles.tilesGrid}>
         {shuffledTiles.map((tile) => {
           const used = pickedIds.has(tile.idx);
@@ -160,7 +162,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
               ]}
             >
               <Text style={[styles.tileGlyph, { color: theme.textPrimary }]}>
-                {tile.contextualGlyph}
+                {tile.display}
               </Text>
             </Pressable>
           );
@@ -233,32 +235,35 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   assemblyBar: {
-    height: 76,
+    minHeight: 88,
     borderRadius: 14,
     borderWidth: 1,
     paddingHorizontal: 16,
+    paddingVertical: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
   },
   previewSerto: {
     fontFamily: "NotoSansSyriacWestern-Regular",
-    fontSize: 40,
-    lineHeight: 60,
+    fontSize: 42,
+    lineHeight: 64,
     writingDirection: "rtl",
     textAlign: "center",
     includeFontPadding: true,
+    paddingTop: 4,
+    paddingBottom: 4,
     flex: 1,
   },
   slotsRow: {
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
-    gap: 12,
+    gap: 14,
     flex: 1,
   },
   emptySlot: {
-    width: 26,
+    width: 34,
     height: 28,
     borderBottomWidth: 2,
     opacity: 0.45,
@@ -275,21 +280,24 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   tileKeycap: {
-    minWidth: 62,
-    height: 62,
-    borderRadius: 15,
+    minWidth: 74,
+    minHeight: 76,
+    borderRadius: 16,
     borderWidth: 1,
     borderBottomWidth: 3,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
   },
   tileGlyph: {
     fontFamily: "NotoSansSyriacWestern-Regular",
-    fontSize: 34,
-    lineHeight: 50,
+    fontSize: 36,
+    lineHeight: 58,
     writingDirection: "rtl",
     includeFontPadding: true,
+    paddingTop: 4,
+    paddingBottom: 4,
   },
   checkBtn: {
     paddingVertical: 15,
