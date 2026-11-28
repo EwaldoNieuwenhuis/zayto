@@ -78,6 +78,113 @@ export interface FullLessonBundle {
   conjugationsByWordId: Record<string, VerbConjugationRow[]>;
 }
 
+export interface LessonRoundData {
+  lesson: LessonRow;
+  batchWords: WordRow[];
+  distractorPool: WordRow[];
+  roundNumber: number;
+  totalRounds: number;
+  totalLessonWords: number;
+  learnedLessonWords: number;
+}
+
+function mapRawWordRow(r: any): WordRow {
+  return {
+    id: r.id,
+    lessonId: r.lesson_id,
+    suraytLat: r.surayt_lat,
+    suraytLatSearch: r.surayt_lat_search,
+    suraytSerto: r.surayt_serto,
+    suraytSertoUnvocalized: r.surayt_serto_unvocalized,
+    rootRadicals: r.root_radicals,
+    partOfSpeech: r.part_of_speech,
+    gender: r.gender,
+    pluralLat: r.plural_lat,
+    pluralSerto: r.plural_serto,
+    translationNl: r.translation_nl,
+    translationEn: r.translation_en,
+    translationDe: r.translation_de,
+    audioUrl: r.audio_url,
+    audioLocal: r.audio_local,
+    cefrLevel: r.cefr_level,
+    category: r.category,
+  };
+}
+
+/**
+ * Haalt de eerstvolgende micro-ronde (standaard 4 ongeleerde woorden) van een les op,
+ * plus een pool van afleiders uit hetzelfde hoofdstuk (of CEFR-niveau).
+ */
+export async function getLessonRoundData(
+  lessonId: string,
+  batchSize = 4
+): Promise<LessonRoundData | null> {
+  const db = getDb();
+  const rawDb = getRawSqlite();
+
+  const lessonRows = await db.select().from(lessons).where(eq(lessons.id, lessonId)).limit(1);
+  if (!lessonRows.length) return null;
+  const lesson = lessonRows[0];
+
+  const orderedRows = rawDb.getAllSync<any>(
+    `
+    SELECT
+      w.*,
+      COALESCE(c.status, 'new') AS srs_status,
+      COALESCE(c.repetitions, 0) AS srs_reps,
+      COALESCE(c.lapses, 0) AS srs_lapses
+    FROM words w
+    LEFT JOIN srs_cards c ON c.item_id = w.id
+    WHERE w.lesson_id = ?
+    ORDER BY
+      CASE COALESCE(c.status, 'new')
+        WHEN 'new' THEN 1
+        WHEN 'learning' THEN 2
+        WHEN 'review' THEN 3
+        ELSE 4
+      END ASC,
+      COALESCE(c.lapses, 0) DESC,
+      COALESCE(c.repetitions, 0) ASC,
+      w.id ASC;
+    `,
+    [lessonId]
+  );
+
+  const allLessonWords = orderedRows.map(mapRawWordRow);
+  const totalLessonWords = allLessonWords.length;
+  const learnedLessonWords = orderedRows.filter(
+    (r) => r.srs_status && r.srs_status !== "new"
+  ).length;
+
+  const batchWords = allLessonWords.slice(0, batchSize);
+  let distractorPool = [...allLessonWords];
+
+  // Vul afleiders aan vanuit zelfde CEFR-niveau als een les < 6 woorden heeft
+  if (distractorPool.length < 6) {
+    const extraRows = rawDb.getAllSync<any>(
+      `SELECT * FROM words WHERE lesson_id != ? AND cefr_level = ? LIMIT 12`,
+      [lessonId, lesson.cefrLevel]
+    );
+    distractorPool = [...distractorPool, ...extraRows.map(mapRawWordRow)];
+  }
+
+  const totalRounds = Math.max(1, Math.ceil(totalLessonWords / batchSize));
+  const roundNumber = Math.min(
+    totalRounds,
+    Math.floor(learnedLessonWords / batchSize) + 1
+  );
+
+  return {
+    lesson,
+    batchWords,
+    distractorPool,
+    roundNumber,
+    totalRounds,
+    totalLessonWords,
+    learnedLessonWords,
+  };
+}
+
 /**
  * Laadt een compleet lespakket (woorden, dialogen en werkwoordvervoegingen) voor lesson/[id].tsx.
  */
