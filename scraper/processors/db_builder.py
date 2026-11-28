@@ -146,7 +146,7 @@ class SuraytDatabaseBuilder:
 
     @staticmethod
     def strip_latin_diacritics_for_search(surayt_lat: str) -> str:
-        """Maakt zoeken op standaard QWERTY mogelijk (bijv. 'slomo' vindt 'šlomo', 'kthowo' vindt 'kṯowo')."""
+        """Enables standard QWERTY search (e.g., 'slomo' matches 'šlomo', 'kthowo' matches 'kṯowo')."""
         if not surayt_lat:
             return ""
         text = surayt_lat.lower().strip()
@@ -179,8 +179,8 @@ class SuraytDatabaseBuilder:
         self, seed_data: Dict[str, Any], scraped_data: Dict[str, Any], clean: bool = True
     ) -> Dict[str, Any]:
         """
-        Combineert de bestaande surayt_seed.json met vers gescrapete data van textbook.surayt.com.
-        Bij clean=True worden de 4 oude dummy-lessen en dode corpus.surayt.com links verwijderd.
+        Merges existing surayt_seed.json with freshly scraped data from textbook.surayt.com.
+        When clean=True, removes the 4 legacy dummy lessons and dead corpus.surayt.com links.
         """
         if clean:
             lessons_map = {}
@@ -203,7 +203,7 @@ class SuraytDatabaseBuilder:
         for s_word in scraped_data.get("words", []):
             existing = existing_words_by_id.get(s_word["id"])
             if existing:
-                # Behoud handmatig verrijkte wortels en vervoegingen
+                # Preserve manually enriched roots and conjugations
                 if not s_word.get("root_radicals") and existing.get("root_radicals"):
                     s_word["root_radicals"] = existing["root_radicals"]
                 if not s_word.get("conjugations") and existing.get("conjugations"):
@@ -222,8 +222,8 @@ class SuraytDatabaseBuilder:
         self, data: Dict[str, Any], content_version: int = 1, clean_rebuild: bool = False
     ) -> None:
         """
-        Schrijft of overschrijft (UPSERT) alle lessen, woorden en zinnen in surayt.db.
-        Bij clean_rebuild=True wordt eerst een schone database opgebouwd zonder dummy-lessen.
+        Writes or updates (UPSERT) all lessons, words, and sentences into surayt.db.
+        When clean_rebuild=True, rebuilds a clean database without legacy dummy lessons.
         """
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         if clean_rebuild and self.db_path.exists():
@@ -232,7 +232,7 @@ class SuraytDatabaseBuilder:
         cursor = conn.cursor()
         cursor.executescript(DDL_SCHEMA)
 
-        # Sla de content_version op zodat de React Native app weet wanneer hij moet synchroniseren
+        # Persist content_version so the React Native app knows when to sync bundled content
         cursor.execute(
             """
             INSERT INTO app_meta (key, value) VALUES ('content_version', ?)
@@ -328,7 +328,7 @@ class SuraytDatabaseBuilder:
                 ),
             )
 
-            # INSERT OR IGNORE: Maak alleen een SRS-kaart aan als dit een nieuw woord is!
+            # INSERT OR IGNORE: only create an SRS card for newly added words
             cursor.execute(
                 """
                 INSERT OR IGNORE INTO srs_cards (item_id, item_type, status, next_review_at)
@@ -401,27 +401,27 @@ class SuraytDatabaseBuilder:
 
         conn.commit()
         conn.close()
-        logger.info(f"Database UPSERT voltooid (versie {content_version}): {self.db_path}")
+        logger.info(f"Database UPSERT completed (version {content_version}): {self.db_path}")
 
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description="Surayt Scraper & SQLite Upsert Pipeline")
-    parser.add_argument("--scrape", action="store_true", help="Scrape live lessen van textbook.surayt.com")
-    parser.add_argument("--max-units", type=int, default=None, help="Beperk aantal te scrapen hoofdstukken (bijv. 4)")
-    parser.add_argument("--download-audio", action="store_true", help="Download en normaliseer alle .mp3 bestanden")
-    parser.add_argument("--version", type=int, default=2, help="Verhoog content_version voor app-migraties")
-    parser.add_argument("--clean-rebuild", action="store_true", help="Bouw surayt.db schoon opnieuw op zonder oude dummy-lessen")
+    parser.add_argument("--scrape", action="store_true", help="Scrape live lessons from textbook.surayt.com")
+    parser.add_argument("--max-units", type=int, default=None, help="Limit number of chapters to scrape (e.g., 4)")
+    parser.add_argument("--download-audio", action="store_true", help="Download and normalize all .mp3 files")
+    parser.add_argument("--version", type=int, default=2, help="Increment content_version for app migrations")
+    parser.add_argument("--clean-rebuild", action="store_true", help="Rebuild surayt.db cleanly without legacy dummy lessons")
     args = parser.parse_args()
 
     builder = SuraytDatabaseBuilder()
     seed_data = json.loads(SEED_JSON_PATH.read_text(encoding="utf-8"))
 
     if args.scrape:
-        logger.info("Start live scraping van Šlomo Surayt (textbook.surayt.com)...")
+        logger.info("Starting live scrape of Šlomo Surayt (textbook.surayt.com)...")
         scraper = SlomoSuraytScraper()
         scraped_data = await scraper.scrape_full_course(max_units=args.max_units)
         seed_data = builder.merge_scraped_into_seed(seed_data, scraped_data, clean=True)
-        # Sla de samengevoegde data direct op in surayt_seed.json
+        # Save merged data directly to surayt_seed.json
         SEED_JSON_PATH.write_text(
             json.dumps(seed_data, indent=2, ensure_ascii=False),
             encoding="utf-8",

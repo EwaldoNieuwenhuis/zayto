@@ -33,7 +33,7 @@ def test_upsert_preserves_user_srs_progress_in_isolated_db(populated_test_db):
     )
     conn.commit()
 
-    # Draai een tweede UPSERT op de geisoleerde test-DB (raakt productie-DB nooit aan)
+    # Run a second UPSERT against the isolated test DB (never touches production DB)
     builder = SuraytDatabaseBuilder(db_path=db_path)
     builder.upsert_sqlite_database(seed_data, content_version=2)
 

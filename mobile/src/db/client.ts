@@ -8,15 +8,15 @@ let sqliteInstance: SQLite.SQLiteDatabase | null = null;
 let drizzleInstance: ExpoSQLiteDatabase<typeof schema> | null = null;
 
 /**
- * Initialiseert de lokale SQLite database en synchroniseert nieuwe gescrapete lessen/woorden
- * uit de meegeleverde asset-database zonder gebruikersvoortgang (SRS/Streaks) te wissen.
+ * Initializes the local SQLite database and syncs updated lessons/words
+ * from the bundled asset database without losing user progress (SRS/streaks/exams).
  */
 export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof schema>> {
   if (drizzleInstance) {
     return drizzleInstance;
   }
 
-  // Controleer of de lokale database al bestaat EN daadwerkelijk de vereiste tabellen bevat
+  // Check if the local database exists AND contains the required tables
   let isPopulated = false;
   try {
     const checkDb = SQLite.openDatabaseSync(DB_NAME);
@@ -30,17 +30,17 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
   }
 
   if (!isPopulated) {
-    // Eerste installatie of lege/corrupte lokale database: importeer direct via de officiële Expo SQLite asset loader
+    // First install or empty/corrupt local DB: import directly via Expo SQLite asset loader
     await SQLite.importDatabaseFromAssetAsync(DB_NAME, {
       assetId: require("../../assets/database/surayt.db"),
       forceOverwrite: true,
     });
   } else {
-    // Bestaande gevulde installatie: controleer of de bundel een nieuwere content_version bevat
+    // Existing populated install: check whether the bundle ships a newer content_version
     try {
       await syncBundledContentIfNeeded();
     } catch (syncErr) {
-      console.warn("Kon gebundelde database niet synchroniseren, gebruik bestaande lokale database:", syncErr);
+      console.warn("Failed to sync bundled database, using existing local database:", syncErr);
     }
   }
 
@@ -76,8 +76,8 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
 }
 
 /**
- * Vergelijkt 'content_version' tussen de lokale gebruikersdatabase en de nieuwe app-bundel.
- * Voert bij een nieuwere versie een niet-destructieve UPSERT uit via ATTACH DATABASE.
+ * Compares 'content_version' between the local user database and the bundled asset DB.
+ * Runs a non-destructive JS-driven withTransactionSync UPSERT when a newer version is bundled.
  */
 async function syncBundledContentIfNeeded(): Promise<void> {
   const SEED_DB_NAME = "surayt_seed_tmp.db";
@@ -87,7 +87,7 @@ async function syncBundledContentIfNeeded(): Promise<void> {
   });
 
   try {
-    // Controleer versienummers zonder ATTACH DATABASE
+    // Compare version numbers without ATTACH DATABASE
     const seedDb = SQLite.openDatabaseSync(SEED_DB_NAME);
     const bundledVersionRow = seedDb.getFirstSync<{ value: string }>(
       "SELECT value FROM app_meta WHERE key = 'content_version'"
@@ -106,12 +106,12 @@ async function syncBundledContentIfNeeded(): Promise<void> {
     const bundledVer = parseInt(bundledVersionRow?.value ?? "1", 10);
 
     if (bundledVer <= localVer) {
-      // Reeds up-to-date, geen ATTACH of migratie nodig
+      // Already up-to-date, no migration needed
       db.closeSync();
       return;
     }
 
-    // Migreer via JS-transactie (100% betrouwbaar op Android & iOS zonder ATTACH DATABASE pad-fouten)
+    // Migrate via JS transaction (reliable on Android & iOS without ATTACH DATABASE path issues)
     const seedDbForRead = SQLite.openDatabaseSync(SEED_DB_NAME);
     const seedLessons = seedDbForRead.getAllSync<any>("SELECT * FROM lessons");
     const seedWords = seedDbForRead.getAllSync<any>("SELECT * FROM words");
@@ -209,7 +209,7 @@ async function syncBundledContentIfNeeded(): Promise<void> {
           );
         }
 
-        // Verwijder de 4 oude dummy-lessen met dode corpus.surayt.com 404-links
+        // Remove the 4 legacy dummy lessons with dead corpus.surayt.com 404 links
         db.execSync(`
           DELETE FROM srs_cards
           WHERE item_id IN (
@@ -231,7 +231,7 @@ async function syncBundledContentIfNeeded(): Promise<void> {
         );
       });
     } catch (migrateErr) {
-      console.warn("Kon database-migratie niet voltooien:", migrateErr);
+      console.warn("Failed to complete database migration:", migrateErr);
     } finally {
       db.closeSync();
     }
@@ -244,14 +244,14 @@ async function syncBundledContentIfNeeded(): Promise<void> {
 
 export function getDb(): ExpoSQLiteDatabase<typeof schema> {
   if (!drizzleInstance) {
-    throw new Error("Database is nog niet geïnitialiseerd. Roep eerst initializeDatabase() aan.");
+    throw new Error("Database is not initialized. Call initializeDatabase() first.");
   }
   return drizzleInstance;
 }
 
 export function getRawSqlite(): SQLite.SQLiteDatabase {
   if (!sqliteInstance) {
-    throw new Error("SQLite instance is nog niet geïnitialiseerd.");
+    throw new Error("SQLite instance is not initialized.");
   }
   return sqliteInstance;
 }

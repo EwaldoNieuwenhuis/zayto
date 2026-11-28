@@ -96,7 +96,7 @@ export default function ProgressScreen() {
           Voortgang
         </Text>
 
-        {/* 1. 3 Compacte Kerncijfers naast elkaar */}
+        {/* 1. Three compact KPI cards */}
         <View style={styles.kpiRow}>
           <View
             style={[
@@ -144,7 +144,7 @@ export default function ProgressScreen() {
           </View>
         </View>
 
-        {/* 2. Deze Week (7 simpele dagen) */}
+        {/* 2. This Week (7-day activity strip) */}
         <View
           style={[
             styles.card,
@@ -199,7 +199,7 @@ export default function ProgressScreen() {
           </View>
         </View>
 
-        {/* 3. Woordenschat Voortgang (1 gesegmenteerde balk) */}
+        {/* 3. Vocabulary Progress (segmented bar) */}
         <View
           style={[
             styles.card,
@@ -273,7 +273,7 @@ export default function ProgressScreen() {
           </View>
         </View>
 
-        {/* 4. Moeilijke Woorden */}
+        {/* 4. Struggle Words */}
         <StruggleWordsCard
           struggleWords={struggleWords}
           onPracticeStruggles={() =>

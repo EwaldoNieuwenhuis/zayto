@@ -6,8 +6,8 @@ import httpx
 
 class AsyncAudioClient:
     """
-    Gecentraliseerde async HTTP-client met concurrency-limiet en retries
-    voor het downloaden en auditen van Surayt MP3-uitspraakbestanden.
+    Centralized async HTTP client with concurrency limit and retries
+    for downloading and auditing Surayt MP3 pronunciation files.
     """
 
     def __init__(

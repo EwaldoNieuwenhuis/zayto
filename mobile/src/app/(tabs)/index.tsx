@@ -85,11 +85,11 @@ export default function DashboardScreen() {
         const allLessons = await getAllLessonsWithProgress();
         const vocStats = getVocabularyBreakdown();
 
-        // Kies de eerste les die nog niet 100% voltooid is
+        // Pick the first lesson that is not yet 100% completed
         const recommended =
           allLessons.find((l) => l.progressPercent < 100) ?? allLessons[0] ?? null;
 
-        // Kies een deterministisch 'Woord van de Dag' via Drizzle WordRepository
+        // Pick a deterministic Word of the Day via Drizzle WordRepository
         const wotd = wordRepository.getWordOfTheDay();
 
         if (active) {
@@ -116,7 +116,7 @@ export default function DashboardScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Compacte Top Header: Begroeting + Streak & Unieke Level Badge */}
+        {/* 1. Compact Top Header: Greeting + Streak & Level Badge */}
         <View style={styles.heroHeader}>
           <View style={{ flex: 1, paddingRight: 10 }}>
             <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
@@ -171,7 +171,7 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        {/* Zuivere Level-Voortgangsstrip (nooit meer overvol op dagdoel!) */}
+        {/* Clean Level Progress Strip */}
         <View style={styles.dailyStrip}>
           <View style={styles.dailyStripRow}>
             <Text style={[styles.dailyRankLabel, { color: theme.textSecondary }]}>
@@ -194,7 +194,7 @@ export default function DashboardScreen() {
           </View>
         </View>
 
-        {/* 2. HERO LES-KAART (Volledig karmozijnrood — dé primaire actie) */}
+        {/* 2. Hero Lesson Card (Primary CTA) */}
         {nextLesson && (
           <Pressable
             onPress={async () => {
@@ -228,7 +228,7 @@ export default function DashboardScreen() {
 
             <Text style={styles.heroTitleNl}>{nextLesson.titleNl}</Text>
 
-            {/* Voortgang binnen deze les */}
+            {/* Progress within this lesson */}
             <View style={styles.heroProgressWrap}>
               <View style={styles.heroProgressTrack}>
                 <View
@@ -243,7 +243,7 @@ export default function DashboardScreen() {
               </Text>
             </View>
 
-            {/* Contrasterende witte CTA knop */}
+            {/* High-contrast white CTA button */}
             <View style={styles.heroFooterRow}>
               <Text style={styles.heroLocationHint} numberOfLines={1}>
                 {nextLesson.locationTheme}
@@ -258,9 +258,9 @@ export default function DashboardScreen() {
           </Pressable>
         )}
 
-        {/* 3. 2-KOLOMS BENTO GRID (Herhalen + Woordenboek naast elkaar) */}
+        {/* 3. 2-Column Bento Grid (Review + Dictionary) */}
         <View style={styles.bentoRow}>
-          {/* Links: SRS Herhalen (Olijf-accent) */}
+          {/* Left: SRS Review (Olive accent) */}
           <Pressable
             onPress={async () => {
               await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -295,7 +295,7 @@ export default function DashboardScreen() {
             </Text>
           </Pressable>
 
-          {/* Rechts: Woordenboek (Goud-accent) */}
+          {/* Right: Dictionary (Gold accent) */}
           <Pressable
             onPress={async () => {
               await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -327,7 +327,7 @@ export default function DashboardScreen() {
           </Pressable>
         </View>
 
-        {/* 4. WOORD VAN DE DAG — Audio Spotlight Kaart */}
+        {/* 4. Word of the Day — Audio Spotlight Card */}
         {wordOfTheDay && <WordOfTheDayCard word={wordOfTheDay} />}
       </ScrollView>
     </SafeAreaView>

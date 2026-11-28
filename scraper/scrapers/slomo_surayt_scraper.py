@@ -18,7 +18,7 @@ from processors.unicode_normalizer import SuraytUnicodeNormalizer
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-# De officiële 16 hoofdstukken van Šlomo Surayt Level A + hun culturele Tur Abdin thema's
+# Official 16 chapters of Šlomo Surayt Level A and their cultural Tur Abdin themes
 SLOMO_SURAYT_UNITS = [
     {"unit": 1, "slug": "olafbeth-1", "lat": "Olafbeṯ I", "serto": "ܐܳܠܰܦܒܶܝܬ̣ ܐ", "nl": "Alfabet I", "vocab_sec": "1.6", "dial_sec": "1.1", "location": "Mor Gabriel", "category": "cultuur", "cefr": "A1"},
     {"unit": 2, "slug": "olafbeth-2", "lat": "Olafbeṯ II", "serto": "ܐܳܠܰܦܒܶܝܬ̣ ܒ", "nl": "Fonetisch Systeem & Klinkers", "vocab_sec": "2.6", "dial_sec": "2.1", "location": "Mor Gabriel", "category": "cultuur", "cefr": "A1"},
@@ -44,9 +44,9 @@ FILES_MP3_REGEX = re.compile(r"(?:^|/)files/(\d+\.mp3)", re.IGNORECASE)
 
 class SlomoSuraytScraper:
     """
-    Playwright-powered scraper voor https://textbook.surayt.com.
-    Extraheert alle 16 hoofdstukken, 'Luḥo d mele' woordenlijsten (NL/EN/DE),
-    gekoppelde Serto+Latijn+NL dialogen én geverifieerde MP3-audio-URL's.
+    Playwright-powered scraper for https://textbook.surayt.com.
+    Extracts all 16 chapters, 'Luḥo d mele' word lists (NL/EN/DE),
+    paired Serto+Latin+NL dialogues, and verified MP3 audio URLs.
     """
 
     def __init__(self, base_url: str = "https://textbook.surayt.com"):
@@ -65,7 +65,7 @@ class SlomoSuraytScraper:
         return f"s_u{unit_num:02d}_{short_hash}"
 
     def normalize_audio_url(self, raw_src: Optional[str]) -> Optional[str]:
-        """Normaliseert relatieve paden (../files/123.mp3, ../../files/123.mp3) naar canonieke MP3 URL."""
+        """Normalizes relative paths (../files/123.mp3, ../../files/123.mp3) to a canonical MP3 URL."""
         if not raw_src:
             return None
         raw = str(raw_src).strip()
@@ -80,9 +80,9 @@ class SlomoSuraytScraper:
 
     async def scrape_full_course(self, max_units: Optional[int] = None) -> Dict[str, List[Dict[str, Any]]]:
         """
-        Crawlt de volledige inhoudsopgave van textbook.surayt.com met Playwright,
-        extraheert woordenlijsten (NL/EN/DE), dialogen (Serto + Latijn + NL + audio)
-        en vult ontbrekende audio automatisch aan via cross-lesson matching.
+        Crawls the full textbook.surayt.com table of contents with Playwright,
+        extracts word lists (NL/EN/DE) and dialogues (Serto + Latin + NL + audio),
+        and fills missing audio via cross-lesson matching.
         """
         lessons: List[Dict[str, Any]] = []
         words_by_id: Dict[str, Dict[str, Any]] = {}
@@ -98,7 +98,7 @@ class SlomoSuraytScraper:
             )
             page = await context.new_page()
 
-            # Stap 1: Haal de exacte URL-map op uit de Table of Contents voor NL, EN en DE
+            # Step 1: Discover exact section URLs from the Table of Contents for NL, EN, and DE
             toc_nl = await self._discover_section_urls(page, "nl")
             toc_en = await self._discover_section_urls(page, "en")
             toc_de = await self._discover_section_urls(page, "de")
@@ -119,13 +119,13 @@ class SlomoSuraytScraper:
                     "description_nl": f"Šlomo Surayt Hoofdstuk {unit_num} ({unit_meta['lat']}) — Woordenschat, Serto & Dialogen.",
                 })
 
-                # Stap 2: Scrape de Woordenschat-pagina ('Luḥo d mele') van dit hoofdstuk
+                # Step 2: Scrape the vocabulary page ('Luḥo d mele') for this chapter
                 vocab_sec = unit_meta["vocab_sec"]
                 nl_vocab_url = toc_nl.get(vocab_sec) or f"{self.base_url}/nl/Level%20A/{vocab_sec}"
                 en_vocab_url = toc_en.get(vocab_sec) or f"{self.base_url}/en/Level%20A/{vocab_sec}"
                 de_vocab_url = toc_de.get(vocab_sec) or f"{self.base_url}/de/Level%20A/{vocab_sec}"
 
-                logger.info(f"Scrapen van Les {unit_num} Woordenschat ({vocab_sec}): {nl_vocab_url}")
+                logger.info(f"Scraping Lesson {unit_num} vocabulary ({vocab_sec}): {nl_vocab_url}")
                 nl_rows = await self._scrape_luho_d_mele_page(page, nl_vocab_url)
                 en_rows = await self._scrape_luho_d_mele_page(page, en_vocab_url)
                 de_rows = await self._scrape_luho_d_mele_page(page, de_vocab_url)
@@ -166,10 +166,10 @@ class SlomoSuraytScraper:
                         "category": unit_meta["category"],
                     }
 
-                # Stap 3: Scrape de Dialoog-pagina (bijv. 3.1, 4.1) van dit hoofdstuk
+                # Step 3: Scrape the dialogue page (e.g., 3.1, 4.1) for this chapter
                 dial_sec = unit_meta["dial_sec"]
                 nl_dial_url = toc_nl.get(dial_sec) or f"{self.base_url}/nl/Level%20A/{dial_sec}"
-                logger.info(f"Scrapen van Les {unit_num} Dialoog ({dial_sec}): {nl_dial_url}")
+                logger.info(f"Scraping Lesson {unit_num} dialogue ({dial_sec}): {nl_dial_url}")
                 dialogue_sents = await self._scrape_dialogue_page(
                     page, nl_dial_url, unit_num, lesson_id, unit_meta["cefr"], unit_meta["category"]
                 )
@@ -178,7 +178,7 @@ class SlomoSuraytScraper:
 
             await browser.close()
 
-        # Stap 4: Cross-Lesson Audio Matcher — vul eventueel ontbrekende audio aan vanuit andere lessen
+        # Step 4: Cross-lesson audio matcher — fill any missing word audio from other lessons
         words_list = list(words_by_id.values())
         self._cross_match_missing_audio(words_list)
 
@@ -209,10 +209,10 @@ class SlomoSuraytScraper:
                     w["audio_local"] = f"audio/words/{w['id']}.mp3"
                     filled += 1
         if filled:
-            logger.info(f"Cross-lesson audio matcher vulde {filled} ontbrekende woord-audio's aan.")
+            logger.info(f"Cross-lesson audio matcher filled {filled} missing word audio URLs.")
 
     async def _discover_section_urls(self, page: Page, lang: str) -> Dict[str, str]:
-        """Leest de volledige sidebar op /<lang>/Level%20A/0 uit met Playwright."""
+        """Reads the full sidebar TOC at /<lang>/Level%20A/0 using Playwright."""
         section_map: Dict[str, str] = {}
         toc_url = f"{self.base_url}/{lang}/Level%20A/0"
         try:
@@ -230,12 +230,12 @@ class SlomoSuraytScraper:
                     sec_num = match.group(1)
                     section_map[sec_num] = urljoin(self.base_url, href)
         except Exception as exc:
-            logger.warning(f"Kon TOC voor taal '{lang}' niet ophalen ({exc}), gebruik fallback URLs.")
+            logger.warning(f"Failed to fetch TOC for language '{lang}' ({exc}), using fallback URLs.")
         return section_map
 
     async def _scrape_luho_d_mele_page(self, page: Page, url: str) -> List[Dict[str, Any]]:
         """
-        Scrapet een 'Luḥo d mele' (Woordenschat) tabel op textbook.surayt.com via Playwright DOM-inspectie.
+        Scrapes a 'Luḥo d mele' vocabulary table on textbook.surayt.com via Playwright DOM evaluation.
         """
         extracted: List[Dict[str, Any]] = []
         try:
@@ -287,7 +287,7 @@ class SlomoSuraytScraper:
                         "audio_url": audio_url,
                     })
         except Exception as exc:
-            logger.warning(f"Kon vocab pagina {url} niet parsen: {exc}")
+            logger.warning(f"Failed to parse vocab page {url}: {exc}")
 
         return extracted
 
@@ -301,8 +301,8 @@ class SlomoSuraytScraper:
         category: str,
     ) -> List[Dict[str, Any]]:
         """
-        Scrapet de dialogen op textbook.surayt.com (zowel gekoppelde Serto-tabel + Latijn/NL-tabel
-        als directe 2-koloms tabellen) inclusief geverifieerde MP3-audio.
+        Scrapes dialogue tables on textbook.surayt.com (both paired Serto + Latin/NL tables
+        and direct 2/3-column tables) including verified MP3 audio URLs.
         """
         sentences: List[Dict[str, Any]] = []
         try:
@@ -324,7 +324,7 @@ class SlomoSuraytScraper:
             idx = 0
             while idx < len(tables):
                 tbl = tables[idx]
-                # Patroon 1: Serto-tabel (1 kolom met Syrisch schrift) gevolgd door Latijn+NL tabel met zelfde aantal rijen
+                # Pattern 1: Serto table (1 column of Syriac script) followed by matching Latin+NL table
                 is_serto_tbl = (
                     len(tbl) >= 1
                     and all(len(r) == 1 for r in tbl)
@@ -351,7 +351,7 @@ class SlomoSuraytScraper:
                         idx += 2
                         continue
 
-                # Patroon 2: Directe 2- of 3-koloms tabel (Latijn links, Serto rechts)
+                # Pattern 2: Direct 2- or 3-column table (Latin on left, Serto on right)
                 for row in tbl:
                     if len(row) >= 2:
                         left_text = row[0]["txt"]
@@ -371,7 +371,7 @@ class SlomoSuraytScraper:
                 idx += 1
 
         except Exception as exc:
-            logger.warning(f"Kon dialoogpagina {url} niet parsen: {exc}")
+            logger.warning(f"Failed to parse dialogue page {url}: {exc}")
 
         return sentences
 

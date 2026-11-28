@@ -11,8 +11,8 @@ logger = logging.getLogger(__name__)
 
 class SuraytAudioDownloader:
     """
-    Downloadt en comprimeert Surayt uitspraak-mp3's voor offline gebruik in Expo.
-    Normaliseert luidheid naar -16 LUFS (EBU R128) indien ffmpeg geïnstalleerd is.
+    Downloads and compresses Surayt pronunciation MP3 files for offline use in Expo.
+    Normalizes loudness to -16 LUFS (EBU R128) when ffmpeg is available.
     """
 
     def __init__(self, output_base_dir: Path, max_concurrency: int = 6):
@@ -22,8 +22,8 @@ class SuraytAudioDownloader:
 
     async def download_batch(self, items: List[Dict[str, str]]) -> Dict[str, bool]:
         """
-        Verwacht een lijst van dicts met {'id': ..., 'audio_url': ..., 'audio_local': ...}.
-        Retourneert een status-map per item ID.
+        Expects a list of dicts with {'id': ..., 'audio_url': ..., 'audio_local': ...}.
+        Returns a boolean download status map keyed by item ID.
         """
         status_map: Dict[str, bool] = {}
         async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
@@ -66,9 +66,9 @@ class SuraytAudioDownloader:
                     raw_tmp.rename(target_path)
 
                 status_map[item_id] = True
-                logger.info(f"Audio opgeslagen: {target_path.name}")
+                logger.info(f"Audio saved: {target_path.name}")
             except Exception as exc:
-                logger.warning(f"Audio download overgeslagen voor {item_id} ({url}): {exc}")
+                logger.warning(f"Audio download skipped for {item_id} ({url}): {exc}")
                 status_map[item_id] = False
 
     @staticmethod

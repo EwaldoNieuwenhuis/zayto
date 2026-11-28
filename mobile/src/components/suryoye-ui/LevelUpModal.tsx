@@ -116,7 +116,7 @@ export const LevelUpModal: React.FC = () => {
   useEffect(() => {
     if (!visible) return;
 
-    // 3-staps haptisch vieringspatroon
+    // 3-step haptic celebration pattern
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const h1 = setTimeout(
       () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),

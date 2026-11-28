@@ -24,8 +24,8 @@ function addDaysIso(iso: string, deltaDays: number): string {
 }
 
 /**
- * Leest alle permanente XP- en streak-statistieken rechtstreeks uit SQLite (Single Source of Truth)
- * en synchroniseert deze atomair met Zustand. Reset todayXp automatisch op een nieuwe dag.
+ * Reads persistent XP and streak stats directly from SQLite (single source of truth)
+ * and hydrates Zustand atomically. Automatically resets todayXp on a new calendar day.
  */
 export function syncUserStatsFromDb(): SyncedUserStats {
   const db = getDb();
@@ -55,7 +55,7 @@ export function syncUserStatsFromDb(): SyncedUserStats {
     }
   }
 
-  // Bereken longestStreak en currentStreak exact uit aaneengesloten kalenderdagen
+  // Compute longestStreak and currentStreak from consecutive calendar dates
   let longestStreak = 0;
   let run = 0;
   for (let i = 0; i < activeDates.length; i++) {
@@ -96,7 +96,7 @@ export function syncUserStatsFromDb(): SyncedUserStats {
 }
 
 /**
- * Haalt alle unieke vaardigheidskanalen op waarop dit woord minstens 1x correct is beantwoord.
+ * Returns all unique skill pillars on which this item has been answered correctly at least once.
  */
 export function getPassedPillarsForItem(itemId: string): SkillPillar[] {
   const db = getDb();
@@ -109,7 +109,7 @@ export function getPassedPillarsForItem(itemId: string): SkillPillar[] {
 }
 
 /**
- * Controleert of nieuwe XP een levelgrens heeft overschreden en plaatst het event in de queue.
+ * Checks whether newly earned XP crossed a level threshold and queues a Level-Up event.
  */
 function checkAndQueueLevelUp(
   oldTotalXp: number,
@@ -143,7 +143,7 @@ export interface RecordExerciseParams {
 }
 
 /**
- * Verwerkt een beantwoorde vraag met anti-farming XP-economie & Multi-Channel Mastery Gate.
+ * Processes an answered question with anti-farming XP economy and Multi-Channel Mastery Gate.
  */
 export async function recordExerciseAttempt(params: RecordExerciseParams) {
   const db = getDb();
@@ -186,7 +186,7 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     nowMs,
   });
 
-  // Multi-Channel Mastery Gate: pas 'mastered' na >= 3 unieke behaalde kanalen
+  // Multi-Channel Mastery Gate: only 'mastered' after >= 3 unique passed skill pillars
   if (nextState.status === "mastered") {
     const passedPillars = new Set<SkillPillar>(getPassedPillarsForItem(params.itemId));
     if (params.isCorrect) {
@@ -197,8 +197,8 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     }
   }
 
-  // Gebalanceerde anti-farming XP-economie:
-  // 0 XP bij fout of retry; +8 XP voor hogere modaliteiten; +5 XP voor basis-herkenning
+  // Balanced anti-farming XP economy:
+  // 0 XP on error or retry; +8 XP for harder modalities; +5 XP for basic recognition
   const xpEarned =
     !params.isCorrect || params.isRetry
       ? 0
@@ -264,7 +264,7 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
 }
 
 /**
- * Slaat XP van een voltooide dialoogvraag netjes op in SQLite daily_activity (dicht het XP-lek).
+ * Persists XP from a completed dialogue listening question to SQLite daily_activity.
  */
 export async function recordDialogueAttempt(isCorrect: boolean): Promise<number> {
   const db = getDb();
@@ -296,7 +296,7 @@ export async function recordDialogueAttempt(isCorrect: boolean): Promise<number>
 }
 
 /**
- * Slaat een afgeronde spreek-stap (A/B Shadowing) op in SQLite (+5 XP, eenmalig per stap).
+ * Persists a completed speaking shadow step (A/B Shadowing) to SQLite (+5 XP per step).
  */
 export async function recordSpeakingPractice(): Promise<number> {
   const db = getDb();
@@ -328,7 +328,7 @@ export async function recordSpeakingPractice(): Promise<number> {
 }
 
 /**
- * Markeert een afgeronde lesronde en kent een gebalanceerde bonus (+15 XP) toe.
+ * Records a completed lesson round or exam and awards a balanced XP bonus (+15 XP default).
  */
 export async function recordLessonCompletion(bonusXp = 15): Promise<void> {
   const db = getDb();
