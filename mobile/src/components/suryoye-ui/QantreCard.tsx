@@ -7,7 +7,6 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import Svg, { Path, Circle } from "react-native-svg";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -42,7 +41,6 @@ export const QantreCard: React.FC<QantreCardProps> = ({
   titleLatin,
   badgeText,
   badgeVariant = "gold",
-  showArchHeader = true,
   onPress,
   style,
   children,
@@ -81,30 +79,6 @@ export const QantreCard: React.FC<QantreCardProps> = ({
         style,
       ]}
     >
-      {/* Subtiele Qanṭro (Tur Abdin Boog) SVG Watermerk/Header */}
-      {showArchHeader && (
-        <View style={styles.archWrapper} pointerEvents="none">
-          <Svg width="100%" height={34} viewBox="0 0 360 34" preserveAspectRatio="none">
-            <Path
-              d="M 0,32 Q 180,-12 360,32"
-              fill="none"
-              stroke={theme.archStroke}
-              strokeWidth={1.4}
-              strokeDasharray="4,3"
-              opacity={0.65}
-            />
-            <Path
-              d="M 24,34 Q 180,0 336,34"
-              fill="none"
-              stroke={theme.gold}
-              strokeWidth={1}
-              opacity={0.4}
-            />
-            <Circle cx={180} cy={9} r={3} fill={theme.gold} opacity={0.75} />
-          </Svg>
-        </View>
-      )}
-
       {/* Header rij indien titel of badge is opgegeven */}
       {(title || titleSerto || badgeText) && (
         <View style={styles.headerRow}>
@@ -182,22 +156,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     paddingHorizontal: 16,
     paddingBottom: 16,
-    paddingTop: 12,
+    paddingTop: 14,
     marginBottom: 14,
     elevation: 2,
-  },
-  archWrapper: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 34,
   },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginTop: 6,
     marginBottom: 10,
   },
   titleColumn: {

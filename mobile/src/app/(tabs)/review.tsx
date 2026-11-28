@@ -15,7 +15,6 @@ import { getDueReviewQueue, getStruggleWords, DueReviewCard } from "../../db/que
 import { suraytAudio } from "../../engine/audio";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { QantreCard } from "../../components/suryoye-ui/QantreCard";
-import { ScriptModeBar } from "../../components/suryoye-ui/ScriptModeBar";
 import { WordRow } from "../../db/schema";
 
 export default function ReviewScreen() {
@@ -106,8 +105,6 @@ export default function ReviewScreen() {
         <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>
           {isStruggleMode ? "Focus Training" : "SRS Flashcards"}
         </Text>
-
-        <ScriptModeBar />
 
         {cards.length === 0 ? (
           <View style={styles.emptyContainer}>

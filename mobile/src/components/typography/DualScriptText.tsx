@@ -69,11 +69,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
   containerStyle,
 }) => {
   const theme = useSuryoyeTheme();
-  const globalScriptMode = useAppStore((s) => s.scriptMode);
-  const showVocalizedSerto = useAppStore((s) => s.showVocalizedSerto);
-  const [localOverrideMode, setLocalOverrideMode] = useState<ScriptDisplayMode | null>(null);
-
-  const activeMode = forceMode ?? localOverrideMode ?? globalScriptMode;
+  const activeMode = forceMode ?? "dual";
 
   // Geval 1: Enkele 'text' prop meegegeven -> Automatische Unicode-detectie
   if (text !== undefined && text !== null && !serto && !latin) {
@@ -99,22 +95,13 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
     );
   }
 
-  // Geval 2: Dual-Script (Serto + Latijn) modus
-  const effectiveSerto =
-    !showVocalizedSerto && sertoUnvocalized ? sertoUnvocalized : serto;
+  // Geval 2: Dual-Script (altijd standaard Serto + Latijn)
+  const effectiveSerto = serto;
 
   const sertoStyle = getSertoTextStyle(variant, bold);
   const latPrimaryStyle = getLatinTextStyle(variant, bold);
   const latSubVariant = subtitleVariant ?? SUBTITLE_VARIANT_MAP[variant];
   const latSubStyle = getLatinTextStyle(latSubVariant, false);
-
-  const handlePress = async () => {
-    if (!interactiveToggle) return;
-    await Haptics.selectionAsync();
-    const order: ScriptDisplayMode[] = ["dual", "serto_only", "latin_only"];
-    const nextIdx = (order.indexOf(activeMode) + 1) % order.length;
-    setLocalOverrideMode(order[nextIdx]);
-  };
 
   const renderContent = () => {
     if (activeMode === "serto_only" && effectiveSerto) {
@@ -199,13 +186,5 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
     );
   };
 
-  if (!interactiveToggle) {
-    return renderContent();
-  }
-
-  return (
-    <Pressable onPress={handlePress} hitSlop={8}>
-      {renderContent()}
-    </Pressable>
-  );
+  return renderContent();
 };

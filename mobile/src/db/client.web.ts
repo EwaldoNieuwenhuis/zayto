@@ -45,10 +45,12 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     throw new Error("Kon gebundelde surayt.db asset niet laden op het web.");
   }
 
-  // 2. Download parallel de database data en de WebAssembly binary
+  // 2. Download parallel de database data en de exact passende WebAssembly binary voor de geïnstalleerde sql.js versie
+  const sqlJsVersion: string = require("sql.js/package.json").version;
+  const wasmUrl = `https://cdn.jsdelivr.net/npm/sql.js@${sqlJsVersion}/dist/sql-wasm.wasm`;
   const [dbResponse, wasmResponse] = await Promise.all([
     fetch(dbUri),
-    fetch("https://sql.js.org/dist/sql-wasm.wasm"),
+    fetch(wasmUrl),
   ]);
 
   if (!dbResponse.ok) {

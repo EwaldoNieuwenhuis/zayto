@@ -1,5 +1,6 @@
 import React from "react";
 import { Tabs } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Home,
   Compass,
@@ -12,6 +13,8 @@ import { useSuryoyeTheme } from "../../theme/colors";
 
 export default function TabsLayout() {
   const theme = useSuryoyeTheme();
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, 8);
 
   return (
     <Tabs
@@ -28,9 +31,9 @@ export default function TabsLayout() {
           backgroundColor: theme.surfaceElevated,
           borderTopColor: theme.border,
           borderTopWidth: 1,
-          height: 64,
+          height: 58 + bottomInset,
           paddingTop: 6,
-          paddingBottom: 8,
+          paddingBottom: bottomInset,
         },
         tabBarLabelStyle: {
           fontFamily: "NotoSans-Bold",

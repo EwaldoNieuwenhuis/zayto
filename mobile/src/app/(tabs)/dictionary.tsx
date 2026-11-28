@@ -16,7 +16,6 @@ import { searchDictionary } from "../../db/queries/lessons";
 import { WordRow } from "../../db/schema";
 import { suraytAudio } from "../../engine/audio";
 import { DualScriptText } from "../../components/typography/DualScriptText";
-import { ScriptModeBar } from "../../components/suryoye-ui/ScriptModeBar";
 
 export default function DictionaryScreen() {
   const theme = useSuryoyeTheme();
@@ -52,8 +51,6 @@ export default function DictionaryScreen() {
         <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>
           Woordenboek
         </Text>
-
-        <ScriptModeBar />
 
         <View style={[styles.searchBox, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}>
           <Search size={18} color={theme.textMuted} />

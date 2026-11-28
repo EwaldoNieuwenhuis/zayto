@@ -16,7 +16,6 @@ import {
   LessonWithProgress,
 } from "../../db/queries/lessons";
 import { QantreCard } from "../../components/suryoye-ui/QantreCard";
-import { ScriptModeBar } from "../../components/suryoye-ui/ScriptModeBar";
 
 const CEFR_FILTERS = ["ALL", "A1", "A2", "B1"] as const;
 
@@ -59,8 +58,6 @@ export default function LearnPathScreen() {
             <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>
               Šlomo Surayt Leerpad ({lessons.length} Lessen)
             </Text>
-
-            <ScriptModeBar />
 
             {/* CEFR Niveau Filter */}
             <View style={styles.filterRow}>

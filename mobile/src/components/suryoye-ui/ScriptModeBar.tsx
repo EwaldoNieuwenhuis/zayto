@@ -20,60 +20,54 @@ export const ScriptModeBar: React.FC = () => {
   const toggleThemeMode = useAppStore((s) => s.toggleThemeMode);
 
   return (
-    <View
-      style={[
-        styles.barContainer,
-        {
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-        },
-      ]}
-    >
-      {/* 1. Knop om te wisselen tussen Dual / Alleen Serto / Alleen Latijn */}
-      <Pressable
-        onPress={async () => {
-          await Haptics.selectionAsync();
-          cycleScriptMode();
-        }}
-        style={[
-          styles.pillButton,
-          { backgroundColor: theme.primarySoft, borderColor: theme.primary },
-        ]}
-      >
-        <Text style={[styles.pillTitle, { color: theme.primary }]}>
-          Schrift: {MODE_LABELS[scriptMode].label}
-        </Text>
-      </Pressable>
-
-      {/* 2. Knop om Zow'e (Syrische klinkerpunten) aan/uit te zetten */}
-      {scriptMode !== "latin_only" && (
+    <View style={styles.barContainer}>
+      <View style={styles.chipsGroup}>
+        {/* 1. Knop om te wisselen tussen Dual / Alleen Serto / Alleen Latijn */}
         <Pressable
           onPress={async () => {
             await Haptics.selectionAsync();
-            toggleVocalizedSerto();
+            cycleScriptMode();
           }}
           style={[
             styles.pillButton,
-            {
-              backgroundColor: showVocalizedSerto ? theme.goldSoft : "transparent",
-              borderColor: showVocalizedSerto ? theme.gold : theme.border,
-            },
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
-          <Sparkles size={13} color={showVocalizedSerto ? theme.saffron : theme.textMuted} />
-          <Text
+          <Text style={[styles.pillTitle, { color: theme.textPrimary }]}>
+            {MODE_LABELS[scriptMode].label}
+          </Text>
+        </Pressable>
+
+        {/* 2. Knop om Zow'e (Syrische klinkerpunten) aan/uit te zetten */}
+        {scriptMode !== "latin_only" && (
+          <Pressable
+            onPress={async () => {
+              await Haptics.selectionAsync();
+              toggleVocalizedSerto();
+            }}
             style={[
-              styles.pillTitle,
+              styles.pillButton,
               {
-                color: showVocalizedSerto ? theme.textPrimary : theme.textMuted,
-                marginLeft: 4,
+                backgroundColor: showVocalizedSerto ? theme.goldSoft : theme.surfaceElevated,
+                borderColor: showVocalizedSerto ? theme.gold : theme.border,
               },
             ]}
           >
-            Zow'e {showVocalizedSerto ? "Aan" : "Uit"}
-          </Text>
-        </Pressable>
-      )}
+            <Sparkles size={12} color={showVocalizedSerto ? theme.saffron : theme.textMuted} />
+            <Text
+              style={[
+                styles.pillTitle,
+                {
+                  color: showVocalizedSerto ? theme.textPrimary : theme.textMuted,
+                  marginLeft: 4,
+                },
+              ]}
+            >
+              Zow'e {showVocalizedSerto ? "Aan" : "Uit"}
+            </Text>
+          </Pressable>
+        )}
+      </View>
 
       {/* 3. Light / Dark (Midyat Kalksteen vs. Basalt) Toggle */}
       <Pressable
@@ -87,9 +81,9 @@ export const ScriptModeBar: React.FC = () => {
         ]}
       >
         {theme.isDark ? (
-          <Sun size={16} color={theme.gold} />
+          <Sun size={15} color={theme.gold} />
         ) : (
-          <Moon size={16} color={theme.textSecondary} />
+          <Moon size={15} color={theme.textSecondary} />
         )}
       </Pressable>
     </View>
@@ -101,16 +95,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 14,
-    borderWidth: 1,
     marginBottom: 14,
+  },
+  chipsGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   pillButton: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,

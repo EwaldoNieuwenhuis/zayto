@@ -16,7 +16,6 @@ import { getLessonBundleById, FullLessonBundle } from "../../db/queries/lessons"
 import { suraytAudio } from "../../engine/audio";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { QantreCard } from "../../components/suryoye-ui/QantreCard";
-import { ScriptModeBar } from "../../components/suryoye-ui/ScriptModeBar";
 import { useAppStore } from "../../store/useAppStore";
 
 export default function LessonDetailScreen() {
@@ -83,8 +82,6 @@ export default function LessonDetailScreen() {
         <Text style={[styles.description, { color: theme.textSecondary }]}>
           {lesson.descriptionNl}
         </Text>
-
-        <ScriptModeBar />
 
         {/* Sectie 1: Woorden in deze les */}
         <Text style={[styles.sectionHeading, { color: theme.textPrimary }]}>
