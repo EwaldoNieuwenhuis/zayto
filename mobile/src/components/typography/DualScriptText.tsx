@@ -1,6 +1,5 @@
-import React, { useState } from "react";
-import { Pressable, StyleProp, Text, TextStyle, View, ViewStyle } from "react-native";
-import * as Haptics from "expo-haptics";
+import React from "react";
+import { StyleProp, Text, TextStyle, View, ViewStyle } from "react-native";
 import {
   containsSyriacScript,
   getLatinTextStyle,

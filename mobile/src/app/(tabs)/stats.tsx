@@ -1,9 +1,8 @@
 import React, { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
-import { BookCheck, Check, Flame, Play, Volume2 } from "lucide-react-native";
+import { BookCheck, Check, Flame } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
@@ -16,8 +15,6 @@ import {
   StruggleWordItem,
   VocabularyBreakdown,
 } from "../../db/queries/analytics";
-import { suraytAudio } from "../../engine/audio";
-import { DualScriptText } from "../../components/typography/DualScriptText";
 import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
 import { StruggleWordsCard } from "../../features/stats/components/StruggleWordsCard";
 

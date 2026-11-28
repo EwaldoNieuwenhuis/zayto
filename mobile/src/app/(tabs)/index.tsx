@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { Flame, Volume2, ArrowRight, Layers, BookOpen, CheckCircle2 } from "lucide-react-native";
+import { Flame, ArrowRight, Layers, BookOpen, CheckCircle2 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
@@ -12,7 +12,6 @@ import { getAllLessonsWithProgress, LessonWithProgress } from "../../db/queries/
 import { getVocabularyBreakdown, VocabularyBreakdown } from "../../db/queries/analytics";
 import { wordRepository } from "../../core/db/repositories";
 import { WordRow } from "../../db/schema";
-import { suraytAudio } from "../../engine/audio";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
 import { WordOfTheDayCard } from "../../features/dashboard/components/WordOfTheDayCard";
