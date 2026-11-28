@@ -15,3 +15,7 @@ build/
 # OS
 .DS_Store
 Thumbs.db
+
+# Scraper caches & generated audit reports
+scraper/audio_cache/
+scraper/*_audit_report.json
