@@ -63,7 +63,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 
   const pickedIds = useMemo(() => new Set(picked.map((p) => p.idx)), [picked]);
   const assembledSerto = picked.map((p) => p.glyph).join("");
-  const isReady = picked.length >= targetGraphemes.length;
+  const canCheck = picked.length > 0;
 
   const handlePickTile = (tile: TileItem) => {
     if (disabled || pickedIds.has(tile.idx)) return;
@@ -78,7 +78,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   };
 
   const handleCheck = () => {
-    if (disabled || !isReady) return;
+    if (disabled || !canCheck) return;
     const expected = targetGraphemes.join("");
     onSubmit(assembledSerto === expected);
   };
@@ -96,14 +96,19 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
           <Text style={[styles.targetNl, { color: theme.textPrimary }]}>
             {word.translationNl}
           </Text>
-          {word.audioUrl && (
-            <Pressable
-              onPress={() => suraytAudio.playPronunciation(word.id, word.audioUrl)}
-              style={[styles.audioCircle, { backgroundColor: theme.primarySoft }]}
-            >
-              <Volume2 size={18} color={theme.primary} />
-            </Pressable>
-          )}
+          <View style={styles.targetRight}>
+            <Text style={[styles.slotCounter, { color: theme.textMuted }]}>
+              {picked.length}/{targetGraphemes.length}
+            </Text>
+            {word.audioUrl && (
+              <Pressable
+                onPress={() => suraytAudio.playPronunciation(word.id, word.audioUrl)}
+                style={[styles.audioCircle, { backgroundColor: theme.primarySoft }]}
+              >
+                <Volume2 size={18} color={theme.primary} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         <View
@@ -164,21 +169,21 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
 
       {!disabled && (
         <Pressable
-          disabled={!isReady}
+          disabled={!canCheck}
           onPress={handleCheck}
           style={[
             styles.checkBtn,
             {
-              backgroundColor: isReady ? theme.primary : theme.surface,
-              borderColor: isReady ? theme.primary : theme.border,
-              borderWidth: isReady ? 0 : 1,
+              backgroundColor: canCheck ? theme.primary : theme.surface,
+              borderColor: canCheck ? theme.primary : theme.border,
+              borderWidth: canCheck ? 0 : 1,
             },
           ]}
         >
           <Text
             style={[
               styles.checkBtnText,
-              { color: isReady ? "#FFFFFF" : theme.textMuted },
+              { color: canCheck ? "#FFFFFF" : theme.textMuted },
             ]}
           >
             Controleer
@@ -210,6 +215,15 @@ const styles = StyleSheet.create({
     fontSize: 22,
     flex: 1,
     paddingRight: 10,
+  },
+  targetRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  slotCounter: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 12,
   },
   audioCircle: {
     width: 40,

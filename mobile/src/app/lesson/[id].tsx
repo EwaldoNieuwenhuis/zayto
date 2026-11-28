@@ -37,12 +37,13 @@ import {
   recordDialogueAttempt,
   recordExerciseAttempt,
   recordLessonCompletion,
+  recordSpeakingPractice,
 } from "../../engine/tracker";
 import { useAppStore } from "../../store/useAppStore";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
-import { ShadowingRecorder } from "../../components/exercises/ShadowingRecorder";
+import { SpeakShadowStep } from "../../components/exercises/SpeakShadowStep";
 
 export default function InteractiveLessonScreen() {
   const theme = useSuryoyeTheme();
@@ -245,6 +246,32 @@ export default function InteractiveLessonScreen() {
     await finalizeAnswer(res.isCorrect, note);
   };
 
+  const handleSpeakingComplete = async () => {
+    try {
+      const xp = await recordSpeakingPractice();
+      setSessionXp((prev) => prev + xp);
+    } catch {}
+    await handleContinue();
+  };
+
+  const handleSkipSpeakingSession = async () => {
+    // Verwijder alle resterende speak_shadow stappen uit deze sessie en ga direct door
+    const remaining = steps.filter(
+      (s, i) => i <= currentIdx || s.type !== "speak_shadow"
+    );
+    setSteps(remaining);
+    if (currentIdx + 1 < remaining.length) {
+      setCurrentIdx((prev) => prev + 1);
+      setSelectedOptionId(null);
+      setIsAnswered(false);
+      setIsLastCorrect(null);
+      setFeedbackNote(null);
+      setLastEarnedXp(0);
+    } else {
+      await handleContinue();
+    }
+  };
+
   const handleContinue = async () => {
     Haptics.selectionAsync();
     if (currentIdx + 1 < steps.length) {
@@ -392,6 +419,8 @@ export default function InteractiveLessonScreen() {
     switch (currentStep.type) {
       case "intro":
         return "Luister eerst · Nieuw woord";
+      case "speak_shadow":
+        return "Spreek na & vergelijk";
       case "surayt_to_nl":
         return "Kies de juiste vertaling";
       case "serto_only_to_nl":
@@ -474,7 +503,7 @@ export default function InteractiveLessonScreen() {
                 </Text>
               )}
 
-              {/* Symmetrische 3-iconen audiobalk: 0.75x · Luister · Spreek na */}
+              {/* Schone audiobalk: 0.75x · Luister */}
               <View style={styles.audioControlsRow}>
                 <Pressable
                   onPress={() => handlePlayAudio(0.75)}
@@ -507,14 +536,17 @@ export default function InteractiveLessonScreen() {
                 >
                   <Volume2 size={26} color="#FFFFFF" />
                 </Pressable>
-
-                <ShadowingRecorder
-                  wordId={currentStep.word.id}
-                  nativeAudioUrl={currentStep.word.audioUrl}
-                  compact
-                />
               </View>
             </View>
+          )}
+
+          {/* TOEGEWIJDE SPREEK-STAP (WhatsApp houd-ingedrukt + Native -> Jij) */}
+          {currentStep?.type === "speak_shadow" && (
+            <SpeakShadowStep
+              word={currentStep.word}
+              onComplete={handleSpeakingComplete}
+              onSkipSpeakingSession={handleSkipSpeakingSession}
+            />
           )}
 
           {/* RTL SERTO LETTERBOUWER */}

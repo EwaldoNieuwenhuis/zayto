@@ -1,14 +1,28 @@
 import { WordRow } from "../db/schema";
 
 /**
+ * Stript Syrische grammaticale annotaties tussen haakjes zoals (ܐܬܹ), (ܐܰܬ݂), (ܥܡ)
+ * en losse kashida/verbindingsstreepjes uit een Serto-string.
+ */
+export function cleanSertoDisplay(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace(/\u0640/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+/**
  * Splits een West-Syrisch (Serto) woord in losse Unicode-letterclusters
  * (basisletter \u0710-\u072F + direct volgende Zow'e klinkertekens/diacritica \u0730-\u074A).
  * Retourneert de clusters in logische (RTL-typ) volgorde.
  */
 export function splitSertoGraphemes(serto: string): string[] {
-  if (!serto) return [];
+  const cleaned = cleanSertoDisplay(serto);
+  if (!cleaned) return [];
   // Neem alleen het eerste hoofdbegrip als er komma's/slashes in staan
-  const clean = serto.split(/[,،/]/)[0].trim();
+  const clean = cleaned.split(/[,،/]/)[0].trim();
   const clusters: string[] = [];
   const chars = Array.from(clean);
 

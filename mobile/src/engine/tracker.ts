@@ -284,6 +284,38 @@ export async function recordDialogueAttempt(isCorrect: boolean): Promise<number>
 }
 
 /**
+ * Slaat een afgeronde spreek-stap (A/B Shadowing) op in SQLite (+5 XP, eenmalig per stap).
+ */
+export async function recordSpeakingPractice(): Promise<number> {
+  const db = getDb();
+  const todayIso = getTodayIsoDate();
+  const oldTotalXp = useAppStore.getState().totalXp;
+  const xpEarned = 5;
+
+  await db
+    .insert(dailyActivity)
+    .values({
+      dateIso: todayIso,
+      studySeconds: 6,
+      reviewsCompleted: 1,
+      lessonsCompleted: 0,
+      xpEarned,
+    })
+    .onConflictDoUpdate({
+      target: dailyActivity.dateIso,
+      set: {
+        studySeconds: sql`${dailyActivity.studySeconds} + 6`,
+        reviewsCompleted: sql`${dailyActivity.reviewsCompleted} + 1`,
+        xpEarned: sql`${dailyActivity.xpEarned} + ${xpEarned}`,
+      },
+    });
+
+  const synced = syncUserStatsFromDb();
+  checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  return xpEarned;
+}
+
+/**
  * Markeert een afgeronde lesronde en kent een gebalanceerde bonus (+15 XP) toe.
  */
 export async function recordLessonCompletion(bonusXp = 15): Promise<void> {

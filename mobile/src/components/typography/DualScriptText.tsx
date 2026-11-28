@@ -16,7 +16,7 @@ import {
 } from "../../theme/typography";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { ScriptDisplayMode } from "../../store/useAppStore";
-import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
+import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguistics";
 
 export interface DualScriptTextProps {
   /** Gevocaliseerde West-Syrische (Serto) string (met Zow'e klinkerpunten) */
@@ -100,7 +100,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
   }
 
   // Geval 2: Dual-Script (altijd standaard Serto + Latijn)
-  const effectiveSerto = serto;
+  const effectiveSerto = cleanAnnotations ? cleanSertoDisplay(serto) : serto;
 
   const sertoStyle = getSertoTextStyle(variant, bold);
   const latPrimaryStyle = getLatinTextStyle(variant, bold);

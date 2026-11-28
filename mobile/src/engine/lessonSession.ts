@@ -7,6 +7,7 @@ import {
 
 export type LessonStepType =
   | "intro"
+  | "speak_shadow"
   | "surayt_to_nl"
   | "serto_only_to_nl"
   | "nl_to_surayt"
@@ -141,13 +142,13 @@ export function buildLessonSteps(
 
   const pushStep = (type: LessonStepType, word: WordRow) => {
     seq += 1;
-    if (type === "intro") {
+    if (type === "intro" || type === "speak_shadow") {
       steps.push({
-        stepKey: `step_${seq}_intro_${word.id}`,
+        stepKey: `step_${seq}_${type}_${word.id}`,
         type,
         word,
         options: [],
-        skillPillar: "vocabulary",
+        skillPillar: type === "speak_shadow" ? "listening" : "vocabulary",
         repetitions: 0,
       });
       return;
@@ -184,14 +185,18 @@ export function buildLessonSteps(
   const groupA = batchWords.slice(0, 2);
   const groupB = batchWords.slice(2, 4);
 
-  // Blok A
+  // Blok A: Ontdek 1 & 2 -> Receptief toetsen -> 1 Spreek-stap
   for (const w of groupA) pushStep("intro", w);
   for (const w of shuffle(groupA)) pushStep("surayt_to_nl", w);
+  const speakA = groupA.find((w) => Boolean(w.audioUrl));
+  if (speakA) pushStep("speak_shadow", speakA);
 
-  // Blok B
+  // Blok B: Ontdek 3 & 4 -> Receptief toetsen -> 1 Spreek-stap
   if (groupB.length > 0) {
     for (const w of groupB) pushStep("intro", w);
     for (const w of shuffle(groupB)) pushStep("surayt_to_nl", w);
+    const speakB = groupB.find((w) => Boolean(w.audioUrl));
+    if (speakB) pushStep("speak_shadow", speakB);
   }
 
   // Blok C: 1 vraag per woord in roterende moeilijkere modaliteiten
