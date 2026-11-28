@@ -6,7 +6,7 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urljoin
-from bs4 import BeautifulSoup, Tag
+from bs4 import BeautifulSoup
 from playwright.async_api import async_playwright, Page
 
 SCRAPER_DIR = Path(__file__).resolve().parent.parent
@@ -39,12 +39,14 @@ SLOMO_SURAYT_UNITS = [
 ]
 
 SYRIAC_CHAR_REGEX = re.compile(r"[\u0700-\u074F]")
+FILES_MP3_REGEX = re.compile(r"(?:^|/)files/(\d+\.mp3)", re.IGNORECASE)
 
 
 class SlomoSuraytScraper:
     """
-    Scrapet de echte lessen, 'Luḥo d mele' woordenlijsten, dialogen en 'Kunoš mele'
-    rechtstreeks van https://textbook.surayt.com.
+    Playwright-powered scraper voor https://textbook.surayt.com.
+    Extraheert alle 16 hoofdstukken, 'Luḥo d mele' woordenlijsten (NL/EN/DE),
+    gekoppelde Serto+Latijn+NL dialogen én geverifieerde MP3-audio-URL's.
     """
 
     def __init__(self, base_url: str = "https://textbook.surayt.com"):
@@ -62,10 +64,25 @@ class SlomoSuraytScraper:
         short_hash = hashlib.md5(surayt_lat.strip().lower().encode("utf-8")).hexdigest()[:10]
         return f"s_u{unit_num:02d}_{short_hash}"
 
+    def normalize_audio_url(self, raw_src: Optional[str]) -> Optional[str]:
+        """Normaliseert relatieve paden (../files/123.mp3, ../../files/123.mp3) naar canonieke MP3 URL."""
+        if not raw_src:
+            return None
+        raw = str(raw_src).strip()
+        m = FILES_MP3_REGEX.search(raw)
+        if m:
+            return f"{self.base_url}/files/{m.group(1)}"
+        if raw.startswith("http://") or raw.startswith("https://"):
+            return raw
+        if ".mp3" in raw.lower():
+            return urljoin(self.base_url + "/", raw.lstrip("./"))
+        return None
+
     async def scrape_full_course(self, max_units: Optional[int] = None) -> Dict[str, List[Dict[str, Any]]]:
         """
-        Crawlt de inhoudsopgave van textbook.surayt.com en scrapet alle lessen,
-        woordenlijsten (NL/EN/DE) en dialogen.
+        Crawlt de volledige inhoudsopgave van textbook.surayt.com met Playwright,
+        extraheert woordenlijsten (NL/EN/DE), dialogen (Serto + Latijn + NL + audio)
+        en vult ontbrekende audio automatisch aan via cross-lesson matching.
         """
         lessons: List[Dict[str, Any]] = []
         words_by_id: Dict[str, Dict[str, Any]] = {}
@@ -76,8 +93,8 @@ class SlomoSuraytScraper:
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True)
             context = await browser.new_context(
-                viewport={"width": 1280, "height": 900},  # Belangrijk: site vereist > 450px breedte!
-                user_agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+                viewport={"width": 1280, "height": 900},
+                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
             )
             page = await context.new_page()
 
@@ -110,12 +127,22 @@ class SlomoSuraytScraper:
 
                 logger.info(f"Scrapen van Les {unit_num} Woordenschat ({vocab_sec}): {nl_vocab_url}")
                 nl_rows = await self._scrape_luho_d_mele_page(page, nl_vocab_url)
-                en_map = await self._scrape_translation_map(page, en_vocab_url)
-                de_map = await self._scrape_translation_map(page, de_vocab_url)
+                en_rows = await self._scrape_luho_d_mele_page(page, en_vocab_url)
+                de_rows = await self._scrape_luho_d_mele_page(page, de_vocab_url)
+
+                en_map = {r["surayt_lat"].lower(): r["translation"] for r in en_rows}
+                de_map = {r["surayt_lat"].lower(): r["translation"] for r in de_rows}
+                en_audio_map = {r["surayt_lat"].lower(): r["audio_url"] for r in en_rows if r.get("audio_url")}
+                de_audio_map = {r["surayt_lat"].lower(): r["audio_url"] for r in de_rows if r.get("audio_url")}
 
                 for row in nl_rows:
                     lat_key = row["surayt_lat"].lower()
                     word_id = self.make_word_id(unit_num, row["surayt_lat"])
+                    audio_url = (
+                        row.get("audio_url")
+                        or en_audio_map.get(lat_key)
+                        or de_audio_map.get(lat_key)
+                    )
                     words_by_id[word_id] = {
                         "id": word_id,
                         "lesson_id": lesson_id,
@@ -133,8 +160,8 @@ class SlomoSuraytScraper:
                             "de": de_map.get(lat_key, ""),
                         },
                         "conjugations": [],
-                        "audio_url": row.get("audio_url"),
-                        "audio_local": f"audio/words/{word_id}.mp3" if row.get("audio_url") else None,
+                        "audio_url": audio_url,
+                        "audio_local": f"audio/words/{word_id}.mp3" if audio_url else None,
                         "cefr_level": unit_meta["cefr"],
                         "category": unit_meta["category"],
                     }
@@ -151,28 +178,51 @@ class SlomoSuraytScraper:
 
             await browser.close()
 
+        # Stap 4: Cross-Lesson Audio Matcher — vul eventueel ontbrekende audio aan vanuit andere lessen
+        words_list = list(words_by_id.values())
+        self._cross_match_missing_audio(words_list)
+
         return {
             "lessons": lessons,
-            "words": list(words_by_id.values()),
+            "words": words_list,
             "sentences": list(sentences_by_id.values()),
         }
 
+    def _cross_match_missing_audio(self, words: List[Dict[str, Any]]) -> None:
+        lat_index: Dict[str, str] = {}
+        serto_index: Dict[str, str] = {}
+        for w in words:
+            if w.get("audio_url"):
+                lat_index.setdefault(w["surayt_lat"].lower().strip(), w["audio_url"])
+                if w.get("surayt_serto_unvocalized"):
+                    serto_index.setdefault(w["surayt_serto_unvocalized"].strip(), w["audio_url"])
+
+        filled = 0
+        for w in words:
+            if not w.get("audio_url"):
+                matched = (
+                    lat_index.get(w["surayt_lat"].lower().strip())
+                    or serto_index.get((w.get("surayt_serto_unvocalized") or "").strip())
+                )
+                if matched:
+                    w["audio_url"] = matched
+                    w["audio_local"] = f"audio/words/{w['id']}.mp3"
+                    filled += 1
+        if filled:
+            logger.info(f"Cross-lesson audio matcher vulde {filled} ontbrekende woord-audio's aan.")
+
     async def _discover_section_urls(self, page: Page, lang: str) -> Dict[str, str]:
-        """
-        Leest de sidebar op /<lang>/Level%20A/0 uit om de exacte URL's inclusief
-        '?content-fragment-id=...' per sectienummer (bijv. '3.6', '14.6') te vinden.
-        """
+        """Leest de volledige sidebar op /<lang>/Level%20A/0 uit met Playwright."""
         section_map: Dict[str, str] = {}
         toc_url = f"{self.base_url}/{lang}/Level%20A/0"
         try:
-            await page.goto(toc_url, wait_until="domcontentloaded", timeout=25000)
+            await page.goto(toc_url, wait_until="networkidle", timeout=30000)
             html = await page.content()
             soup = BeautifulSoup(html, "lxml")
 
             for a_tag in soup.find_all("a", href=True):
                 href = a_tag["href"]
                 text = a_tag.get_text(" ", strip=True)
-                # Zoek patronen zoals '3.6', '14.6', '1.1.6' in href of link-tekst
                 match = re.search(r"/Level%20A/(\d+(?:\.\d+)?)", href) or re.search(
                     r"^(\d+\.\d+)\b", text
                 )
@@ -185,34 +235,46 @@ class SlomoSuraytScraper:
 
     async def _scrape_luho_d_mele_page(self, page: Page, url: str) -> List[Dict[str, Any]]:
         """
-        Scrapet een 'Luḥo d mele' (Woordenschat) tabel op textbook.surayt.com.
-        Elke rij bevat: [Surayt Latijn (+ meervoud) | Vertaling | Surayt Serto].
+        Scrapet een 'Luḥo d mele' (Woordenschat) tabel op textbook.surayt.com via Playwright DOM-inspectie.
         """
         extracted: List[Dict[str, Any]] = []
         try:
-            await page.goto(url, wait_until="domcontentloaded", timeout=25000)
-            soup = BeautifulSoup(await page.content(), "lxml")
+            await page.goto(url, wait_until="networkidle", timeout=30000)
+            raw_rows = await page.evaluate("""() => {
+                const out = [];
+                for (const tr of document.querySelectorAll('table tr')) {
+                    const cells = Array.from(tr.querySelectorAll('td, th'));
+                    if (cells.length < 3) continue;
+                    const audios = Array.from(
+                        tr.querySelectorAll('audio source[src], audio[src], a[href*=".mp3"], [data-audio]')
+                    ).map(el => el.getAttribute('src') || el.getAttribute('href') || el.getAttribute('data-audio')).filter(Boolean);
+                    out.push({
+                        left: cells[0].innerText.trim(),
+                        mid: cells[1].innerText.trim(),
+                        right: cells[2].innerText.trim(),
+                        audios,
+                    });
+                }
+                return out;
+            }""")
 
-            for tr in soup.select("table tr"):
-                cells = tr.find_all(["td", "th"])
-                if len(cells) < 3:
-                    continue
+            for row in raw_rows:
+                raw_left = row["left"]
+                raw_mid = row["mid"]
+                raw_right = row["right"]
 
-                raw_left = cells[0].get_text(" ", strip=True)
-                raw_mid = cells[1].get_text(" ", strip=True)
-                raw_right = cells[2].get_text(" ", strip=True)
-
-                # Controleer of de rechterkolom daadwerkelijk Syrisch (Serto) schrift bevat
                 if not SYRIAC_CHAR_REGEX.search(raw_right):
                     continue
 
-                # Splits eventuele meervoudsvormen zoals 'abro, pl. abne'
                 lemma_lat, plural_lat = self._split_lemma_and_plural(raw_left)
                 serto_main, plural_serto = self._split_serto_and_plural(raw_right)
 
                 surayt_lat = self.normalizer.normalize_latin(lemma_lat)
                 serto_voc, serto_unvoc = self.normalizer.normalize_serto(serto_main)
-                audio_url = self._find_audio_in_row(tr)
+                audio_url = next(
+                    (self.normalize_audio_url(a) for a in row["audios"] if self.normalize_audio_url(a)),
+                    None,
+                )
 
                 if surayt_lat and serto_voc:
                     extracted.append({
@@ -229,11 +291,6 @@ class SlomoSuraytScraper:
 
         return extracted
 
-    async def _scrape_translation_map(self, page: Page, url: str) -> Dict[str, str]:
-        """Haalt voor EN of DE de vertaling op gekoppeld aan het Latijnse Surayt-lemma."""
-        rows = await self._scrape_luho_d_mele_page(page, url)
-        return {r["surayt_lat"].lower(): r["translation"] for r in rows}
-
     async def _scrape_dialogue_page(
         self,
         page: Page,
@@ -243,51 +300,113 @@ class SlomoSuraytScraper:
         cefr: str,
         category: str,
     ) -> List[Dict[str, Any]]:
-        """Scrapet de 2-koloms dialoogtabellen (Latijns Surayt links, Serto rechts) van een les."""
+        """
+        Scrapet de dialogen op textbook.surayt.com (zowel gekoppelde Serto-tabel + Latijn/NL-tabel
+        als directe 2-koloms tabellen) inclusief geverifieerde MP3-audio.
+        """
         sentences: List[Dict[str, Any]] = []
         try:
-            await page.goto(url, wait_until="domcontentloaded", timeout=25000)
-            soup = BeautifulSoup(await page.content(), "lxml")
+            await page.goto(url, wait_until="networkidle", timeout=30000)
+            tables = await page.evaluate("""() => {
+                return Array.from(document.querySelectorAll('table')).map(tbl => {
+                    return Array.from(tbl.querySelectorAll('tr')).map(tr => {
+                        const cells = Array.from(tr.querySelectorAll('td')).map(td => ({
+                            txt: td.innerText.trim(),
+                            audios: Array.from(
+                                td.querySelectorAll('audio source[src], audio[src], a[href*=".mp3"], [data-audio]')
+                            ).map(el => el.getAttribute('src') || el.getAttribute('href') || el.getAttribute('data-audio')).filter(Boolean),
+                        }));
+                        return cells;
+                    }).filter(r => r.length > 0);
+                }).filter(t => t.length > 0);
+            }""")
 
-            for tr in soup.select("table tr"):
-                cells = tr.find_all("td")
-                if len(cells) < 2:
-                    continue
+            idx = 0
+            while idx < len(tables):
+                tbl = tables[idx]
+                # Patroon 1: Serto-tabel (1 kolom met Syrisch schrift) gevolgd door Latijn+NL tabel met zelfde aantal rijen
+                is_serto_tbl = (
+                    len(tbl) >= 1
+                    and all(len(r) == 1 for r in tbl)
+                    and any(SYRIAC_CHAR_REGEX.search(r[0]["txt"]) for r in tbl)
+                )
+                if is_serto_tbl and idx + 1 < len(tables):
+                    next_tbl = tables[idx + 1]
+                    if len(next_tbl) == len(tbl) and any(len(r) >= 1 and not SYRIAC_CHAR_REGEX.search(r[0]["txt"]) for r in next_tbl):
+                        for s_row, l_row in zip(tbl, next_tbl):
+                            serto_raw = s_row[0]["txt"]
+                            lat_raw = l_row[0]["txt"]
+                            nl_raw = l_row[1]["txt"] if len(l_row) >= 2 else ""
+                            raw_audios = l_row[0]["audios"] + s_row[0]["audios"]
+                            audio_url = next(
+                                (self.normalize_audio_url(a) for a in raw_audios if self.normalize_audio_url(a)),
+                                None,
+                            )
+                            if lat_raw and SYRIAC_CHAR_REGEX.search(serto_raw):
+                                sentences.append(
+                                    self._build_sentence_dict(
+                                        unit_num, lesson_id, lat_raw, serto_raw, nl_raw, cefr, category, audio_url
+                                    )
+                                )
+                        idx += 2
+                        continue
 
-                left_text = cells[0].get_text(" ", strip=True)
-                right_text = cells[-1].get_text(" ", strip=True)
+                # Patroon 2: Directe 2- of 3-koloms tabel (Latijn links, Serto rechts)
+                for row in tbl:
+                    if len(row) >= 2:
+                        left_text = row[0]["txt"]
+                        right_text = row[-1]["txt"]
+                        mid_text = row[1]["txt"] if len(row) >= 3 else ""
+                        if left_text and not SYRIAC_CHAR_REGEX.search(left_text) and SYRIAC_CHAR_REGEX.search(right_text):
+                            raw_audios = [a for cell in row for a in cell["audios"]]
+                            audio_url = next(
+                                (self.normalize_audio_url(a) for a in raw_audios if self.normalize_audio_url(a)),
+                                None,
+                            )
+                            sentences.append(
+                                self._build_sentence_dict(
+                                    unit_num, lesson_id, left_text, right_text, mid_text, cefr, category, audio_url
+                                )
+                            )
+                idx += 1
 
-                if not left_text or not SYRIAC_CHAR_REGEX.search(right_text):
-                    continue
-
-                surayt_lat = self.normalizer.normalize_latin(left_text)
-                serto_voc, serto_unvoc = self.normalizer.normalize_serto(right_text)
-                sent_id = self.make_sentence_id(unit_num, surayt_lat)
-                audio_url = self._find_audio_in_row(tr)
-
-                tokens = [
-                    self.normalizer.normalize_latin(t)
-                    for t in re.split(r"[\s,.?!:;]+", surayt_lat)
-                    if t.strip()
-                ]
-
-                sentences.append({
-                    "id": sent_id,
-                    "lesson_id": lesson_id,
-                    "surayt_lat": surayt_lat,
-                    "surayt_serto": serto_voc,
-                    "surayt_serto_unvocalized": serto_unvoc,
-                    "translations": {"nl": "", "en": "", "de": ""},
-                    "cefr_level": cefr,
-                    "category": category,
-                    "audio_url": audio_url,
-                    "audio_local": f"audio/sentences/{sent_id}.mp3" if audio_url else None,
-                    "word_tokens": tokens,
-                })
         except Exception as exc:
             logger.warning(f"Kon dialoogpagina {url} niet parsen: {exc}")
 
         return sentences
+
+    def _build_sentence_dict(
+        self,
+        unit_num: int,
+        lesson_id: str,
+        lat_raw: str,
+        serto_raw: str,
+        nl_raw: str,
+        cefr: str,
+        category: str,
+        audio_url: Optional[str],
+    ) -> Dict[str, Any]:
+        surayt_lat = self.normalizer.normalize_latin(lat_raw)
+        serto_voc, serto_unvoc = self.normalizer.normalize_serto(serto_raw)
+        sent_id = self.make_sentence_id(unit_num, surayt_lat)
+        tokens = [
+            self.normalizer.normalize_latin(t)
+            for t in re.split(r"[\s,.?!:;]+", surayt_lat)
+            if t.strip()
+        ]
+        return {
+            "id": sent_id,
+            "lesson_id": lesson_id,
+            "surayt_lat": surayt_lat,
+            "surayt_serto": serto_voc,
+            "surayt_serto_unvocalized": serto_unvoc,
+            "translations": {"nl": nl_raw.strip(), "en": "", "de": ""},
+            "cefr_level": cefr,
+            "category": category,
+            "audio_url": audio_url,
+            "audio_local": f"audio/sentences/{sent_id}.mp3" if audio_url else None,
+            "word_tokens": tokens,
+        }
 
     @staticmethod
     def _split_lemma_and_plural(raw_lat: str) -> Tuple[str, Optional[str]]:
@@ -302,14 +421,3 @@ class SlomoSuraytScraper:
         if not parts:
             return raw_serto, None
         return parts[0], (parts[1] if len(parts) > 1 else None)
-
-    def _find_audio_in_row(self, tr: Tag) -> Optional[str]:
-        audio_el = tr.select_one("audio source[src], audio[src], a[href$='.mp3'], [data-audio]")
-        if not audio_el:
-            return None
-        raw_src = (
-            audio_el.get("src")
-            or audio_el.get("href")
-            or audio_el.get("data-audio")
-        )
-        return urljoin(self.base_url, str(raw_src)) if raw_src else None

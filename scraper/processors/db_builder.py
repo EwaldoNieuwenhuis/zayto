@@ -168,21 +168,40 @@ class SuraytDatabaseBuilder:
             return f"{simple} {digraph}"
         return simple
 
+    DUMMY_LESSON_IDS = {
+        "lesson_midyat_01",
+        "lesson_morgabriel_02",
+        "lesson_mardin_03",
+        "lesson_hah_04",
+    }
+
     def merge_scraped_into_seed(
-        self, seed_data: Dict[str, Any], scraped_data: Dict[str, Any]
+        self, seed_data: Dict[str, Any], scraped_data: Dict[str, Any], clean: bool = True
     ) -> Dict[str, Any]:
         """
         Combineert de bestaande surayt_seed.json met vers gescrapete data van textbook.surayt.com.
-        Bestaande items met dezelfde ID worden bijgewerkt, maar handmatig toegevoegde
-        wortels (root_radicals) en vervoegingen in de seed blijven behouden als de scraper ze niet heeft.
+        Bij clean=True worden de 4 oude dummy-lessen en dode corpus.surayt.com links verwijderd.
         """
-        lessons_map = {l["id"]: l for l in seed_data.get("lessons", [])}
+        if clean:
+            lessons_map = {}
+            existing_words_by_id = {
+                w["id"]: w
+                for w in seed_data.get("words", [])
+                if w.get("lesson_id") not in self.DUMMY_LESSON_IDS
+            }
+            words_map = {}
+            sents_map = {}
+        else:
+            lessons_map = {l["id"]: l for l in seed_data.get("lessons", [])}
+            existing_words_by_id = {w["id"]: w for w in seed_data.get("words", [])}
+            words_map = dict(existing_words_by_id)
+            sents_map = {s["id"]: s for s in seed_data.get("sentences", [])}
+
         for s_lesson in scraped_data.get("lessons", []):
             lessons_map[s_lesson["id"]] = s_lesson
 
-        words_map = {w["id"]: w for w in seed_data.get("words", [])}
         for s_word in scraped_data.get("words", []):
-            existing = words_map.get(s_word["id"])
+            existing = existing_words_by_id.get(s_word["id"])
             if existing:
                 # Behoud handmatig verrijkte wortels en vervoegingen
                 if not s_word.get("root_radicals") and existing.get("root_radicals"):
@@ -191,7 +210,6 @@ class SuraytDatabaseBuilder:
                     s_word["conjugations"] = existing["conjugations"]
             words_map[s_word["id"]] = s_word
 
-        sents_map = {s["id"]: s for s in seed_data.get("sentences", [])}
         for s_sent in scraped_data.get("sentences", []):
             sents_map[s_sent["id"]] = s_sent
 
@@ -200,12 +218,16 @@ class SuraytDatabaseBuilder:
         seed_data["sentences"] = list(sents_map.values())
         return seed_data
 
-    def upsert_sqlite_database(self, data: Dict[str, Any], content_version: int = 1) -> None:
+    def upsert_sqlite_database(
+        self, data: Dict[str, Any], content_version: int = 1, clean_rebuild: bool = False
+    ) -> None:
         """
-        Schrijft of overschrijft (UPSERT) alle lessen, woorden en zinnen in surayt.db
-        ZONDER bestaande srs_cards of gebruikersvoortgang te wissen.
+        Schrijft of overschrijft (UPSERT) alle lessen, woorden en zinnen in surayt.db.
+        Bij clean_rebuild=True wordt eerst een schone database opgebouwd zonder dummy-lessen.
         """
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if clean_rebuild and self.db_path.exists():
+            self.db_path.unlink()
         conn = sqlite3.connect(str(self.db_path))
         cursor = conn.cursor()
         cursor.executescript(DDL_SCHEMA)
@@ -387,7 +409,8 @@ async def main() -> None:
     parser.add_argument("--scrape", action="store_true", help="Scrape live lessen van textbook.surayt.com")
     parser.add_argument("--max-units", type=int, default=None, help="Beperk aantal te scrapen hoofdstukken (bijv. 4)")
     parser.add_argument("--download-audio", action="store_true", help="Download en normaliseer alle .mp3 bestanden")
-    parser.add_argument("--version", type=int, default=1, help="Verhoog content_version voor app-migraties")
+    parser.add_argument("--version", type=int, default=2, help="Verhoog content_version voor app-migraties")
+    parser.add_argument("--clean-rebuild", action="store_true", help="Bouw surayt.db schoon opnieuw op zonder oude dummy-lessen")
     args = parser.parse_args()
 
     builder = SuraytDatabaseBuilder()
@@ -397,7 +420,7 @@ async def main() -> None:
         logger.info("Start live scraping van Šlomo Surayt (textbook.surayt.com)...")
         scraper = SlomoSuraytScraper()
         scraped_data = await scraper.scrape_full_course(max_units=args.max_units)
-        seed_data = builder.merge_scraped_into_seed(seed_data, scraped_data)
+        seed_data = builder.merge_scraped_into_seed(seed_data, scraped_data, clean=True)
         # Sla de samengevoegde data direct op in surayt_seed.json
         SEED_JSON_PATH.write_text(
             json.dumps(seed_data, indent=2, ensure_ascii=False),
@@ -409,7 +432,11 @@ async def main() -> None:
         all_media = seed_data.get("words", []) + seed_data.get("sentences", [])
         await downloader.download_batch(all_media)
 
-    builder.upsert_sqlite_database(seed_data, content_version=args.version)
+    builder.upsert_sqlite_database(
+        seed_data,
+        content_version=args.version,
+        clean_rebuild=args.clean_rebuild or args.scrape,
+    )
 
 
 if __name__ == "__main__":

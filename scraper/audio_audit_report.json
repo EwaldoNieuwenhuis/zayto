@@ -1,0 +1,15 @@
+{
+  "total_lessons": 16,
+  "words_total": 1329,
+  "words_audio_ok": 1329,
+  "words_audio_pct": 100.0,
+  "words_missing_count": 0,
+  "words_broken_count": 0,
+  "sentences_total": 183,
+  "sentences_audio_ok": 165,
+  "sentences_missing_count": 18,
+  "sentences_broken_count": 0,
+  "words_missing_sample": [],
+  "words_broken_sample": [],
+  "sentences_broken_sample": []
+}

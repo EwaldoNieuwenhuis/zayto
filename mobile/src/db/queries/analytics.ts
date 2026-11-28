@@ -181,6 +181,7 @@ export interface StruggleWordItem {
   suraytSerto: string;
   translationNl: string;
   rootRadicals: string | null;
+  audioUrl: string | null;
   lapses: number;
   errorRatePercent: number;
   avgResponseMs: number;
@@ -197,6 +198,7 @@ export function getStruggleWords(limit = 10): StruggleWordItem[] {
     surayt_serto: string;
     translation_nl: string;
     root_radicals: string | null;
+    audio_url: string | null;
     lapses: number;
     total_reviews: number;
     total_correct: number;
@@ -209,6 +211,7 @@ export function getStruggleWords(limit = 10): StruggleWordItem[] {
       w.surayt_serto,
       w.translation_nl,
       w.root_radicals,
+      w.audio_url,
       c.lapses,
       c.total_reviews,
       c.total_correct,
@@ -231,6 +234,7 @@ export function getStruggleWords(limit = 10): StruggleWordItem[] {
     suraytSerto: r.surayt_serto,
     translationNl: r.translation_nl,
     rootRadicals: r.root_radicals,
+    audioUrl: r.audio_url,
     lapses: r.lapses,
     errorRatePercent:
       r.total_reviews > 0

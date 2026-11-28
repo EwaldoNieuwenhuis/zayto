@@ -152,6 +152,18 @@ async function syncBundledContentIfNeeded(): Promise<void> {
           audio_local = COALESCE(excluded.audio_local, main.sentences.audio_local),
           word_tokens_json = excluded.word_tokens_json;
 
+        DELETE FROM main.srs_cards
+        WHERE item_id IN (
+          SELECT id FROM main.words
+          WHERE lesson_id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04')
+        );
+        DELETE FROM main.words
+        WHERE lesson_id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
+        DELETE FROM main.sentences
+        WHERE lesson_id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
+        DELETE FROM main.lessons
+        WHERE id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
+
         INSERT INTO main.app_meta (key, value)
         VALUES ('content_version', '${bundledVer}')
         ON CONFLICT(key) DO UPDATE SET value = excluded.value;

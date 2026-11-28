@@ -342,7 +342,7 @@ export default function ProgressScreen() {
                   <Pressable
                     onPress={async () => {
                       await Haptics.selectionAsync();
-                      suraytAudio.playPronunciation(item.id);
+                      suraytAudio.playPronunciation(item.id, item.audioUrl);
                     }}
                     style={[
                       styles.audioBtn,

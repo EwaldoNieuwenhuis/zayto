@@ -7,17 +7,6 @@
   },
   "lessons": [
     {
-      "id": "lesson_midyat_01",
-      "slug": "slomo-u-sualo",
-      "title_nl": "Begroetingen in Midyat",
-      "title_surayt_lat": "Šlomo u šuʻolo",
-      "title_surayt_serto": "ܫܠܳܡܐ ܘܫܽܘܥܳܠܐ",
-      "location_theme": "Midyat (Mëḏyaḏ)",
-      "cefr_level": "A1",
-      "order_index": 1,
-      "description_nl": "Leer de traditionele Suryoye-begroetingen op elk moment van de dag en stel jezelf voor."
-    },
-    {
       "id": "lesson_01_olafbeth-1",
       "slug": "olafbeth-1",
       "title_nl": "Les 1: Alfabet I",
@@ -27,17 +16,6 @@
       "cefr_level": "A1",
       "order_index": 1,
       "description_nl": "Šlomo Surayt Hoofdstuk 1 (Olafbeṯ I) — Woordenschat, Serto & Dialogen."
-    },
-    {
-      "id": "lesson_morgabriel_02",
-      "slug": "madrasto-u-kthowe",
-      "title_nl": "De Kloosterschool van Mor Gabriel",
-      "title_surayt_lat": "Madrasto u kṯowe",
-      "title_surayt_serto": "ܡܰܕܪܰܣܬܐ ܘܟܬ݂ܳܘ̈ܶܐ",
-      "location_theme": "Mor Gabriel (Dayro d-Mor Gabriyel)",
-      "cefr_level": "A1",
-      "order_index": 2,
-      "description_nl": "Essentiële werkwoorden voor lezen, schrijven en leren met 3-radicale Aramese wortels."
     },
     {
       "id": "lesson_02_olafbeth-2",
@@ -51,17 +29,6 @@
       "description_nl": "Šlomo Surayt Hoofdstuk 2 (Olafbeṯ II) — Woordenschat, Serto & Dialogen."
     },
     {
-      "id": "lesson_mardin_03",
-      "slug": "bayto-u-iqarto",
-      "title_nl": "Familie & Het Stenen Huis",
-      "title_surayt_lat": "Bayto u iqarto",
-      "title_surayt_serto": "ܒܰܝܬܐ ܘܐܺܝܩܰܪܬܐ",
-      "location_theme": "Mardin (Marde)",
-      "cefr_level": "A1",
-      "order_index": 3,
-      "description_nl": "Woordenschat voor familieleden, gastvrijheid, water en vers brood."
-    },
-    {
       "id": "lesson_03_slomo",
       "slug": "slomo",
       "title_nl": "Les 3: Hallo & Begroetingen",
@@ -71,17 +38,6 @@
       "cefr_level": "A1",
       "order_index": 3,
       "description_nl": "Šlomo Surayt Hoofdstuk 3 (Šlomo) — Woordenschat, Serto & Dialogen."
-    },
-    {
-      "id": "lesson_hah_04",
-      "slug": "ito-u-edawotho",
-      "title_nl": "Feestdagen & Kerkelijke Traditie",
-      "title_surayt_lat": "ʻIto u ʻeḏawotho",
-      "title_surayt_serto": "ܥܺܕܬܐ ܘܥܶܕ݂ܰܘܳܬ݂ܐ",
-      "location_theme": "Ḥaḥ (Anıtlı)",
-      "cefr_level": "A2",
-      "order_index": 4,
-      "description_nl": "Begrippen uit de Syrisch-Orthodoxe liturgie, gebed en dorpsfeesten in Tur Abdin."
     },
     {
       "id": "lesson_04_iqartho",
@@ -228,444 +184,6 @@
     }
   ],
   "words": [
-    {
-      "id": "w_slomo_001",
-      "lesson_id": "lesson_midyat_01",
-      "surayt_lat": "šlomo",
-      "surayt_serto": "ܫܠܳܡܐ",
-      "surayt_serto_unvocalized": "ܫܠܡܐ",
-      "root_radicals": "š-l-m",
-      "part_of_speech": "noun",
-      "gender": "m",
-      "plural_lat": "šlome",
-      "plural_serto": "ܫܠܳܡ̈ܶܐ",
-      "translations": {
-        "nl": "vrede, hallo, begroeting",
-        "en": "peace, hello, greeting",
-        "de": "Frieden, Hallo, Gruß"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_slomo_001.mp3",
-      "audio_local": "audio/words/w_slomo_001.mp3",
-      "cefr_level": "A1",
-      "category": "begroetingen"
-    },
-    {
-      "id": "w_safro_002",
-      "lesson_id": "lesson_midyat_01",
-      "surayt_lat": "brix ṣafro",
-      "surayt_serto": "ܒܪܺܝܟ݂ ܨܰܦܪܐ",
-      "surayt_serto_unvocalized": "ܒܪܝܟ݂ ܨܦܪܐ",
-      "root_radicals": "b-r-k",
-      "part_of_speech": "phrase",
-      "gender": null,
-      "plural_lat": null,
-      "plural_serto": null,
-      "translations": {
-        "nl": "goedemorgen (lett.: gezegende ochtend)",
-        "en": "good morning (lit.: blessed morning)",
-        "de": "guten Morgen (wörtl.: gesegneter Morgen)"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_safro_002.mp3",
-      "audio_local": "audio/words/w_safro_002.mp3",
-      "cefr_level": "A1",
-      "category": "begroetingen"
-    },
-    {
-      "id": "w_ramso_003",
-      "lesson_id": "lesson_midyat_01",
-      "surayt_lat": "brix ramšo",
-      "surayt_serto": "ܒܪܺܝܟ݂ ܪܰܡܫܐ",
-      "surayt_serto_unvocalized": "ܒܪܝܟ݂ ܪܡܫܐ",
-      "root_radicals": "r-m-š",
-      "part_of_speech": "phrase",
-      "gender": null,
-      "plural_lat": null,
-      "plural_serto": null,
-      "translations": {
-        "nl": "goedenavond (lett.: gezegende avond)",
-        "en": "good evening (lit.: blessed evening)",
-        "de": "guten Abend (wörtl.: gesegneter Abend)"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_ramso_003.mp3",
-      "audio_local": "audio/words/w_ramso_003.mp3",
-      "cefr_level": "A1",
-      "category": "begroetingen"
-    },
-    {
-      "id": "w_tawdi_004",
-      "lesson_id": "lesson_midyat_01",
-      "surayt_lat": "tawdi",
-      "surayt_serto": "ܬܰܘܕܺܝ",
-      "surayt_serto_unvocalized": "ܬܘܕܝ",
-      "root_radicals": "y-d-y",
-      "part_of_speech": "interjection",
-      "gender": null,
-      "plural_lat": null,
-      "plural_serto": null,
-      "translations": {
-        "nl": "dank je wel, bedankt",
-        "en": "thank you, thanks",
-        "de": "danke, vielen Dank"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_tawdi_004.mp3",
-      "audio_local": "audio/words/w_tawdi_004.mp3",
-      "cefr_level": "A1",
-      "category": "begroetingen"
-    },
-    {
-      "id": "w_kothaw_005",
-      "lesson_id": "lesson_morgabriel_02",
-      "surayt_lat": "koṯaw",
-      "surayt_serto": "ܟܳܬ݂ܰܘ",
-      "surayt_serto_unvocalized": "ܟܬ݂ܘ",
-      "root_radicals": "k-ṯ-w",
-      "part_of_speech": "verb",
-      "gender": null,
-      "plural_lat": null,
-      "plural_serto": null,
-      "translations": {
-        "nl": "schrijven (hij schrijft)",
-        "en": "to write (he writes)",
-        "de": "schreiben (er schreibt)"
-      },
-      "conjugations": [
-        {
-          "tense": "present",
-          "person": "3ms (huwe)",
-          "surayt_lat": "koṯaw",
-          "surayt_serto": "ܟܳܬ݂ܰܘ"
-        },
-        {
-          "tense": "present",
-          "person": "3fs (hiya)",
-          "surayt_lat": "koṯwo",
-          "surayt_serto": "ܟܳܬ݂ܘܳܐ"
-        },
-        {
-          "tense": "present",
-          "person": "3pl (hënne)",
-          "surayt_lat": "koṯwi",
-          "surayt_serto": "ܟܳܬ݂ܘܺܝ"
-        },
-        {
-          "tense": "present",
-          "person": "1ms (ono)",
-          "surayt_lat": "koṯawno",
-          "surayt_serto": "ܟܳܬ݂ܰܘܢܐ"
-        },
-        {
-          "tense": "present",
-          "person": "1fs (ono)",
-          "surayt_lat": "koṯwono",
-          "surayt_serto": "ܟܳܬ݂ܘܳܢܐ"
-        },
-        {
-          "tense": "present",
-          "person": "1pl (aḥna)",
-          "surayt_lat": "koṯwina",
-          "surayt_serto": "ܟܳܬ݂ܘܺܝܢܐ"
-        },
-        {
-          "tense": "preterite",
-          "person": "3ms (huwe)",
-          "surayt_lat": "kṯule",
-          "surayt_serto": "ܟܬ݂ܽܘܠܶܗ"
-        },
-        {
-          "tense": "preterite",
-          "person": "3fs (hiya)",
-          "surayt_lat": "kṯula",
-          "surayt_serto": "ܟܬ݂ܽܘܠܰܗ"
-        },
-        {
-          "tense": "preterite",
-          "person": "1sg (ono)",
-          "surayt_lat": "kṯuli",
-          "surayt_serto": "ܟܬ݂ܽܘܠܺܝ"
-        }
-      ],
-      "audio_url": "https://corpus.surayt.com/audio/w_kothaw_005.mp3",
-      "audio_local": "audio/words/w_kothaw_005.mp3",
-      "cefr_level": "A1",
-      "category": "cultuur"
-    },
-    {
-      "id": "w_kthowo_006",
-      "lesson_id": "lesson_morgabriel_02",
-      "surayt_lat": "kṯowo",
-      "surayt_serto": "ܟܬ݂ܳܘܐ",
-      "surayt_serto_unvocalized": "ܟܬ݂ܘܐ",
-      "root_radicals": "k-ṯ-w",
-      "part_of_speech": "noun",
-      "gender": "m",
-      "plural_lat": "kṯowe",
-      "plural_serto": "ܟܬ݂ܳܘ̈ܶܐ",
-      "translations": {
-        "nl": "boek, geschrift",
-        "en": "book, scripture",
-        "de": "Buch, Schrift"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_kthowo_006.mp3",
-      "audio_local": "audio/words/w_kthowo_006.mp3",
-      "cefr_level": "A1",
-      "category": "cultuur"
-    },
-    {
-      "id": "w_malfono_007",
-      "lesson_id": "lesson_morgabriel_02",
-      "surayt_lat": "malfono",
-      "surayt_serto": "ܡܰܠܦܳܢܐ",
-      "surayt_serto_unvocalized": "ܡܠܦܢܐ",
-      "root_radicals": "y-l-f",
-      "part_of_speech": "noun",
-      "gender": "m",
-      "plural_lat": "malfone",
-      "plural_serto": "ܡܰܠܦܳܢ̈ܶܐ",
-      "translations": {
-        "nl": "leraar, meester",
-        "en": "teacher, master, scholar",
-        "de": "Lehrer, Meister"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_malfono_007.mp3",
-      "audio_local": "audio/words/w_malfono_007.mp3",
-      "cefr_level": "A1",
-      "category": "cultuur"
-    },
-    {
-      "id": "w_yolufo_008",
-      "lesson_id": "lesson_morgabriel_02",
-      "surayt_lat": "yolufo",
-      "surayt_serto": "ܝܳܠܽܘܦܐ",
-      "surayt_serto_unvocalized": "ܝܠܘܦܐ",
-      "root_radicals": "y-l-f",
-      "part_of_speech": "noun",
-      "gender": "m",
-      "plural_lat": "yolufe",
-      "plural_serto": "ܝܳܠܽܘܦ̈ܶܐ",
-      "translations": {
-        "nl": "student, leerling",
-        "en": "student, pupil",
-        "de": "Schüler, Student"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_yolufo_008.mp3",
-      "audio_local": "audio/words/w_yolufo_008.mp3",
-      "cefr_level": "A1",
-      "category": "cultuur"
-    },
-    {
-      "id": "w_yolaf_009",
-      "lesson_id": "lesson_morgabriel_02",
-      "surayt_lat": "yolaf",
-      "surayt_serto": "ܝܳܠܰܦ",
-      "surayt_serto_unvocalized": "ܝܠܦ",
-      "root_radicals": "y-l-f",
-      "part_of_speech": "verb",
-      "gender": null,
-      "plural_lat": null,
-      "plural_serto": null,
-      "translations": {
-        "nl": "leren (hij leert)",
-        "en": "to learn (he learns)",
-        "de": "lernen (er lernt)"
-      },
-      "conjugations": [
-        {
-          "tense": "present",
-          "person": "3ms (huwe)",
-          "surayt_lat": "yolaf",
-          "surayt_serto": "ܝܳܠܰܦ"
-        },
-        {
-          "tense": "present",
-          "person": "3fs (hiya)",
-          "surayt_lat": "yolfo",
-          "surayt_serto": "ܝܳܠܦܳܐ"
-        },
-        {
-          "tense": "present",
-          "person": "1ms (ono)",
-          "surayt_lat": "yolafno",
-          "surayt_serto": "ܝܳܠܰܦܢܐ"
-        },
-        {
-          "tense": "present",
-          "person": "1fs (ono)",
-          "surayt_lat": "yolfono",
-          "surayt_serto": "ܝܳܠܦܳܢܐ"
-        },
-        {
-          "tense": "preterite",
-          "person": "3ms (huwe)",
-          "surayt_lat": "yëlëf",
-          "surayt_serto": "ܝܶܠܶܦ"
-        }
-      ],
-      "audio_url": "https://corpus.surayt.com/audio/w_yolaf_009.mp3",
-      "audio_local": "audio/words/w_yolaf_009.mp3",
-      "cefr_level": "A1",
-      "category": "cultuur"
-    },
-    {
-      "id": "w_bayto_010",
-      "lesson_id": "lesson_mardin_03",
-      "surayt_lat": "bayto",
-      "surayt_serto": "ܒܰܝܬܐ",
-      "surayt_serto_unvocalized": "ܒܝܬܐ",
-      "root_radicals": "b-y-t",
-      "part_of_speech": "noun",
-      "gender": "m",
-      "plural_lat": "bote",
-      "plural_serto": "ܒܳܬ̈ܶܐ",
-      "translations": {
-        "nl": "huis, woning",
-        "en": "house, home",
-        "de": "Haus, Heim"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_bayto_010.mp3",
-      "audio_local": "audio/words/w_bayto_010.mp3",
-      "cefr_level": "A1",
-      "category": "familie"
-    },
-    {
-      "id": "w_ahuno_011",
-      "lesson_id": "lesson_mardin_03",
-      "surayt_lat": "aḥuno",
-      "surayt_serto": "ܐܰܚܽܘܢܐ",
-      "surayt_serto_unvocalized": "ܐܚܘܢܐ",
-      "root_radicals": "ʼ-ḥ-w",
-      "part_of_speech": "noun",
-      "gender": "m",
-      "plural_lat": "aḥunone",
-      "plural_serto": "ܐܰܚܽܘܢܳܢ̈ܶܐ",
-      "translations": {
-        "nl": "broer",
-        "en": "brother",
-        "de": "Bruder"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_ahuno_011.mp3",
-      "audio_local": "audio/words/w_ahuno_011.mp3",
-      "cefr_level": "A1",
-      "category": "familie"
-    },
-    {
-      "id": "w_hotho_012",
-      "lesson_id": "lesson_mardin_03",
-      "surayt_lat": "ḥoṯo",
-      "surayt_serto": "ܚܳܬ݂ܐ",
-      "surayt_serto_unvocalized": "ܚܬ݂ܐ",
-      "root_radicals": "ʼ-ḥ-w",
-      "part_of_speech": "noun",
-      "gender": "f",
-      "plural_lat": "ḥawotho",
-      "plural_serto": "ܚܰܘܳܬ݂ܐ",
-      "translations": {
-        "nl": "zus",
-        "en": "sister",
-        "de": "Schwester"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_hotho_012.mp3",
-      "audio_local": "audio/words/w_hotho_012.mp3",
-      "cefr_level": "A1",
-      "category": "familie"
-    },
-    {
-      "id": "w_lahmo_013",
-      "lesson_id": "lesson_mardin_03",
-      "surayt_lat": "laḥmo",
-      "surayt_serto": "ܠܰܚܡܐ",
-      "surayt_serto_unvocalized": "ܠܚܡܐ",
-      "root_radicals": "l-ḥ-m",
-      "part_of_speech": "noun",
-      "gender": "m",
-      "plural_lat": null,
-      "plural_serto": null,
-      "translations": {
-        "nl": "brood",
-        "en": "bread",
-        "de": "Brot"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_lahmo_013.mp3",
-      "audio_local": "audio/words/w_lahmo_013.mp3",
-      "cefr_level": "A1",
-      "category": "alledaags"
-    },
-    {
-      "id": "w_maye_014",
-      "lesson_id": "lesson_mardin_03",
-      "surayt_lat": "maye",
-      "surayt_serto": "ܡܰܝ̈ܶܐ",
-      "surayt_serto_unvocalized": "ܡܝ̈ܐ",
-      "root_radicals": "m-y-y",
-      "part_of_speech": "noun",
-      "gender": "pl",
-      "plural_lat": "maye",
-      "plural_serto": "ܡܰܝ̈ܶܐ",
-      "translations": {
-        "nl": "water",
-        "en": "water",
-        "de": "Wasser"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_maye_014.mp3",
-      "audio_local": "audio/words/w_maye_014.mp3",
-      "cefr_level": "A1",
-      "category": "alledaags"
-    },
-    {
-      "id": "w_ito_015",
-      "lesson_id": "lesson_hah_04",
-      "surayt_lat": "ʻito",
-      "surayt_serto": "ܥܺܕܬܐ",
-      "surayt_serto_unvocalized": "ܥܕܬܐ",
-      "root_radicals": "ʻ-d-y",
-      "part_of_speech": "noun",
-      "gender": "f",
-      "plural_lat": "ʻidotho",
-      "plural_serto": "ܥܺܕܳܬ݂̈ܐ",
-      "translations": {
-        "nl": "kerk",
-        "en": "church",
-        "de": "Kirche"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_ito_015.mp3",
-      "audio_local": "audio/words/w_ito_015.mp3",
-      "cefr_level": "A2",
-      "category": "kerkelijk"
-    },
-    {
-      "id": "w_slotho_016",
-      "lesson_id": "lesson_hah_04",
-      "surayt_lat": "ṣloṯo",
-      "surayt_serto": "ܨܠܳܬ݂ܐ",
-      "surayt_serto_unvocalized": "ܨܠܬ݂ܐ",
-      "root_radicals": "ṣ-l-y",
-      "part_of_speech": "noun",
-      "gender": "f",
-      "plural_lat": "ṣlawotho",
-      "plural_serto": "ܨܠܰܘܳܬ݂̈ܐ",
-      "translations": {
-        "nl": "gebed",
-        "en": "prayer",
-        "de": "Gebet"
-      },
-      "conjugations": [],
-      "audio_url": "https://corpus.surayt.com/audio/w_slotho_016.mp3",
-      "audio_local": "audio/words/w_slotho_016.mp3",
-      "cefr_level": "A2",
-      "category": "kerkelijk"
-    },
     {
       "id": "w_u01_bayto_b09966",
       "lesson_id": "lesson_01_olafbeth-1",
@@ -887,11 +405,11 @@
       "category": "cultuur"
     },
     {
-      "id": "w_u01_meloxabro_e8a2e4",
+      "id": "w_u01_meloxabro_b8def9",
       "lesson_id": "lesson_01_olafbeth-1",
-      "surayt_lat": "melṯo , xabro",
-      "surayt_serto": "ܡܶܠܬܹܐ ؛ ܟ݂ܰܒܪܐ",
-      "surayt_serto_unvocalized": "ܡܠܬܐ ؛ ܟ݂ܒܪܐ",
+      "surayt_lat": "melṯo, xabro",
+      "surayt_serto": "ܡܶܠܬܹܐ؛ ܟ݂ܰܒܪܐ",
+      "surayt_serto_unvocalized": "ܡܠܬܐ؛ ܟ݂ܒܪܐ",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -899,12 +417,12 @@
       "plural_serto": null,
       "translations": {
         "nl": "woord",
-        "en": "word",
-        "de": "Wort"
+        "en": "",
+        "de": ""
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/14268.mp3",
-      "audio_local": "audio/words/w_u01_meloxabro_e8a2e4.mp3",
+      "audio_local": "audio/words/w_u01_meloxabro_b8def9.mp3",
       "cefr_level": "A1",
       "category": "cultuur"
     },
@@ -1393,9 +911,9 @@
       "category": "cultuur"
     },
     {
-      "id": "w_u02_moor_a27bd8",
+      "id": "w_u02_moor_8798a5",
       "lesson_id": "lesson_02_olafbeth-2",
-      "surayt_lat": "mo ṭor",
+      "surayt_lat": "moṭor",
       "surayt_serto": "ܡܳܛܳܪ",
       "surayt_serto_unvocalized": "ܡܛܪ",
       "root_radicals": null,
@@ -1410,7 +928,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16184.mp3",
-      "audio_local": "audio/words/w_u02_moor_a27bd8.mp3",
+      "audio_local": "audio/words/w_u02_moor_8798a5.mp3",
       "cefr_level": "A1",
       "category": "cultuur"
     },
@@ -2031,9 +1549,9 @@
       "category": "begroetingen"
     },
     {
-      "id": "w_u03_frii_69724e",
+      "id": "w_u03_frii_378aa7",
       "lesson_id": "lesson_03_slomo",
-      "surayt_lat": "fri š i",
+      "surayt_lat": "friši",
       "surayt_serto": "ܦܪܝܫܝ",
       "surayt_serto_unvocalized": "ܦܪܝܫܝ",
       "root_radicals": null,
@@ -2048,7 +1566,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16400.mp3",
-      "audio_local": "audio/words/w_u03_frii_69724e.mp3",
+      "audio_local": "audio/words/w_u03_frii_378aa7.mp3",
       "cefr_level": "A1",
       "category": "begroetingen"
     },
@@ -3011,8 +2529,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "contact, relatie",
-        "en": "",
-        "de": ""
+        "en": "Kontakt, Beziehung",
+        "de": "Kontakt, Beziehung"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16534.mp3",
@@ -3230,7 +2748,7 @@
       "plural_lat": "cammone (mv.)",
       "plural_serto": null,
       "translations": {
-        "nl": "oom ( vaderskant )",
+        "nl": "oom (vaderskant)",
         "en": "",
         "de": ""
       },
@@ -3429,8 +2947,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "jaren",
-        "en": "",
-        "de": ""
+        "en": "Jahre",
+        "de": "Jahre"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16510.mp3",
@@ -4265,8 +3783,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "taal",
-        "en": "",
-        "de": ""
+        "en": "Sprache",
+        "de": "Sprache"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16753.mp3",
@@ -4331,8 +3849,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "school",
-        "en": "",
-        "de": ""
+        "en": "Schule",
+        "de": "Schule"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16760.mp3",
@@ -4375,8 +3893,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "zij zijn oud geworden",
-        "en": "",
-        "de": ""
+        "en": "sie sind alt (geworden)",
+        "de": "sie sind alt (geworden)"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16764.mp3",
@@ -4551,8 +4069,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "grootmoeder, oma",
-        "en": "",
-        "de": ""
+        "en": "Großmutter",
+        "de": "Großmutter"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16781.mp3",
@@ -4617,8 +4135,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "restaurant",
-        "en": "",
-        "de": ""
+        "en": "Restaurant",
+        "de": "Restaurant"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16787.mp3",
@@ -4705,8 +4223,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "jaar",
-        "en": "",
-        "de": ""
+        "en": "Jahr",
+        "de": "Jahr"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16795.mp3",
@@ -5155,11 +4673,11 @@
       "category": "cultuur"
     },
     {
-      "id": "w_u05_caynibcayniz_ee2227",
+      "id": "w_u05_caynibcayniz_090442",
       "lesson_id": "lesson_05_madrasto",
-      "surayt_lat": "cayni : b cayni zabno",
-      "surayt_serto": "ܥܰܝܢܝ : ܒܥܰܝܢܝ ܙܰܒܢܐ",
-      "surayt_serto_unvocalized": "ܥܝܢܝ : ܒܥܝܢܝ ܙܒܢܐ",
+      "surayt_lat": "cayni: b cayni zabno",
+      "surayt_serto": "ܥܰܝܢܝ: ܒܥܰܝܢܝ ܙܰܒܢܐ",
+      "surayt_serto_unvocalized": "ܥܝܢܝ: ܒܥܝܢܝ ܙܒܢܐ",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -5172,7 +4690,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/17177.mp3",
-      "audio_local": "audio/words/w_u05_caynibcayniz_ee2227.mp3",
+      "audio_local": "audio/words/w_u05_caynibcayniz_090442.mp3",
       "cefr_level": "A1",
       "category": "cultuur"
     },
@@ -5717,8 +5235,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "vrienden, vriendinnen",
-        "en": "fri ends",
-        "de": "Fr eunde, Freundinnen"
+        "en": "friends",
+        "de": "Freunde, Freundinnen"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16995.mp3",
@@ -6664,7 +6182,7 @@
       "translations": {
         "nl": "omdat",
         "en": "because",
-        "de": "da, we il"
+        "de": "da, weil"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/16965.mp3",
@@ -7267,11 +6785,11 @@
       "category": "cultuur"
     },
     {
-      "id": "w_u05_zabnobcayniz_b13139",
+      "id": "w_u05_zabnobcayniz_e55463",
       "lesson_id": "lesson_05_madrasto",
-      "surayt_lat": "zabno : b cayni zabno",
-      "surayt_serto": "ܙܰܒܢܐ : ܒܥܰܝܢܝ ܙܰܒܢܐ",
-      "surayt_serto_unvocalized": "ܙܒܢܐ : ܒܥܝܢܝ ܙܒܢܐ",
+      "surayt_lat": "zabno: b cayni zabno",
+      "surayt_serto": "ܙܰܒܢܐ: ܒܥܰܝܢܝ ܙܰܒܢܐ",
+      "surayt_serto_unvocalized": "ܙܒܢܐ: ܒܥܝܢܝ ܙܒܢܐ",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -7284,7 +6802,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/17307.mp3",
-      "audio_local": "audio/words/w_u05_zabnobcayniz_b13139.mp3",
+      "audio_local": "audio/words/w_u05_zabnobcayniz_e55463.mp3",
       "cefr_level": "A1",
       "category": "cultuur"
     },
@@ -7883,9 +7401,9 @@
       "category": "familie"
     },
     {
-      "id": "w_u06_hnnemv_272439",
+      "id": "w_u06_hnnemv_b6a743",
       "lesson_id": "lesson_06_bayto",
-      "surayt_lat": "hënne (mv.)",
+      "surayt_lat": "hënne(mv.)",
       "surayt_serto": "ܗܷܢܢܶܐ",
       "surayt_serto_unvocalized": "ܗܢܢܐ",
       "root_radicals": null,
@@ -7900,7 +7418,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/17718.mp3",
-      "audio_local": "audio/words/w_u06_hnnemv_272439.mp3",
+      "audio_local": "audio/words/w_u06_hnnemv_b6a743.mp3",
       "cefr_level": "A1",
       "category": "familie"
     },
@@ -8323,11 +7841,11 @@
       "category": "familie"
     },
     {
-      "id": "w_u06_markawwemark_ddb05f",
+      "id": "w_u06_markawwemark_4eba53",
       "lesson_id": "lesson_06_bayto",
-      "surayt_lat": "markawwe : markawwe u rëcyonaṯṯe cal",
-      "surayt_serto": "ܡܰܪܟܰܘܘܶܗ : ܡܰܪܟܰܘܘܶܗ ܐܘ ܪܷܥܝܳܢܰܬ݂ܬ݂ܶܗ ܥܰܠ",
-      "surayt_serto_unvocalized": "ܡܪܟܘܘܗ : ܡܪܟܘܘܗ ܐܘ ܪܥܝܢܬ݂ܬ݂ܗ ܥܠ",
+      "surayt_lat": "markawwe: markawwe u rëcyonaṯṯe cal",
+      "surayt_serto": "ܡܰܪܟܰܘܘܶܗ: ܡܰܪܟܰܘܘܶܗ ܐܘ ܪܷܥܝܳܢܰܬ݂ܬ݂ܶܗ ܥܰܠ",
+      "surayt_serto_unvocalized": "ܡܪܟܘܘܗ: ܡܪܟܘܘܗ ܐܘ ܪܥܝܢܬ݂ܬ݂ܗ ܥܠ",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -8340,7 +7858,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/17752.mp3",
-      "audio_local": "audio/words/w_u06_markawwemark_ddb05f.mp3",
+      "audio_local": "audio/words/w_u06_markawwemark_4eba53.mp3",
       "cefr_level": "A1",
       "category": "familie"
     },
@@ -8961,9 +8479,9 @@
       "category": "familie"
     },
     {
-      "id": "w_u06_rkemvrkat_fb9557",
+      "id": "w_u06_rkemvrkat_cca39c",
       "lesson_id": "lesson_06_bayto",
-      "surayt_lat": "šërke , (mv.) šërkat",
+      "surayt_lat": "šërke, (mv.) šërkat",
       "surayt_serto": "ܫܷܪܟܶܐ",
       "surayt_serto_unvocalized": "ܫܪܟܐ",
       "root_radicals": null,
@@ -8978,7 +8496,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/17800.mp3",
-      "audio_local": "audio/words/w_u06_rkemvrkat_fb9557.mp3",
+      "audio_local": "audio/words/w_u06_rkemvrkat_cca39c.mp3",
       "cefr_level": "A1",
       "category": "familie"
     },
@@ -9313,9 +8831,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u07_anovmvaneano_e102e9",
+      "id": "w_u07_anovmvaneano_4b1b09",
       "lesson_id": "lesson_07_suqo",
-      "surayt_lat": "aḏno (v.), (mv.) aḏne , aḏnoṯe",
+      "surayt_lat": "aḏno (v.), (mv.) aḏne, aḏnoṯe",
       "surayt_serto": "ܐܰܕ݂ܢܐ (ܐܰܬ݂)؛ ܐܰܕ݂ܢܶܐ",
       "surayt_serto_unvocalized": "ܐܕ݂ܢܐ (ܐܬ݂)؛ ܐܕ݂ܢܐ",
       "root_radicals": null,
@@ -9330,7 +8848,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/17857.mp3",
-      "audio_local": "audio/words/w_u07_anovmvaneano_e102e9.mp3",
+      "audio_local": "audio/words/w_u07_anovmvaneano_4b1b09.mp3",
       "cefr_level": "A1",
       "category": "alledaags"
     },
@@ -9585,7 +9103,7 @@
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
-      "plural_lat": "cayne , caynoṯe (mv.)",
+      "plural_lat": "cayne, caynoṯe (mv.)",
       "plural_serto": "ܥܰܝܢܳܬ݂ܶܐ",
       "translations": {
         "nl": "oog",
@@ -10347,9 +9865,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u07_iovmvieioe_9b3d90",
+      "id": "w_u07_iovmvieioe_1ab2c6",
       "lesson_id": "lesson_07_suqo",
-      "surayt_lat": "iḏo (v.), (mv.) iḏe , iḏoṯe",
+      "surayt_lat": "iḏo (v.), (mv.) iḏe, iḏoṯe",
       "surayt_serto": "ܐܝܕ݂ܐ (ܐܰܬ݂)؛ ܐܝܕ݂ܶܐ",
       "surayt_serto_unvocalized": "ܐܝܕ݂ܐ (ܐܬ݂)؛ ܐܝܕ݂ܐ",
       "root_radicals": null,
@@ -10364,7 +9882,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/17880.mp3",
-      "audio_local": "audio/words/w_u07_iovmvieioe_9b3d90.mp3",
+      "audio_local": "audio/words/w_u07_iovmvieioe_1ab2c6.mp3",
       "cefr_level": "A1",
       "category": "alledaags"
     },
@@ -11636,7 +11154,7 @@
       "translations": {
         "nl": "hals, nek",
         "en": "throat, neck",
-        "de": "Hals , Nacken"
+        "de": "Hals, Nacken"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/18308.mp3",
@@ -11667,9 +11185,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u07_ralovmvraler_b32e49",
+      "id": "w_u07_ralovmvraler_989bb4",
       "lesson_id": "lesson_07_suqo",
-      "surayt_lat": "raġlo (v.), (mv.) raġle , raġloṯe",
+      "surayt_lat": "raġlo (v.), (mv.) raġle, raġloṯe",
       "surayt_serto": "ܪܰܓ݂ܠܐ (ܐܰܬ݂)؛ ܪܰܓ݂ܠܶܐ",
       "surayt_serto_unvocalized": "ܪܓ݂ܠܐ (ܐܬ݂)؛ ܪܓ݂ܠܐ",
       "root_radicals": null,
@@ -11684,7 +11202,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/17904.mp3",
-      "audio_local": "audio/words/w_u07_ralovmvraler_b32e49.mp3",
+      "audio_local": "audio/words/w_u07_ralovmvraler_989bb4.mp3",
       "cefr_level": "A1",
       "category": "alledaags"
     },
@@ -12195,9 +11713,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u07_zcurtov_4337d4",
+      "id": "w_u07_zcurtov_afe222",
       "lesson_id": "lesson_07_suqo",
-      "surayt_lat": "zcurto (v.)",
+      "surayt_lat": "zcurto(v.)",
       "surayt_serto": "ܙܥܘܪܬܐ",
       "surayt_serto_unvocalized": "ܙܥܘܪܬܐ",
       "root_radicals": null,
@@ -12212,7 +11730,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/18354.mp3",
-      "audio_local": "audio/words/w_u07_zcurtov_4337d4.mp3",
+      "audio_local": "audio/words/w_u07_zcurtov_afe222.mp3",
       "cefr_level": "A1",
       "category": "alledaags"
     },
@@ -12230,7 +11748,7 @@
       "translations": {
         "nl": "vanavond",
         "en": "this evening",
-        "de": "heute a bend"
+        "de": "heute abend"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/18730.mp3",
@@ -13285,7 +12803,7 @@
       "plural_serto": null,
       "translations": {
         "nl": "rond, richting",
-        "en": "around (+ time) , in the direction of",
+        "en": "around (+ time), in the direction of",
         "de": "gegen (Uhrzeit)"
       },
       "conjugations": [],
@@ -14065,9 +13583,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u08_aniyatrfofe_89ae8b",
+      "id": "w_u08_aniyatrfofe_e8f3f9",
       "lesson_id": "lesson_08_zabno",
-      "surayt_lat": "ṣaniyat , rfofe",
+      "surayt_lat": "ṣaniyat, rfofe",
       "surayt_serto": "ܨܰܢܝـܝܰܬ ܆ ܪܦܳܦܶܐ",
       "surayt_serto_unvocalized": "ܨܢܝـܝܬ ܆ ܪܦܦܐ",
       "root_radicals": null,
@@ -14082,7 +13600,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/18906.mp3",
-      "audio_local": "audio/words/w_u08_aniyatrfofe_89ae8b.mp3",
+      "audio_local": "audio/words/w_u08_aniyatrfofe_e8f3f9.mp3",
       "cefr_level": "A1",
       "category": "alledaags"
     },
@@ -14505,9 +14023,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u09_daqqatqainoe_c73f3d",
+      "id": "w_u09_daqqatqainoe_12d5d8",
       "lesson_id": "lesson_09_surgodo",
-      "surayt_lat": "daqqat , qaṭinoṯe",
+      "surayt_lat": "daqqat, qaṭinoṯe",
       "surayt_serto": "ܕܰܩܩܰܬ ܆ ܩܰܛܝܢܳܬ݂ܶܐ",
       "surayt_serto_unvocalized": "ܕܩܩܬ ܆ ܩܛܝܢܬ݂ܐ",
       "root_radicals": null,
@@ -14522,7 +14040,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/18758.mp3",
-      "audio_local": "audio/words/w_u09_daqqatqainoe_c73f3d.mp3",
+      "audio_local": "audio/words/w_u09_daqqatqainoe_12d5d8.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -14804,7 +14322,7 @@
       "translations": {
         "nl": "juni",
         "en": "June",
-        "de": ""
+        "de": "Juni"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/19229.mp3",
@@ -14826,7 +14344,7 @@
       "translations": {
         "nl": "september",
         "en": "September",
-        "de": ""
+        "de": "September"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/19231.mp3",
@@ -15220,7 +14738,7 @@
       "plural_lat": null,
       "plural_serto": null,
       "translations": {
-        "nl": "het komt uit, het verschijn t",
+        "nl": "het komt uit, het verschijnt",
         "en": "he goes out",
         "de": "er, es kommt heraus; er, es erscheint"
       },
@@ -15473,9 +14991,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u09_obbbax_e092c4",
+      "id": "w_u09_obbbax_8d4bb1",
       "lesson_id": "lesson_09_surgodo",
-      "surayt_lat": "ob , ṭëbbax",
+      "surayt_lat": "ob, ṭëbbax",
       "surayt_serto": "ܐܳܒ ܆ ܛܷܒܒܰܟ݂",
       "surayt_serto_unvocalized": "ܐܒ ܆ ܛܒܒܟ݂",
       "root_radicals": null,
@@ -15490,7 +15008,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/19291.mp3",
-      "audio_local": "audio/words/w_u09_obbbax_e092c4.mp3",
+      "audio_local": "audio/words/w_u09_obbbax_8d4bb1.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -15605,9 +15123,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u09_sacatoce_5509a0",
+      "id": "w_u09_sacatoce_ef37d8",
       "lesson_id": "lesson_09_surgodo",
-      "surayt_lat": "sacat , šoce",
+      "surayt_lat": "sacat, šoce",
       "surayt_serto": "ܣܰܥܰܬ ܆ ܫܳܥܶܐ",
       "surayt_serto_unvocalized": "ܣܥܬ ܆ ܫܥܐ",
       "root_radicals": null,
@@ -15622,7 +15140,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/19306.mp3",
-      "audio_local": "audio/words/w_u09_sacatoce_5509a0.mp3",
+      "audio_local": "audio/words/w_u09_sacatoce_ef37d8.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -15715,9 +15233,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u09_aniyatrfofe_89ae8b",
+      "id": "w_u09_aniyatrfofe_e8f3f9",
       "lesson_id": "lesson_09_surgodo",
-      "surayt_lat": "ṣaniyat , rfofe",
+      "surayt_lat": "ṣaniyat, rfofe",
       "surayt_serto": "ܨܰܢܝـܝܰܬ ܆ ܪܦܳܦܶܐ",
       "surayt_serto_unvocalized": "ܨܢܝـܝܬ ܆ ܪܦܦܐ",
       "root_radicals": null,
@@ -15732,7 +15250,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/18906.mp3",
-      "audio_local": "audio/words/w_u09_aniyatrfofe_89ae8b.mp3",
+      "audio_local": "audio/words/w_u09_aniyatrfofe_e8f3f9.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -16168,7 +15686,7 @@
       "translations": {
         "nl": "dagen",
         "en": "days",
-        "de": ""
+        "de": "Tage"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/19357.mp3",
@@ -16475,8 +15993,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "bulgur",
-        "en": "",
-        "de": ""
+        "en": "burghul",
+        "de": "Bulgur"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/19635.mp3",
@@ -16893,8 +16411,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "gram (mv.)",
-        "en": "",
-        "de": ""
+        "en": "grams",
+        "de": "Gramm (pl.)"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/19673.mp3",
@@ -17003,8 +16521,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "zo",
-        "en": "",
-        "de": ""
+        "en": "so",
+        "de": "so"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/19682.mp3",
@@ -18719,8 +18237,8 @@
       "plural_serto": null,
       "translations": {
         "nl": "boodschappen",
-        "en": "",
-        "de": ""
+        "en": "(shopping) goods",
+        "de": "Ware, Einkauf"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/19836.mp3",
@@ -19578,7 +19096,7 @@
       "translations": {
         "nl": "het is haar geworden",
         "en": "she has gained (experience)",
-        "de": "es ist ihr geworden , sie hat erworben"
+        "de": "es ist ihr geworden, sie hat erworben"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/20393.mp3",
@@ -20984,7 +20502,7 @@
       "plural_lat": null,
       "plural_serto": null,
       "translations": {
-        "nl": "(d at) jij komt",
+        "nl": "(dat) jij komt",
         "en": "(that) you come",
         "de": "(dass) du kommst"
       },
@@ -25417,9 +24935,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u14_atoiatodauni_762ab1",
+      "id": "w_u14_atoiatodauni_f6bab8",
       "lesson_id": "lesson_14_su-taxtor",
-      "surayt_lat": "aṯto : i aṯto d aḥuni",
+      "surayt_lat": "aṯto: i aṯto d aḥuni",
       "surayt_serto": "ܐܝ ܐܰܬ݂ܬܐ ܕܐܰܚܘܢܝ",
       "surayt_serto_unvocalized": "ܐܝ ܐܬ݂ܬܐ ܕܐܚܘܢܝ",
       "root_radicals": null,
@@ -25434,7 +24952,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/23022.mp3",
-      "audio_local": "audio/words/w_u14_atoiatodauni_762ab1.mp3",
+      "audio_local": "audio/words/w_u14_atoiatodauni_f6bab8.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -25442,8 +24960,8 @@
       "id": "w_u14_aydarbohat_cd6e40",
       "lesson_id": "lesson_14_su-taxtor",
       "surayt_lat": "aydarbo hat?",
-      "surayt_serto": "ܐܰܝܕܰܪܒܐ ܗܰܬ ؟",
-      "surayt_serto_unvocalized": "ܐܝܕܪܒܐ ܗܬ ؟",
+      "surayt_serto": "ܐܰܝܕܰܪܒܐ ܗܰܬ؟",
+      "surayt_serto_unvocalized": "ܐܝܕܪܒܐ ܗܬ؟",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -25596,8 +25114,8 @@
       "id": "w_u14_flimrto_0948b4",
       "lesson_id": "lesson_14_su-taxtor",
       "surayt_lat": "fëlim / ṣërto",
-      "surayt_serto": "ܦܷܠܝܡ : ܨܷܪܬܐ",
-      "surayt_serto_unvocalized": "ܦܠܝܡ : ܨܪܬܐ",
+      "surayt_serto": "ܦܷܠܝܡ :ܨܷܪܬܐ",
+      "surayt_serto_unvocalized": "ܦܠܝܡ :ܨܪܬܐ",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -25681,9 +25199,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u14_apoappoe_939275",
+      "id": "w_u14_apoappoe_aa4b9a",
       "lesson_id": "lesson_14_su-taxtor",
-      "surayt_lat": "ḥapṯo , ḥappoṯe",
+      "surayt_lat": "ḥapṯo, ḥappoṯe",
       "surayt_serto": "ܚܰܦ̇ܬ݂ܐ : ܚܰܦ̇ܦ̇ܬ݂ܶܐ",
       "surayt_serto_unvocalized": "ܚܦ̇ܬ݂ܐ : ܚܦ̇ܦ̇ܬ݂ܐ",
       "root_radicals": null,
@@ -25698,7 +25216,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/22941.mp3",
-      "audio_local": "audio/words/w_u14_apoappoe_939275.mp3",
+      "audio_local": "audio/words/w_u14_apoappoe_aa4b9a.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -25813,9 +25331,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u14_kalefkala_5a8cb9",
+      "id": "w_u14_kalefkala_8c18dc",
       "lesson_id": "lesson_14_su-taxtor",
-      "surayt_lat": "kale , f. kala",
+      "surayt_lat": "kale, f. kala",
       "surayt_serto": "ܟܰܠܶܗ",
       "surayt_serto_unvocalized": "ܟܠܗ",
       "root_radicals": null,
@@ -25830,14 +25348,14 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/22948.mp3",
-      "audio_local": "audio/words/w_u14_kalefkala_5a8cb9.mp3",
+      "audio_local": "audio/words/w_u14_kalefkala_8c18dc.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
     {
-      "id": "w_u14_kayiwofkayut_0a5da5",
+      "id": "w_u14_kayiwofkayut_e8669e",
       "lesson_id": "lesson_14_su-taxtor",
-      "surayt_lat": "kayiwo , f. kayuto",
+      "surayt_lat": "kayiwo, f. kayuto",
       "surayt_serto": "ܟܰܝـܝܘܐ",
       "surayt_serto_unvocalized": "ܟܝـܝܘܐ",
       "root_radicals": null,
@@ -25852,7 +25370,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/22950.mp3",
-      "audio_local": "audio/words/w_u14_kayiwofkayut_0a5da5.mp3",
+      "audio_local": "audio/words/w_u14_kayiwofkayut_e8669e.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -26014,8 +25532,8 @@
       "id": "w_u14_kulmedeawwoy_393fbf",
       "lesson_id": "lesson_14_su-taxtor",
       "surayt_lat": "kul mede ṭawwo yo?",
-      "surayt_serto": "ܟܘܠ ܡܶܕܶܐ ܛܰܘܘܐ ܝܐ ؟",
-      "surayt_serto_unvocalized": "ܟܘܠ ܡܕܐ ܛܘܘܐ ܝܐ ؟",
+      "surayt_serto": "ܟܘܠ ܡܶܕܶܐ ܛܰܘܘܐ ܝܐ؟",
+      "surayt_serto_unvocalized": "ܟܘܠ ܡܕܐ ܛܘܘܐ ܝܐ؟",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -26077,9 +25595,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u14_lazqalazqat_2bc290",
+      "id": "w_u14_lazqalazqat_bb79e8",
       "lesson_id": "lesson_14_su-taxtor",
-      "surayt_lat": "lazqa , lazqat",
+      "surayt_lat": "lazqa, lazqat",
       "surayt_serto": "ܠܰܙܩܰܐ : ܠܰܙܩܰܬ",
       "surayt_serto_unvocalized": "ܠܙܩܐ : ܠܙܩܬ",
       "root_radicals": null,
@@ -26094,7 +25612,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/22964.mp3",
-      "audio_local": "audio/words/w_u14_lazqalazqat_2bc290.mp3",
+      "audio_local": "audio/words/w_u14_lazqalazqat_bb79e8.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -26300,8 +25818,8 @@
       "id": "w_u14_mnkit_380cec",
       "lesson_id": "lesson_14_su-taxtor",
       "surayt_lat": "mën kit?",
-      "surayt_serto": "ܡܷܢ ܟܝܬ ؟",
-      "surayt_serto_unvocalized": "ܡܢ ܟܝܬ ؟",
+      "surayt_serto": "ܡܷܢ ܟܝܬ؟",
+      "surayt_serto_unvocalized": "ܡܢ ܟܝܬ؟",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -26429,9 +25947,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u14_midofmdto_80f952",
+      "id": "w_u14_midofmdto_8a4ead",
       "lesson_id": "lesson_14_su-taxtor",
-      "surayt_lat": "mžido , f. mžёdto",
+      "surayt_lat": "mžido, f. mžёdto",
       "surayt_serto": "ܡܙ̰ܝܕܐ",
       "surayt_serto_unvocalized": "ܡܙ̰ܝܕܐ",
       "root_radicals": null,
@@ -26446,7 +25964,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/22982.mp3",
-      "audio_local": "audio/words/w_u14_midofmdto_80f952.mp3",
+      "audio_local": "audio/words/w_u14_midofmdto_8a4ead.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -26564,8 +26082,8 @@
       "id": "w_u14_qay_cee517",
       "lesson_id": "lesson_14_su-taxtor",
       "surayt_lat": "qay?",
-      "surayt_serto": "ܩܰܝ ؟",
-      "surayt_serto_unvocalized": "ܩܝ ؟",
+      "surayt_serto": "ܩܰܝ؟",
+      "surayt_serto_unvocalized": "ܩܝ؟",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -26627,9 +26145,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u14_saronoqanser_40dcef",
+      "id": "w_u14_saronoqanser_e1c388",
       "lesson_id": "lesson_14_su-taxtor",
-      "surayt_lat": "sarṭono , qanser",
+      "surayt_lat": "sarṭono, qanser",
       "surayt_serto": "ܣܰܪܛܳܢܐ : ܩܰܢܣܶܪ",
       "surayt_serto_unvocalized": "ܣܪܛܢܐ : ܩܢܣܪ",
       "root_radicals": null,
@@ -26644,7 +26162,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/22994.mp3",
-      "audio_local": "audio/words/w_u14_saronoqanser_40dcef.mp3",
+      "audio_local": "audio/words/w_u14_saronoqanser_e1c388.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -26982,8 +26500,8 @@
       "id": "w_u14_ebomafaonoin_f8feeb",
       "lesson_id": "lesson_14_su-taxtor",
       "surayt_lat": "ṭebo mafaṣḥono, in latyo ṭebo mafaṣḥono",
-      "surayt_serto": "ܛܶܒܐ ܡܰܦܰܨܚܳܢܐ: ܠܰܬܝܐ ܛܶܒܐ ܡܰܦܰܨܚܳܢܐ",
-      "surayt_serto_unvocalized": "ܛܒܐ ܡܦܨܚܢܐ: ܠܬܝܐ ܛܒܐ ܡܦܨܚܢܐ",
+      "surayt_serto": "ܛܶܒܐ ܡܰܦܰܨܚܳܢܐ: ܠܰܬܝܐ ܛܶܒܐ ܡܰܦܰܨܚܳܢܐ",
+      "surayt_serto_unvocalized": "ܛܒܐ ܡܦܨܚܢܐ: ܠܬܝܐ ܛܒܐ ܡܦܨܚܢܐ",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -27026,8 +26544,8 @@
       "id": "w_u14_yaqurolatyom_364f5d",
       "lesson_id": "lesson_14_su-taxtor",
       "surayt_lat": "yaquro: latyo mede yaquro",
-      "surayt_serto": "ܝܰܩܘܪܐ: ܠܰܬܝܐ ܡܶܕܶܐ ܝܰܩܘܪܐ",
-      "surayt_serto_unvocalized": "ܝܩܘܪܐ: ܠܬܝܐ ܡܕܐ ܝܩܘܪܐ",
+      "surayt_serto": "ܝܰܩܘܪܐ: ܠܰܬܝܐ ܡܶܕܶܐ ܝܰܩܘܪܐ",
+      "surayt_serto_unvocalized": "ܝܩܘܪܐ: ܠܬܝܐ ܡܕܐ ܝܩܘܪܐ",
       "root_radicals": null,
       "part_of_speech": "noun",
       "gender": null,
@@ -27177,9 +26695,9 @@
       "category": "alledaags"
     },
     {
-      "id": "w_u15_esfiriohandb_5fb286",
+      "id": "w_u15_esfiriohandb_f5a6c5",
       "lesson_id": "lesson_15_spor",
-      "surayt_lat": "esfir iḏo , handbol",
+      "surayt_lat": "esfir iḏo, handbol",
       "surayt_serto": "ܐܶܣܦܝܪ ܐܝܕ݂ܐ",
       "surayt_serto_unvocalized": "ܐܣܦܝܪ ܐܝܕ݂ܐ",
       "root_radicals": null,
@@ -27194,14 +26712,14 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/22700.mp3",
-      "audio_local": "audio/words/w_u15_esfiriohandb_5fb286.mp3",
+      "audio_local": "audio/words/w_u15_esfiriohandb_f5a6c5.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
     {
-      "id": "w_u15_esfirrelofut_33c614",
+      "id": "w_u15_esfirrelofut_3a17fd",
       "lesson_id": "lesson_15_spor",
-      "surayt_lat": "esfir reġlo , futbol , ṭёbbe",
+      "surayt_lat": "esfir reġlo, futbol, ṭёbbe",
       "surayt_serto": "ܐܶܣܦܝܪ ܪܶܓ݂ܠܐ",
       "surayt_serto_unvocalized": "ܐܣܦܝܪ ܪܓ݂ܠܐ",
       "root_radicals": null,
@@ -27216,7 +26734,7 @@
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/22703.mp3",
-      "audio_local": "audio/words/w_u15_esfirrelofut_33c614.mp3",
+      "audio_local": "audio/words/w_u15_esfirrelofut_3a17fd.mp3",
       "cefr_level": "A2",
       "category": "alledaags"
     },
@@ -27937,8 +27455,8 @@
       "plural_serto": "ܩܰܠܥܰܫ̰ܝ",
       "translations": {
         "nl": "doelman",
-        "en": "",
-        "de": ""
+        "en": "goal keeper",
+        "de": "Torwart"
       },
       "conjugations": [],
       "audio_url": "https://textbook.surayt.com/files/22738.mp3",
@@ -29850,7 +29368,7 @@
       "plural_lat": null,
       "plural_serto": null,
       "translations": {
-        "nl": "( dat) ze groeit",
+        "nl": "(dat) ze groeit",
         "en": "(that) she grows up",
         "de": "(dass) sie wächst"
       },
@@ -29907,107 +29425,13 @@
   ],
   "sentences": [
     {
-      "id": "s_aydarbo_01",
-      "lesson_id": "lesson_midyat_01",
-      "surayt_lat": "Šlomo aḥuno, aydarbo hawiṯ?",
-      "surayt_serto": "ܫܠܳܡܐ ܐܰܚܽܘܢܐ، ܐܰܝܕܰܪܒܐ ܗܰܘܺܝܬ؟",
-      "surayt_serto_unvocalized": "ܫܠܡܐ ܐܚܘܢܐ، ܐܝܕܪܒܐ ܗܘܝܬ؟",
-      "translations": {
-        "nl": "Hallo broeder, hoe gaat het met je?",
-        "en": "Hello brother, how are you?",
-        "de": "Hallo Bruder, wie geht es dir?"
-      },
-      "cefr_level": "A1",
-      "category": "begroetingen",
-      "audio_url": "https://corpus.surayt.com/audio/s_aydarbo_01.mp3",
-      "audio_local": "audio/sentences/s_aydarbo_01.mp3",
-      "word_tokens": [
-        "Šlomo",
-        "aḥuno",
-        "aydarbo",
-        "hawiṯ"
-      ]
-    },
-    {
-      "id": "s_towono_02",
-      "lesson_id": "lesson_midyat_01",
-      "surayt_lat": "Ṭowo no, tawdi! U hat aydarbo hawiṯ?",
-      "surayt_serto": "ܛܳܘܐ ܢܐ، ܬܰܘܕܺܝ! ܘܗܰܬ ܐܰܝܕܰܪܒܐ ܗܰܘܺܝܬ؟",
-      "surayt_serto_unvocalized": "ܛܘܐ ܢܐ، ܬܘܕܝ! ܘܗܬ ܐܝܕܪܒܐ ܗܘܝܬ؟",
-      "translations": {
-        "nl": "Het gaat goed met mij, dank je! En hoe gaat het met jou?",
-        "en": "I am doing well, thank you! And how are you?",
-        "de": "Mir geht es gut, danke! Und wie geht es dir?"
-      },
-      "cefr_level": "A1",
-      "category": "begroetingen",
-      "audio_url": "https://corpus.surayt.com/audio/s_towono_02.mp3",
-      "audio_local": "audio/sentences/s_towono_02.mp3",
-      "word_tokens": [
-        "Ṭowo",
-        "no",
-        "tawdi",
-        "U",
-        "hat",
-        "aydarbo",
-        "hawiṯ"
-      ]
-    },
-    {
-      "id": "s_yolafno_03",
-      "lesson_id": "lesson_morgabriel_02",
-      "surayt_lat": "Ono kobacno d yolafno lišono Suryoyo.",
-      "surayt_serto": "ܐܳܢܐ ܟܳܐܒܰܥܢܐ ܕܝܳܠܰܦܢܐ ܠܺܝܫܳܢܐ ܣܽܘܪܝܳܝܐ.",
-      "surayt_serto_unvocalized": "ܐܢܐ ܟܐܒܥܢܐ ܕܝܠܦܢܐ ܠܝܫܢܐ ܣܘܪܝܝܐ.",
-      "translations": {
-        "nl": "Ik wil de Syrisch-Aramese taal leren.",
-        "en": "I want to learn the Syriac-Aramaic language.",
-        "de": "Ich möchte die syrisch-aramäische Sprache lernen."
-      },
-      "cefr_level": "A1",
-      "category": "cultuur",
-      "audio_url": "https://corpus.surayt.com/audio/s_yolafno_03.mp3",
-      "audio_local": "audio/sentences/s_yolafno_03.mp3",
-      "word_tokens": [
-        "Ono",
-        "kobacno",
-        "d",
-        "yolafno",
-        "lišono",
-        "Suryoyo"
-      ]
-    },
-    {
-      "id": "s_malfono_04",
-      "lesson_id": "lesson_morgabriel_02",
-      "surayt_lat": "U malfono koṯaw bu kṯowo.",
-      "surayt_serto": "ܐܽܘ ܡܰܠܦܳܢܐ ܟܳܬ݂ܰܘ ܒܽܘ ܟܬ݂ܳܘܐ.",
-      "surayt_serto_unvocalized": "ܐܘ ܡܠܦܢܐ ܟܬ݂ܘ ܒܘ ܟܬ݂ܘܐ.",
-      "translations": {
-        "nl": "De leraar schrijft in het boek.",
-        "en": "The teacher writes in the book.",
-        "de": "Der Lehrer schreibt in das Buch."
-      },
-      "cefr_level": "A1",
-      "category": "cultuur",
-      "audio_url": "https://corpus.surayt.com/audio/s_malfono_04.mp3",
-      "audio_local": "audio/sentences/s_malfono_04.mp3",
-      "word_tokens": [
-        "U",
-        "malfono",
-        "koṯaw",
-        "bu",
-        "kṯowo"
-      ]
-    },
-    {
       "id": "s_u02_4a8a08f09d",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "c",
       "surayt_serto": "ܥ",
       "surayt_serto_unvocalized": "ܥ",
       "translations": {
-        "nl": "",
+        "nl": "Emfatische klank, komt diep uit de keel",
         "en": "",
         "de": ""
       },
@@ -30020,33 +29444,32 @@
       ]
     },
     {
-      "id": "s_u02_2c616139b7",
+      "id": "s_u02_ae72625361",
       "lesson_id": "lesson_02_olafbeth-2",
-      "surayt_lat": "c ayno",
-      "surayt_serto": "ܥܰ ܝܢܐ",
-      "surayt_serto_unvocalized": "ܥ ܝܢܐ",
+      "surayt_lat": "cayno",
+      "surayt_serto": "ܥܰܝܢܐ",
+      "surayt_serto_unvocalized": "ܥܝܢܐ",
       "translations": {
-        "nl": "",
+        "nl": "oog",
         "en": "",
         "de": ""
       },
       "cefr_level": "A1",
       "category": "cultuur",
       "audio_url": "https://textbook.surayt.com/files/15872.mp3",
-      "audio_local": "audio/sentences/s_u02_2c616139b7.mp3",
+      "audio_local": "audio/sentences/s_u02_ae72625361.mp3",
       "word_tokens": [
-        "c",
-        "ayno"
+        "cayno"
       ]
     },
     {
       "id": "s_u02_604f8738d2",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "arbco",
-      "surayt_serto": "ܐܰܪܒ ܥ ܐ",
-      "surayt_serto_unvocalized": "ܐܪܒ ܥ ܐ",
+      "surayt_serto": "ܐܰܪܒܥܐ",
+      "surayt_serto_unvocalized": "ܐܪܒܥܐ",
       "translations": {
-        "nl": "",
+        "nl": "vier",
         "en": "",
         "de": ""
       },
@@ -30062,10 +29485,10 @@
       "id": "s_u02_f14694d588",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "tašciṯo",
-      "surayt_serto": "ܬܰܫ ܥ ܝܬ݂ܐ",
-      "surayt_serto_unvocalized": "ܬܫ ܥ ܝܬ݂ܐ",
+      "surayt_serto": "ܬܰܫܥܝܬ݂ܐ",
+      "surayt_serto_unvocalized": "ܬܫܥܝܬ݂ܐ",
       "translations": {
-        "nl": "",
+        "nl": "verhaal",
         "en": "",
         "de": ""
       },
@@ -30084,7 +29507,7 @@
       "surayt_serto": "ܫ̰",
       "surayt_serto_unvocalized": "ܫ̰",
       "translations": {
-        "nl": "",
+        "nl": "Stemloze klank, vergelijkbaar met Tsj als in Tsjechie",
         "en": "",
         "de": ""
       },
@@ -30100,10 +29523,10 @@
       "id": "s_u02_10d6c033dc",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "čanṭa",
-      "surayt_serto": "ܫ̰ܰ ܢܛܰܐ",
-      "surayt_serto_unvocalized": "ܫ̰ ܢܛܐ",
+      "surayt_serto": "ܫ̰ܰܢܛܰܐ",
+      "surayt_serto_unvocalized": "ܫ̰ܢܛܐ",
       "translations": {
-        "nl": "",
+        "nl": "tas",
         "en": "",
         "de": ""
       },
@@ -30119,10 +29542,10 @@
       "id": "s_u02_cee4e85540",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "čaket",
-      "surayt_serto": "ܫ̰ܰ ܟܶܬ",
-      "surayt_serto_unvocalized": "ܫ̰ ܟܬ",
+      "surayt_serto": "ܫ̰ܰܟܶܬ",
+      "surayt_serto_unvocalized": "ܫ̰ܟܬ",
       "translations": {
-        "nl": "",
+        "nl": "jaz",
         "en": "",
         "de": ""
       },
@@ -30138,10 +29561,10 @@
       "id": "s_u02_578f9f8dfc",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "käčal",
-      "surayt_serto": "ܟܱ ܫ̰ܰ ܠ",
-      "surayt_serto_unvocalized": "ܟ ܫ̰ ܠ",
+      "surayt_serto": "ܟܱܫ̰ܰܠ",
+      "surayt_serto_unvocalized": "ܟܫ̰ܠ",
       "translations": {
-        "nl": "",
+        "nl": "kaal",
         "en": "",
         "de": ""
       },
@@ -30160,7 +29583,7 @@
       "surayt_serto": "ܕ݂",
       "surayt_serto_unvocalized": "ܕ݂",
       "translations": {
-        "nl": "",
+        "nl": "Stemhebbende klank, vergelijkbaar met de Engelse uitspraak van th als in this",
         "en": "",
         "de": ""
       },
@@ -30176,10 +29599,10 @@
       "id": "s_u02_efb6a6441f",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "aḏno",
-      "surayt_serto": "ܐܰ ܕ ݂ܢܐ",
-      "surayt_serto_unvocalized": "ܐ ܕ ݂ܢܐ",
+      "surayt_serto": "ܐܰܕ݂ܢܐ",
+      "surayt_serto_unvocalized": "ܐܕ݂ܢܐ",
       "translations": {
-        "nl": "",
+        "nl": "oor",
         "en": "",
         "de": ""
       },
@@ -30195,10 +29618,10 @@
       "id": "s_u02_f2e51ff56e",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "ceḏo",
-      "surayt_serto": "ܥܶ ܕ݂ ܐ",
-      "surayt_serto_unvocalized": "ܥ ܕ݂ ܐ",
+      "surayt_serto": "ܥܶܕ݂ܐ",
+      "surayt_serto_unvocalized": "ܥܕ݂ܐ",
       "translations": {
-        "nl": "",
+        "nl": "feest",
         "en": "",
         "de": ""
       },
@@ -30214,10 +29637,10 @@
       "id": "s_u02_55aca08872",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "qḏolo",
-      "surayt_serto": "ܩ ܕ݂ܳܠܐ",
-      "surayt_serto_unvocalized": "ܩ ܕ݂ܠܐ",
+      "surayt_serto": "ܩܕ݂ܳܠܐ",
+      "surayt_serto_unvocalized": "ܩܕ݂ܠܐ",
       "translations": {
-        "nl": "",
+        "nl": "nek",
         "en": "",
         "de": ""
       },
@@ -30236,7 +29659,7 @@
       "surayt_serto": "ܓܹ",
       "surayt_serto_unvocalized": "ܓ",
       "translations": {
-        "nl": "",
+        "nl": "Stemhebbende klank, vergelijkbaar met de Franse uitspraak van de r als in rendezvous",
         "en": "",
         "de": ""
       },
@@ -30252,10 +29675,10 @@
       "id": "s_u02_b35f7ff45b",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "ġalṭo",
-      "surayt_serto": "ܓ݂ ܰܠܛܐ",
-      "surayt_serto_unvocalized": "ܓ݂ ܠܛܐ",
+      "surayt_serto": "ܓ݂ܰܠܛܐ",
+      "surayt_serto_unvocalized": "ܓ݂ܠܛܐ",
       "translations": {
-        "nl": "",
+        "nl": "fout",
         "en": "",
         "de": ""
       },
@@ -30271,10 +29694,10 @@
       "id": "s_u02_438493b74f",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "darġo",
-      "surayt_serto": "ܕܰܪ ܓ݂ ܐ",
-      "surayt_serto_unvocalized": "ܕܪ ܓ݂ ܐ",
+      "surayt_serto": "ܕܰܪܓ݂ܐ",
+      "surayt_serto_unvocalized": "ܕܪܓ݂ܐ",
       "translations": {
-        "nl": "",
+        "nl": "trap",
         "en": "",
         "de": ""
       },
@@ -30290,10 +29713,10 @@
       "id": "s_u02_555cd839d6",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "kaġat",
-      "surayt_serto": "ܟܰ ܓ݂ܰ ܬ",
-      "surayt_serto_unvocalized": "ܟ ܓ݂ ܬ",
+      "surayt_serto": "ܟܰܓ݂ܰܬ",
+      "surayt_serto_unvocalized": "ܟܓ݂ܬ",
       "translations": {
-        "nl": "",
+        "nl": "papier",
         "en": "",
         "de": ""
       },
@@ -30312,7 +29735,7 @@
       "surayt_serto": "ܚ",
       "surayt_serto_unvocalized": "ܚ",
       "translations": {
-        "nl": "",
+        "nl": "Emfatische klank, komt diep uit de keel",
         "en": "",
         "de": ""
       },
@@ -30328,10 +29751,10 @@
       "id": "s_u02_81a05f1418",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "ḥolo",
-      "surayt_serto": "ܚܳ ܠܐ",
-      "surayt_serto_unvocalized": "ܚ ܠܐ",
+      "surayt_serto": "ܚܳܠܐ",
+      "surayt_serto_unvocalized": "ܚܠܐ",
       "translations": {
-        "nl": "",
+        "nl": "oom",
         "en": "",
         "de": ""
       },
@@ -30347,10 +29770,10 @@
       "id": "s_u02_ce0f8fd72c",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "aḥuno",
-      "surayt_serto": "ܐܰ ܚ ܘܢܐ",
-      "surayt_serto_unvocalized": "ܐ ܚ ܘܢܐ",
+      "surayt_serto": "ܐܰܚܘܢܐ",
+      "surayt_serto_unvocalized": "ܐܚܘܢܐ",
       "translations": {
-        "nl": "",
+        "nl": "broer",
         "en": "",
         "de": ""
       },
@@ -30366,10 +29789,10 @@
       "id": "s_u02_bf1167fcab",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "qaḥwa",
-      "surayt_serto": "ܩܰ ܚܘܰܐ",
-      "surayt_serto_unvocalized": "ܩ ܚܘܐ",
+      "surayt_serto": "ܩܰܚܘܰܐ",
+      "surayt_serto_unvocalized": "ܩܚܘܐ",
       "translations": {
-        "nl": "",
+        "nl": "koffie",
         "en": "",
         "de": ""
       },
@@ -30388,7 +29811,7 @@
       "surayt_serto": "ܔ",
       "surayt_serto_unvocalized": "ܔ",
       "translations": {
-        "nl": "",
+        "nl": "Stemhebbende klank, vergelijkbaar met de Engelse uitspraak van j in jungle",
         "en": "",
         "de": ""
       },
@@ -30404,10 +29827,10 @@
       "id": "s_u02_7615039539",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "jëddo",
-      "surayt_serto": "ܔܷ ܕܕܳܐ",
-      "surayt_serto_unvocalized": "ܔ ܕܕܐ",
+      "surayt_serto": "ܔܷܕܕܳܐ",
+      "surayt_serto_unvocalized": "ܔܕܕܐ",
       "translations": {
-        "nl": "",
+        "nl": "grandfather",
         "en": "",
         "de": ""
       },
@@ -30423,10 +29846,10 @@
       "id": "s_u02_7481444425",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "jirane",
-      "surayt_serto": "ܔ ܝܪܰܢܶܐ",
-      "surayt_serto_unvocalized": "ܔ ܝܪܢܐ",
+      "surayt_serto": "ܔܝܪܰܢܶܐ",
+      "surayt_serto_unvocalized": "ܔܝܪܢܐ",
       "translations": {
-        "nl": "",
+        "nl": "buren",
         "en": "",
         "de": ""
       },
@@ -30442,10 +29865,10 @@
       "id": "s_u02_62b8d8e95e",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "fujo",
-      "surayt_serto": "ܦܘ ܔ ܐ",
-      "surayt_serto_unvocalized": "ܦܘ ܔ ܐ",
+      "surayt_serto": "ܦܘܔܐ",
+      "surayt_serto_unvocalized": "ܦܘܔܐ",
       "translations": {
-        "nl": "",
+        "nl": "honingmeloen",
         "en": "",
         "de": ""
       },
@@ -30464,7 +29887,7 @@
       "surayt_serto": "ܩ",
       "surayt_serto_unvocalized": "ܩ",
       "translations": {
-        "nl": "",
+        "nl": "De letter q wordt uitgesproken als de Nederlandse k, maar harder en dieper in de keel",
         "en": "",
         "de": ""
       },
@@ -30480,10 +29903,10 @@
       "id": "s_u02_8a21eba5fd",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "carquwo",
-      "surayt_serto": "ܥܰܪ ܩ ܘܘܐ",
-      "surayt_serto_unvocalized": "ܥܪ ܩ ܘܘܐ",
+      "surayt_serto": "ܥܰܪܩܘܘܐ",
+      "surayt_serto_unvocalized": "ܥܪܩܘܘܐ",
       "translations": {
-        "nl": "",
+        "nl": "hiel",
         "en": "",
         "de": ""
       },
@@ -30502,7 +29925,7 @@
       "surayt_serto": "ܪ",
       "surayt_serto_unvocalized": "ܪ",
       "translations": {
-        "nl": "",
+        "nl": "R-klank met een rollende tong",
         "en": "",
         "de": ""
       },
@@ -30518,10 +29941,10 @@
       "id": "s_u02_a36f35260d",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "rabëc",
-      "surayt_serto": "ܪܰ ܒܷܥ",
-      "surayt_serto_unvocalized": "ܪ ܒܥ",
+      "surayt_serto": "ܪܰܒܷܥ",
+      "surayt_serto_unvocalized": "ܪܒܥ",
       "translations": {
-        "nl": "",
+        "nl": "lente",
         "en": "",
         "de": ""
       },
@@ -30537,10 +29960,10 @@
       "id": "s_u02_32d892296b",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "abro",
-      "surayt_serto": "ܐܰܒ ܪ ܐ",
-      "surayt_serto_unvocalized": "ܐܒ ܪ ܐ",
+      "surayt_serto": "ܐܰܒܪܐ",
+      "surayt_serto_unvocalized": "ܐܒܪܐ",
       "translations": {
-        "nl": "",
+        "nl": "zoon",
         "en": "",
         "de": ""
       },
@@ -30556,10 +29979,10 @@
       "id": "s_u02_8970cd4cb0",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "rastorant",
-      "surayt_serto": "ܪ ܰܣܬܳ ܪܰ ܢܬ",
-      "surayt_serto_unvocalized": "ܪ ܣܬ ܪ ܢܬ",
+      "surayt_serto": "ܪܰܣܬܳܪܰܢܬ",
+      "surayt_serto_unvocalized": "ܪܣܬܪܢܬ",
       "translations": {
-        "nl": "",
+        "nl": "restaurant",
         "en": "",
         "de": ""
       },
@@ -30578,7 +30001,7 @@
       "surayt_serto": "ܣ",
       "surayt_serto_unvocalized": "ܣ",
       "translations": {
-        "nl": "",
+        "nl": "Komt overeen met de stemloze s-klank als in gemis",
         "en": "",
         "de": ""
       },
@@ -30594,10 +30017,10 @@
       "id": "s_u02_2030df37f0",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "sëdro",
-      "surayt_serto": "ܣܷ ܕܪܐ",
-      "surayt_serto_unvocalized": "ܣ ܕܪܐ",
+      "surayt_serto": "ܣܷܕܪܐ",
+      "surayt_serto_unvocalized": "ܣܕܪܐ",
       "translations": {
-        "nl": "",
+        "nl": "klas",
         "en": "",
         "de": ""
       },
@@ -30613,10 +30036,10 @@
       "id": "s_u02_1a0ee1be28",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "sësyo",
-      "surayt_serto": "ܣܷܣ ܝܐ",
-      "surayt_serto_unvocalized": "ܣܣ ܝܐ",
+      "surayt_serto": "ܣܷܣܝܐ",
+      "surayt_serto_unvocalized": "ܣܣܝܐ",
       "translations": {
-        "nl": "",
+        "nl": "paard",
         "en": "",
         "de": ""
       },
@@ -30632,10 +30055,10 @@
       "id": "s_u02_eb3b055e5b",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "nisën",
-      "surayt_serto": "ܢܝ ܣ ܷܢ",
-      "surayt_serto_unvocalized": "ܢܝ ܣ ܢ",
+      "surayt_serto": "ܢܝܣܷܢ",
+      "surayt_serto_unvocalized": "ܢܝܣܢ",
       "translations": {
-        "nl": "",
+        "nl": "april",
         "en": "",
         "de": ""
       },
@@ -30654,7 +30077,7 @@
       "surayt_serto": "ܫ",
       "surayt_serto_unvocalized": "ܫ",
       "translations": {
-        "nl": "",
+        "nl": "Stemloze klank, vergelijkbaar met de Engelse uitspraak van sh in sheep",
         "en": "",
         "de": ""
       },
@@ -30670,10 +30093,10 @@
       "id": "s_u02_3fb4e5aeb4",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "šato",
-      "surayt_serto": "ܫܰ ܬܐ",
-      "surayt_serto_unvocalized": "ܫ ܬܐ",
+      "surayt_serto": "ܫܰܬܐ",
+      "surayt_serto_unvocalized": "ܫܬܐ",
       "translations": {
-        "nl": "",
+        "nl": "jaar",
         "en": "",
         "de": ""
       },
@@ -30689,10 +30112,10 @@
       "id": "s_u02_c0f02a0185",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "dašëšto",
-      "surayt_serto": "ܕܰ ܫܷܫ ܬܐ",
-      "surayt_serto_unvocalized": "ܕ ܫܫ ܬܐ",
+      "surayt_serto": "ܕܰܫܷܫܬܐ",
+      "surayt_serto_unvocalized": "ܕܫܫܬܐ",
       "translations": {
-        "nl": "",
+        "nl": "rijstepap",
         "en": "",
         "de": ""
       },
@@ -30708,10 +30131,10 @@
       "id": "s_u02_ae6d888ee3",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "gušmo",
-      "surayt_serto": "ܓܘ ܫ ܡܐ",
-      "surayt_serto_unvocalized": "ܓܘ ܫ ܡܐ",
+      "surayt_serto": "ܓܘܫܡܐ",
+      "surayt_serto_unvocalized": "ܓܘܫܡܐ",
       "translations": {
-        "nl": "",
+        "nl": "lichaam",
         "en": "",
         "de": ""
       },
@@ -30730,7 +30153,7 @@
       "surayt_serto": "ܨ",
       "surayt_serto_unvocalized": "ܨ",
       "translations": {
-        "nl": "",
+        "nl": "(Gevelariseerde) ṣ-klank uitgesproken vanuit de achterkant van de tong",
         "en": "",
         "de": ""
       },
@@ -30746,10 +30169,10 @@
       "id": "s_u02_bc59815ed0",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "ṣafro",
-      "surayt_serto": "ܨܰ ܦܪܐ",
-      "surayt_serto_unvocalized": "ܨ ܦܪܐ",
+      "surayt_serto": "ܨܰܦܪܐ",
+      "surayt_serto_unvocalized": "ܨܦܪܐ",
       "translations": {
-        "nl": "",
+        "nl": "ochtend",
         "en": "",
         "de": ""
       },
@@ -30765,10 +30188,10 @@
       "id": "s_u02_5e9f80232e",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "ṣërto",
-      "surayt_serto": "ܨܷ ܪܬܐ",
-      "surayt_serto_unvocalized": "ܨ ܪܬܐ",
+      "surayt_serto": "ܨܷܪܬܐ",
+      "surayt_serto_unvocalized": "ܨܪܬܐ",
       "translations": {
-        "nl": "",
+        "nl": "afbeelding",
         "en": "",
         "de": ""
       },
@@ -30784,10 +30207,10 @@
       "id": "s_u02_3154c2cf19",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "caṣriye",
-      "surayt_serto": "ܥܰ ܨ ܪܝـܝܶܐ",
-      "surayt_serto_unvocalized": "ܥ ܨ ܪܝـܝܐ",
+      "surayt_serto": "ܥܰܨܪܝـܝܶܐ",
+      "surayt_serto_unvocalized": "ܥܨܪܝـܝܐ",
       "translations": {
-        "nl": "",
+        "nl": "avond",
         "en": "",
         "de": ""
       },
@@ -30806,7 +30229,7 @@
       "surayt_serto": "ܛ",
       "surayt_serto_unvocalized": "ܛ",
       "translations": {
-        "nl": "",
+        "nl": "(Gevelariseerde) ṭ-klank uitgesproken vanuit de achterkant van de tong",
         "en": "",
         "de": ""
       },
@@ -30822,10 +30245,10 @@
       "id": "s_u02_8d0438392a",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "ṭëbbax",
-      "surayt_serto": "ܛܷ ܒܒܰܟܹ",
-      "surayt_serto_unvocalized": "ܛ ܒܒܟ",
+      "surayt_serto": "ܛܷܒܒܰܟܹ",
+      "surayt_serto_unvocalized": "ܛܒܒܟ",
       "translations": {
-        "nl": "",
+        "nl": "augustus",
         "en": "",
         "de": ""
       },
@@ -30841,10 +30264,10 @@
       "id": "s_u02_70686a5b34",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "bayṭar",
-      "surayt_serto": "ܒܰܝ ܛܰ ܪ",
-      "surayt_serto_unvocalized": "ܒܝ ܛ ܪ",
+      "surayt_serto": "ܒܰܝܛܰܪ",
+      "surayt_serto_unvocalized": "ܒܝܛܪ",
       "translations": {
-        "nl": "",
+        "nl": "dierenarts",
         "en": "",
         "de": ""
       },
@@ -30860,10 +30283,10 @@
       "id": "s_u02_84342ea6f8",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "qaṭiro",
-      "surayt_serto": "ܩܰ ܛ ܝܪܐ",
-      "surayt_serto_unvocalized": "ܩ ܛ ܝܪܐ",
+      "surayt_serto": "ܩܰܛܝܪܐ",
+      "surayt_serto_unvocalized": "ܩܛܝܪܐ",
       "translations": {
-        "nl": "",
+        "nl": "yoghurt",
         "en": "",
         "de": ""
       },
@@ -30882,7 +30305,7 @@
       "surayt_serto": "ܬܹ",
       "surayt_serto_unvocalized": "ܬ",
       "translations": {
-        "nl": "",
+        "nl": "Stemloze klank, vergelijkbaar met de Engelse uitspraak van th in thousand",
         "en": "",
         "de": ""
       },
@@ -30898,10 +30321,10 @@
       "id": "s_u02_7916fc1bf9",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "iqarṯo",
-      "surayt_serto": "ܐܝܩܰܪ ܬ݂ ܐ",
-      "surayt_serto_unvocalized": "ܐܝܩܪ ܬ݂ ܐ",
+      "surayt_serto": "ܐܝܩܰܪܬ݂ܐ",
+      "surayt_serto_unvocalized": "ܐܝܩܪܬ݂ܐ",
       "translations": {
-        "nl": "",
+        "nl": "familie",
         "en": "",
         "de": ""
       },
@@ -30917,10 +30340,10 @@
       "id": "s_u02_72b36a4de2",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "aṯto",
-      "surayt_serto": "ܐܰ ܬ݂ ܬܐ",
-      "surayt_serto_unvocalized": "ܐ ܬ݂ ܬܐ",
+      "surayt_serto": "ܐܰܬ݂ܬܐ",
+      "surayt_serto_unvocalized": "ܐܬ݂ܬܐ",
       "translations": {
-        "nl": "",
+        "nl": "vrouw",
         "en": "",
         "de": ""
       },
@@ -30936,10 +30359,10 @@
       "id": "s_u02_ed6a3973a6",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "barṯo",
-      "surayt_serto": "ܒܰܪ ܬܹ ܐ",
-      "surayt_serto_unvocalized": "ܒܪ ܬ ܐ",
+      "surayt_serto": "ܒܰܪܬܹܐ",
+      "surayt_serto_unvocalized": "ܒܪܬܐ",
       "translations": {
-        "nl": "",
+        "nl": "dochter",
         "en": "",
         "de": ""
       },
@@ -30958,7 +30381,7 @@
       "surayt_serto": "ܒ݂",
       "surayt_serto_unvocalized": "ܒ݂",
       "translations": {
-        "nl": "",
+        "nl": "Stemhebbende klank, vergelijkbaar met de Engelse uitspraak vanv in very",
         "en": "",
         "de": ""
       },
@@ -30974,10 +30397,10 @@
       "id": "s_u02_ed3f29fee9",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "villa",
-      "surayt_serto": "ܒ݂ ܝܠܠܰܐ",
-      "surayt_serto_unvocalized": "ܒ݂ ܝܠܠܐ",
+      "surayt_serto": "ܒ݂ܝܠܠܰܐ",
+      "surayt_serto_unvocalized": "ܒ݂ܝܠܠܐ",
       "translations": {
-        "nl": "",
+        "nl": "villa",
         "en": "",
         "de": ""
       },
@@ -30993,10 +30416,10 @@
       "id": "s_u02_2de374586a",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "Viyana",
-      "surayt_serto": "ܒ̣ ܝܝܰܢܰܐ",
-      "surayt_serto_unvocalized": "ܒ̣ ܝܝܢܐ",
+      "surayt_serto": "ܒ̣ܝܝܰܢܰܐ",
+      "surayt_serto_unvocalized": "ܒ̣ܝܝܢܐ",
       "translations": {
-        "nl": "",
+        "nl": "Wenen",
         "en": "",
         "de": ""
       },
@@ -31012,10 +30435,10 @@
       "id": "s_u02_c32fcc23c1",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "talavizyon",
-      "surayt_serto": "ܬܰܠܰ ܒܹ ܝܙܝܳܢ",
-      "surayt_serto_unvocalized": "ܬܠ ܒ ܝܙܝܢ",
+      "surayt_serto": "ܬܰܠܰܒܹܝܙܝܳܢ",
+      "surayt_serto_unvocalized": "ܬܠܒܝܙܝܢ",
       "translations": {
-        "nl": "",
+        "nl": "televisie",
         "en": "",
         "de": ""
       },
@@ -31034,7 +30457,7 @@
       "surayt_serto": "ܘ",
       "surayt_serto_unvocalized": "ܘ",
       "translations": {
-        "nl": "",
+        "nl": "Stemhebbende klank, vergelijkbaar met de Engelse uitspraak van w in what",
         "en": "",
         "de": ""
       },
@@ -31050,10 +30473,10 @@
       "id": "s_u02_979db5733d",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "ḥawro",
-      "surayt_serto": "ܚܰ ܘ ܪܐ",
-      "surayt_serto_unvocalized": "ܚ ܘ ܪܐ",
+      "surayt_serto": "ܚܰܘܪܐ",
+      "surayt_serto_unvocalized": "ܚܘܪܐ",
       "translations": {
-        "nl": "",
+        "nl": "vriend",
         "en": "",
         "de": ""
       },
@@ -31069,10 +30492,10 @@
       "id": "s_u02_2da0105e3f",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "wacdo",
-      "surayt_serto": "ܘܰ ܥܕܐ",
-      "surayt_serto_unvocalized": "ܘ ܥܕܐ",
+      "surayt_serto": "ܘܰܥܕܐ",
+      "surayt_serto_unvocalized": "ܘܥܕܐ",
       "translations": {
-        "nl": "",
+        "nl": "afspraak",
         "en": "",
         "de": ""
       },
@@ -31088,10 +30511,10 @@
       "id": "s_u02_cdd982e024",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "cawodo",
-      "surayt_serto": "ܥܰ ܘܳ ܕܐ",
-      "surayt_serto_unvocalized": "ܥ ܘ ܕܐ",
+      "surayt_serto": "ܥܰܘܳܕܐ",
+      "surayt_serto_unvocalized": "ܥܘܕܐ",
       "translations": {
-        "nl": "",
+        "nl": "medewerker",
         "en": "",
         "de": ""
       },
@@ -31110,7 +30533,7 @@
       "surayt_serto": "ܟ݂",
       "surayt_serto_unvocalized": "ܟ݂",
       "translations": {
-        "nl": "",
+        "nl": "Stemloze klank vergelijkbaar met de g of ch als in melig of vocht",
         "en": "",
         "de": ""
       },
@@ -31126,10 +30549,10 @@
       "id": "s_u02_6eeb422a6e",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "xabro",
-      "surayt_serto": "ܟ݂ܰ ܒܪܐ",
-      "surayt_serto_unvocalized": "ܟ݂ ܒܪܐ",
+      "surayt_serto": "ܟ݂ܰܒܪܐ",
+      "surayt_serto_unvocalized": "ܟ݂ܒܪܐ",
       "translations": {
-        "nl": "",
+        "nl": "woord",
         "en": "",
         "de": ""
       },
@@ -31145,10 +30568,10 @@
       "id": "s_u02_867f1fc7cf",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "dmoxo",
-      "surayt_serto": "ܕܡܳ ܟ݂ ܐ",
-      "surayt_serto_unvocalized": "ܕܡ ܟ݂ ܐ",
+      "surayt_serto": "ܕܡܳܟ݂ܐ",
+      "surayt_serto_unvocalized": "ܕܡܟ݂ܐ",
       "translations": {
-        "nl": "",
+        "nl": "slaap",
         "en": "",
         "de": ""
       },
@@ -31164,10 +30587,10 @@
       "id": "s_u02_6bf5b96d4f",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "maṭbax",
-      "surayt_serto": "ܡܰܛܒܰ ܟ݂",
-      "surayt_serto_unvocalized": "ܡܛܒ ܟ݂",
+      "surayt_serto": "ܡܰܛܒܰܟ݂",
+      "surayt_serto_unvocalized": "ܡܛܒܟ݂",
       "translations": {
-        "nl": "",
+        "nl": "keuken",
         "en": "",
         "de": ""
       },
@@ -31186,7 +30609,7 @@
       "surayt_serto": "ܙ",
       "surayt_serto_unvocalized": "ܙ",
       "translations": {
-        "nl": "",
+        "nl": "Onveranderd vergelijkbaar met de z",
         "en": "",
         "de": ""
       },
@@ -31202,10 +30625,10 @@
       "id": "s_u02_32e397ec02",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "zabno",
-      "surayt_serto": "ܙܰ ܒܢܐ",
-      "surayt_serto_unvocalized": "ܙ ܒܢܐ",
+      "surayt_serto": "ܙܰܒܢܐ",
+      "surayt_serto_unvocalized": "ܙܒܢܐ",
       "translations": {
-        "nl": "",
+        "nl": "tijd",
         "en": "",
         "de": ""
       },
@@ -31221,10 +30644,10 @@
       "id": "s_u02_79e7610241",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "mazlo",
-      "surayt_serto": "ܡܰ ܙ ܠـܐ",
-      "surayt_serto_unvocalized": "ܡ ܙ ܠـܐ",
+      "surayt_serto": "ܡܰܙܠـܐ",
+      "surayt_serto_unvocalized": "ܡܙܠـܐ",
       "translations": {
-        "nl": "",
+        "nl": "vertrek",
         "en": "",
         "de": ""
       },
@@ -31240,10 +30663,10 @@
       "id": "s_u02_2287741d9b",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "cezo",
-      "surayt_serto": "ܥܶ ܙ ܐ",
-      "surayt_serto_unvocalized": "ܥ ܙ ܐ",
+      "surayt_serto": "ܥܶܙܐ",
+      "surayt_serto_unvocalized": "ܥܙܐ",
       "translations": {
-        "nl": "",
+        "nl": "geit",
         "en": "",
         "de": ""
       },
@@ -31262,7 +30685,7 @@
       "surayt_serto": "ܙ̰",
       "surayt_serto_unvocalized": "ܙ̰",
       "translations": {
-        "nl": "",
+        "nl": "Stemhebbende sh-klank, vergelijkbaar met de g van gelei",
         "en": "",
         "de": ""
       },
@@ -31278,10 +30701,10 @@
       "id": "s_u02_d8ff11d2a1",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "žäbaše",
-      "surayt_serto": "ܙܱ̰ ܒܰܫܶܐ",
-      "surayt_serto_unvocalized": "ܙ̰ ܒܫܐ",
+      "surayt_serto": "ܙܱ̰ܒܰܫܶܐ",
+      "surayt_serto_unvocalized": "ܙ̰ܒܫܐ",
       "translations": {
-        "nl": "",
+        "nl": "watermeloen",
         "en": "",
         "de": ""
       },
@@ -31297,10 +30720,10 @@
       "id": "s_u02_c112843b37",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "Aržantin",
-      "surayt_serto": "ܐܰܪ ܙ̰ܰ ܢܬܝܢ",
-      "surayt_serto_unvocalized": "ܐܪ ܙ̰ ܢܬܝܢ",
+      "surayt_serto": "ܐܰܪܙ̰ܰܢܬܝܢ",
+      "surayt_serto_unvocalized": "ܐܪܙ̰ܢܬܝܢ",
       "translations": {
-        "nl": "",
+        "nl": "Argentijn",
         "en": "",
         "de": ""
       },
@@ -31316,10 +30739,10 @@
       "id": "s_u02_b8c1824136",
       "lesson_id": "lesson_02_olafbeth-2",
       "surayt_lat": "dëžmën",
-      "surayt_serto": "ܕܷ ܙ̰ ܡܷܢ",
-      "surayt_serto_unvocalized": "ܕ ܙ̰ ܡܢ",
+      "surayt_serto": "ܕܷܙ̰ܡܷܢ",
+      "surayt_serto_unvocalized": "ܕܙ̰ܡܢ",
       "translations": {
-        "nl": "",
+        "nl": "vijand",
         "en": "",
         "de": ""
       },
@@ -31329,6 +30752,776 @@
       "audio_local": "audio/sentences/s_u02_b8c1824136.mp3",
       "word_tokens": [
         "dëžmën"
+      ]
+    },
+    {
+      "id": "s_u03_b3ee167310",
+      "lesson_id": "lesson_03_slomo",
+      "surayt_lat": "Šlomo",
+      "surayt_serto": "ܫܠܳܡܐ",
+      "surayt_serto_unvocalized": "ܫܠܡܐ",
+      "translations": {
+        "nl": "Hallo",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "begroetingen",
+      "audio_url": "https://textbook.surayt.com/files/21211.mp3",
+      "audio_local": "audio/sentences/s_u03_b3ee167310.mp3",
+      "word_tokens": [
+        "Šlomo"
+      ]
+    },
+    {
+      "id": "s_u03_34ee3f181d",
+      "lesson_id": "lesson_03_slomo",
+      "surayt_lat": "B ḥa yawmo u Afrem konofaq li šuqo. Koloqe bi Saro w u Aday.",
+      "surayt_serto": "ܒܚܰܐ ܝܰܘܡܐ ܐܘ ܐܰܦܪܶܡ ܟܳܢܳܦܰܩ ܠܝ ܫܘܩܐ. ܟܳܠܳـܩܶܐ ܒܝ ܣܰܪܐ ܘܒܘ ܐܰܕܰܝ.",
+      "surayt_serto_unvocalized": "ܒܚܐ ܝܘܡܐ ܐܘ ܐܦܪܡ ܟܢܦܩ ܠܝ ܫܘܩܐ. ܟܠـܩܐ ܒܝ ܣܪܐ ܘܒܘ ܐܕܝ.",
+      "translations": {
+        "nl": "Op een dag gaat Afrem naar de stad . Hij ontmoet Saro en Aday.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "begroetingen",
+      "audio_url": "https://textbook.surayt.com/files/21214.mp3",
+      "audio_local": "audio/sentences/s_u03_34ee3f181d.mp3",
+      "word_tokens": [
+        "B",
+        "ḥa",
+        "yawmo",
+        "u",
+        "Afrem",
+        "konofaq",
+        "li",
+        "šuqo",
+        "Koloqe",
+        "bi",
+        "Saro",
+        "w",
+        "u",
+        "Aday"
+      ]
+    },
+    {
+      "id": "s_u03_784d021808",
+      "lesson_id": "lesson_03_slomo",
+      "surayt_lat": "Drele šlomo aclayye. Bëṯër me dë mšayalle bu šlomo dë ḥḏoḏe, friši w kul ḥa azze lu cwodayḏe.",
+      "surayt_serto": "ܕܪܶܠܶܗ ܫܠܳܡܐ ܐܰܥܠܰܝـܝܶܗ. ܒܷܬ݂ܷܪ ܡܶܐ ܕܷܡܫܰܝܰܠܠܶܗ ܒܘ ܫܠܳܡܐ ܕܷܚܕ݂ܳܕ݂ܶܐ، ܦܪܝܫܝ ܘܟܘܠ ܚܰܐ ܐܰܙܙܶܗ ܠܘ ܥܘܳܕܰܝܕ݂ܶܗ.",
+      "surayt_serto_unvocalized": "ܕܪܠܗ ܫܠܡܐ ܐܥܠܝـܝܗ. ܒܬ݂ܪ ܡܐ ܕܡܫܝܠܠܗ ܒܘ ܫܠܡܐ ܕܚܕ݂ܕ݂ܐ، ܦܪܝܫܝ ܘܟܘܠ ܚܐ ܐܙܙܗ ܠܘ ܥܘܕܝܕ݂ܗ.",
+      "translations": {
+        "nl": "Hij begroette hen. Nadat ze een kort gesprek hadden gevoerd, namen ze afscheid en ieder ging naar zijn werk.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "begroetingen",
+      "audio_url": "https://textbook.surayt.com/files/21213.mp3",
+      "audio_local": "audio/sentences/s_u03_784d021808.mp3",
+      "word_tokens": [
+        "Drele",
+        "šlomo",
+        "aclayye",
+        "Bëṯër",
+        "me",
+        "dë",
+        "mšayalle",
+        "bu",
+        "šlomo",
+        "dë",
+        "ḥḏoḏe",
+        "friši",
+        "w",
+        "kul",
+        "ḥa",
+        "azze",
+        "lu",
+        "cwodayḏe"
+      ]
+    },
+    {
+      "id": "s_u03_394de5e296",
+      "lesson_id": "lesson_03_slomo",
+      "surayt_lat": "Maṣëṯ ucdo cal u mamlo d hawi baynoṯayye:",
+      "surayt_serto": "ܡܰܨܷܬ݂ ܐܘܥܕܐ ܥܰܠ ܐܘ ܡܰܡܠܐ ܕܗܰܘܝ ܒܰܝܢܳܬ݂ܰܝـܝܶܗ:",
+      "surayt_serto_unvocalized": "ܡܨܬ݂ ܐܘܥܕܐ ܥܠ ܐܘ ܡܡܠܐ ܕܗܘܝ ܒܝܢܬ݂ܝـܝܗ:",
+      "translations": {
+        "nl": "Luister nu naar het gesprek dat zij gevoerd hebben:",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "begroetingen",
+      "audio_url": "https://textbook.surayt.com/files/21212.mp3",
+      "audio_local": "audio/sentences/s_u03_394de5e296.mp3",
+      "word_tokens": [
+        "Maṣëṯ",
+        "ucdo",
+        "cal",
+        "u",
+        "mamlo",
+        "d",
+        "hawi",
+        "baynoṯayye"
+      ]
+    },
+    {
+      "id": "s_u04_7916fc1bf9",
+      "lesson_id": "lesson_04_iqartho",
+      "surayt_lat": "Iqarṯo",
+      "surayt_serto": "ܐܝܩܰܪܬ̣ܐ",
+      "surayt_serto_unvocalized": "ܐܝܩܪܬ̣ܐ",
+      "translations": {
+        "nl": "",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/21125.mp3",
+      "audio_local": "audio/sentences/s_u04_7916fc1bf9.mp3",
+      "word_tokens": [
+        "Iqarṯo"
+      ]
+    },
+    {
+      "id": "s_u04_09fb14b45c",
+      "lesson_id": "lesson_04_iqartho",
+      "surayt_lat": "Haṯe iqarṯo Suryayto yo.",
+      "surayt_serto": "ܗܰܬ݂ܶܐ ܐܝܩܰܪܬ݂ܐ ܣܘܪܝܰܝܬܐ ܝܐ.",
+      "surayt_serto_unvocalized": "ܗܬ݂ܐ ܐܝܩܪܬ݂ܐ ܣܘܪܝܝܬܐ ܝܐ.",
+      "translations": {
+        "nl": "Dit is een Aramese / Assyrische familie.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/16474.mp3",
+      "audio_local": "audio/sentences/s_u04_09fb14b45c.mp3",
+      "word_tokens": [
+        "Haṯe",
+        "iqarṯo",
+        "Suryayto",
+        "yo"
+      ]
+    },
+    {
+      "id": "s_u04_631bf4f3dd",
+      "lesson_id": "lesson_04_iqartho",
+      "surayt_lat": "Ban ëšne daš šawciyat aṯyo me Mëḏyaḏ b Ṭurcabdin l Holanda.",
+      "surayt_serto": "ܒܰܢ ܐܷܫܢܶܐ ܕܰܫ ܫܰܘܥܝـܝܰܬ ܐܰܬ݂ܝܐ ܡܶܐ ܡܷܕ݂ܝܰܕ݂ ܒܛܘܪܥܰܒܕܝܢ ܠܗܳܠܰܢܕܰܐ.",
+      "surayt_serto_unvocalized": "ܒܢ ܐܫܢܐ ܕܫ ܫܘܥܝـܝܬ ܐܬ݂ܝܐ ܡܐ ܡܕ݂ܝܕ݂ ܒܛܘܪܥܒܕܝܢ ܠܗܠܢܕܐ.",
+      "translations": {
+        "nl": "In de jaren zeventig kwam ze uit Midyat in Turabdin, naar Nederland.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/16475.mp3",
+      "audio_local": "audio/sentences/s_u04_631bf4f3dd.mp3",
+      "word_tokens": [
+        "Ban",
+        "ëšne",
+        "daš",
+        "šawciyat",
+        "aṯyo",
+        "me",
+        "Mëḏyaḏ",
+        "b",
+        "Ṭurcabdin",
+        "l",
+        "Holanda"
+      ]
+    },
+    {
+      "id": "s_u04_3b6cc2fa91",
+      "lesson_id": "lesson_04_iqartho",
+      "surayt_lat": "Bu zabnawo ġalabe iqroṯe Suryoye nafiqiwa me Ṭurcabdin, miḏe d këtwa qëṭre.",
+      "surayt_serto": "ܒܘ ܙܰܒܢܰܘܐ ܓ݂ܰܠܰܒܶܐ ܐܝܩܪܳܬ݂ܶܐ ܣܘܪܝܳܝܶܐ ܢܰܦܝܩܝܘܰܐ ܡܶܐ ܛܘܪܥܰܒܕܝܢ، ܡܝܕ݂ܶܐ ܕܟܷܬܘܰܐ ܩܷܛܪܶܐ.",
+      "surayt_serto_unvocalized": "ܒܘ ܙܒܢܘܐ ܓ݂ܠܒܐ ܐܝܩܪܬ݂ܐ ܣܘܪܝܝܐ ܢܦܝܩܝܘܐ ܡܐ ܛܘܪܥܒܕܝܢ، ܡܝܕ݂ܐ ܕܟܬܘܐ ܩܛܪܐ.",
+      "translations": {
+        "nl": "In die tijd waren veel Aramese / Assyrische gezinnen vertrokken uit Turabdin, omdat er problemen waren.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/16476.mp3",
+      "audio_local": "audio/sentences/s_u04_3b6cc2fa91.mp3",
+      "word_tokens": [
+        "Bu",
+        "zabnawo",
+        "ġalabe",
+        "iqroṯe",
+        "Suryoye",
+        "nafiqiwa",
+        "me",
+        "Ṭurcabdin",
+        "miḏe",
+        "d",
+        "këtwa",
+        "qëṭre"
+      ]
+    },
+    {
+      "id": "s_u04_2f1a1ce804",
+      "lesson_id": "lesson_04_iqartho",
+      "surayt_lat": "Ucdo i iqarṯaṯe markawla ruḥa b Holanda.",
+      "surayt_serto": "ܐܘܥܕܐ ܐܝ ܐܝܩܰܪܬ݂ܰܬ݂ܶܐ ܡܰܪܟܰܘܠܰܗ ܪܘܚܰܗ ܒܗܳܠܰܢܕܰܐ.",
+      "surayt_serto_unvocalized": "ܐܘܥܕܐ ܐܝ ܐܝܩܪܬ݂ܬ݂ܐ ܡܪܟܘܠܗ ܪܘܚܗ ܒܗܠܢܕܐ.",
+      "translations": {
+        "nl": "Nu heeft deze familie zich in Nederland gevestigd.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/16477.mp3",
+      "audio_local": "audio/sentences/s_u04_2f1a1ce804.mp3",
+      "word_tokens": [
+        "Ucdo",
+        "i",
+        "iqarṯaṯe",
+        "markawla",
+        "ruḥa",
+        "b",
+        "Holanda"
+      ]
+    },
+    {
+      "id": "s_u04_72f758bde4",
+      "lesson_id": "lesson_04_iqartho",
+      "surayt_lat": "U babo w i emo di iqarṯo kocawdi w an nacime këzzën li madrašto.",
+      "surayt_serto": "ܐܘ ܒܰܒܐ ܘܐܝ ܐܶܡܐ ܕܝ ܐܝܩܰܪܬ݂ܐ ܟܳܥܰܘܕܝ ܘܐܰܢ ܢܰܥܝܡܶܐ ܟܐܷܙܙܷܢ ܠܝ ܡܰܕܪܰܫܬܐ.",
+      "surayt_serto_unvocalized": "ܐܘ ܒܒܐ ܘܐܝ ܐܡܐ ܕܝ ܐܝܩܪܬ݂ܐ ܟܥܘܕܝ ܘܐܢ ܢܥܝܡܐ ܟܐܙܙܢ ܠܝ ܡܕܪܫܬܐ.",
+      "translations": {
+        "nl": "De vader en de moeder van het gezin werken en de kinderen gaan naar school.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/16478.mp3",
+      "audio_local": "audio/sentences/s_u04_72f758bde4.mp3",
+      "word_tokens": [
+        "U",
+        "babo",
+        "w",
+        "i",
+        "emo",
+        "di",
+        "iqarṯo",
+        "kocawdi",
+        "w",
+        "an",
+        "nacime",
+        "këzzën",
+        "li",
+        "madrašto"
+      ]
+    },
+    {
+      "id": "s_u04_41c2249857",
+      "lesson_id": "lesson_04_iqartho",
+      "surayt_lat": "Hawxa kocayši ḥaye cadi b Holanda.",
+      "surayt_serto": "ܗܰܘܟ݂ܰܐ ܟܳܥܰܝܫܝ ܚܰܝܶܐ ܥܰܕܝ ܒܗܳܠܰܢܕܰܐ.",
+      "surayt_serto_unvocalized": "ܗܘܟ݂ܐ ܟܥܝܫܝ ܚܝܐ ܥܕܝ ܒܗܠܢܕܐ.",
+      "translations": {
+        "nl": "Zo leven ze een gewoon leven in Nederland.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/16479.mp3",
+      "audio_local": "audio/sentences/s_u04_41c2249857.mp3",
+      "word_tokens": [
+        "Hawxa",
+        "kocayši",
+        "ḥaye",
+        "cadi",
+        "b",
+        "Holanda"
+      ]
+    },
+    {
+      "id": "s_u05_358726636d",
+      "lesson_id": "lesson_05_madrasto",
+      "surayt_lat": "Madrašto",
+      "surayt_serto": "ܡܰܕܪܰܫܬܐ",
+      "surayt_serto_unvocalized": "ܡܕܪܫܬܐ",
+      "translations": {
+        "nl": "Schule",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/23583.mp3",
+      "audio_local": "audio/sentences/s_u05_358726636d.mp3",
+      "word_tokens": [
+        "Madrašto"
+      ]
+    },
+    {
+      "id": "s_u05_c0c84529d6",
+      "lesson_id": "lesson_05_madrasto",
+      "surayt_lat": "I madrašto dukṯo du yulfono yo.",
+      "surayt_serto": "ܐܝ ܡܰܕܪܰܫܬܐ ܕܘܟܬ݂ܐ ܕܘ ܝܘܠܦܳܢܐ ܝܐ.",
+      "surayt_serto_unvocalized": "ܐܝ ܡܕܪܫܬܐ ܕܘܟܬ݂ܐ ܕܘ ܝܘܠܦܢܐ ܝܐ.",
+      "translations": {
+        "nl": "De school is een plaats om te leren.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/16827.mp3",
+      "audio_local": "audio/sentences/s_u05_c0c84529d6.mp3",
+      "word_tokens": [
+        "I",
+        "madrašto",
+        "dukṯo",
+        "du",
+        "yulfono",
+        "yo"
+      ]
+    },
+    {
+      "id": "s_u05_bb062c353c",
+      "lesson_id": "lesson_05_madrasto",
+      "surayt_lat": "Kibe ḥa yolaf w molaf eba.",
+      "surayt_serto": "ܟܝܒܶܗ ܚܰܐ ܝܳܠܰܦ ܘܡܳܠܰܦ ܐܶܒܰܗ.",
+      "surayt_serto_unvocalized": "ܟܝܒܗ ܚܐ ܝܠܦ ܘܡܠܦ ܐܒܗ.",
+      "translations": {
+        "nl": "Men kan daar leren en onderwijzen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/16828.mp3",
+      "audio_local": "audio/sentences/s_u05_bb062c353c.mp3",
+      "word_tokens": [
+        "Kibe",
+        "ḥa",
+        "yolaf",
+        "w",
+        "molaf",
+        "eba"
+      ]
+    },
+    {
+      "id": "s_u05_e30f0f7866",
+      "lesson_id": "lesson_05_madrasto",
+      "surayt_lat": "Meqëm d howe u Aday malfono b madrašto Holandayto, mšarele d yolaf lišono Holandoyo.",
+      "surayt_serto": "ܡܶܩܷܡ ܕܗܳܘܶܐ ܐܘ ܐܰܕܰܝ ܡܰܠܦܳܢܐ ܒܡܰܕܪܰܫܬܐ ܗܳܠܰܢܕܰܝܬܐ، ܡܫܰܪܶܠܶܗ ܕܝܳܠܰܦ ܠܝܫܳܢܐ ܗܳܠܰܢܕܳܝܐ.",
+      "surayt_serto_unvocalized": "ܡܩܡ ܕܗܘܐ ܐܘ ܐܕܝ ܡܠܦܢܐ ܒܡܕܪܫܬܐ ܗܠܢܕܝܬܐ، ܡܫܪܠܗ ܕܝܠܦ ܠܝܫܢܐ ܗܠܢܕܝܐ.",
+      "translations": {
+        "nl": "Voordat Aday leraar werd op een Nederlandse school, is hij begonnen de Nederlandse taal te leren.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/16829.mp3",
+      "audio_local": "audio/sentences/s_u05_e30f0f7866.mp3",
+      "word_tokens": [
+        "Meqëm",
+        "d",
+        "howe",
+        "u",
+        "Aday",
+        "malfono",
+        "b",
+        "madrašto",
+        "Holandayto",
+        "mšarele",
+        "d",
+        "yolaf",
+        "lišono",
+        "Holandoyo"
+      ]
+    },
+    {
+      "id": "s_u05_39224fdf30",
+      "lesson_id": "lesson_05_madrasto",
+      "surayt_lat": "Azze l dawro du lišono w b cayni zabno yalëf cal u šbilo du yulfono b Holanda.",
+      "surayt_serto": "ܐܰܙܙܶܗ ܠܕܰܘܪܐ ܕܘ ܠܝܫܳܢܐ ܘܒܥܰܝܢܝ ܙܰܒܢܐ ܝܰܠܷܦ ܥܰܠ ܐܘ ܫܒܝܠܐ ܕܘ ܝܘܠܦܳܢܐ ܒܗܳܠܰܢܕܰܐ.",
+      "surayt_serto_unvocalized": "ܐܙܙܗ ܠܕܘܪܐ ܕܘ ܠܝܫܢܐ ܘܒܥܝܢܝ ܙܒܢܐ ܝܠܦ ܥܠ ܐܘ ܫܒܝܠܐ ܕܘ ܝܘܠܦܢܐ ܒܗܠܢܕܐ.",
+      "translations": {
+        "nl": "Hij heeft een taalcursus gevolgd en tegelijkertijd heeft hij over het Nederlandse onderwijs systeem geleerd.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/16830.mp3",
+      "audio_local": "audio/sentences/s_u05_39224fdf30.mp3",
+      "word_tokens": [
+        "Azze",
+        "l",
+        "dawro",
+        "du",
+        "lišono",
+        "w",
+        "b",
+        "cayni",
+        "zabno",
+        "yalëf",
+        "cal",
+        "u",
+        "šbilo",
+        "du",
+        "yulfono",
+        "b",
+        "Holanda"
+      ]
+    },
+    {
+      "id": "s_u05_47b992c05d",
+      "lesson_id": "lesson_05_madrasto",
+      "surayt_lat": "Hawxa u Aday mḥaḏarle ruḥe lu cwodo.",
+      "surayt_serto": "ܗܰܘܟ݂ܰܐ ܐܘ ܐܰܕܰܝ ܡܚܰܕ݂ܰܪܠܶܗ ܪܘܚܶܗ ܠܘ ܥܘܳܕܐ.",
+      "surayt_serto_unvocalized": "ܗܘܟ݂ܐ ܐܘ ܐܕܝ ܡܚܕ݂ܪܠܗ ܪܘܚܗ ܠܘ ܥܘܕܐ.",
+      "translations": {
+        "nl": "Zo heeft Aday zich voorbereid op het werken.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/16831.mp3",
+      "audio_local": "audio/sentences/s_u05_47b992c05d.mp3",
+      "word_tokens": [
+        "Hawxa",
+        "u",
+        "Aday",
+        "mḥaḏarle",
+        "ruḥe",
+        "lu",
+        "cwodo"
+      ]
+    },
+    {
+      "id": "s_u06_b09966bdf0",
+      "lesson_id": "lesson_06_bayto",
+      "surayt_lat": "Bayto",
+      "surayt_serto": "ܒܰܝܬܐ",
+      "surayt_serto_unvocalized": "ܒܝܬܐ",
+      "translations": {
+        "nl": "",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/17314.mp3",
+      "audio_local": "audio/sentences/s_u06_b09966bdf0.mp3",
+      "word_tokens": [
+        "Bayto"
+      ]
+    },
+    {
+      "id": "s_u06_8723f257ad",
+      "lesson_id": "lesson_06_bayto",
+      "surayt_lat": "I iqarṯo d Be Marawge këtla arbco nacime.",
+      "surayt_serto": "ܐܝ ܐܝܩܰܪܬ݂ܐ ܕܒܶܐ ܡܰܪܰܘܓܶܐ ܟܷܬܠܰܗ ܐܰܪܒܥܐ ܢܰܥܝܡܶܐ.",
+      "surayt_serto_unvocalized": "ܐܝ ܐܝܩܪܬ݂ܐ ܕܒܐ ܡܪܘܓܐ ܟܬܠܗ ܐܪܒܥܐ ܢܥܝܡܐ.",
+      "translations": {
+        "nl": "Het gezin Be Marawge heeft vier kinderen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/17315.mp3",
+      "audio_local": "audio/sentences/s_u06_8723f257ad.mp3",
+      "word_tokens": [
+        "I",
+        "iqarṯo",
+        "d",
+        "Be",
+        "Marawge",
+        "këtla",
+        "arbco",
+        "nacime"
+      ]
+    },
+    {
+      "id": "s_u06_a6281465ac",
+      "lesson_id": "lesson_06_bayto",
+      "surayt_lat": "I Saro w u Aday cawode ne w koyëtwi b bayto b Amsterdam.",
+      "surayt_serto": "ܐܝ ܣܰܪܐ ܘܐܘ ܐܰܕܰܝ ܥܰܘܳܕܶܐ ܢܶܐ ܘܟܳܝܷܬܘܝ ܒܒܰܝܬܐ ܒܐܰܡܣܬܷܪܕܰܡ.",
+      "surayt_serto_unvocalized": "ܐܝ ܣܪܐ ܘܐܘ ܐܕܝ ܥܘܕܐ ܢܐ ܘܟܝܬܘܝ ܒܒܝܬܐ ܒܐܡܣܬܪܕܡ.",
+      "translations": {
+        "nl": "Saro en Aday werken allebei en wonen in een huis in Amsterdam.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/17316.mp3",
+      "audio_local": "audio/sentences/s_u06_a6281465ac.mp3",
+      "word_tokens": [
+        "I",
+        "Saro",
+        "w",
+        "u",
+        "Aday",
+        "cawode",
+        "ne",
+        "w",
+        "koyëtwi",
+        "b",
+        "bayto",
+        "b",
+        "Amsterdam"
+      ]
+    },
+    {
+      "id": "s_u06_fb310bfc76",
+      "lesson_id": "lesson_06_bayto",
+      "surayt_lat": "Cal di këre du bayto celayto yo, këbci zawni bayto aw macamri bayto.",
+      "surayt_serto": "ܥܰܠ ܕܝ ܟܷܪܶܐ ܕܘ ܒܰܝܬܐ ܥܶܠܰܝܬܐ ܝܐ، ܟܐܷܒܥܝ ܙܰܘܢܝ ܒܰܝܬܐ ܐܰܘ ܡܰܥܰܡܪܝ ܒܰܝܬܐ.",
+      "surayt_serto_unvocalized": "ܥܠ ܕܝ ܟܪܐ ܕܘ ܒܝܬܐ ܥܠܝܬܐ ܝܐ، ܟܐܒܥܝ ܙܘܢܝ ܒܝܬܐ ܐܘ ܡܥܡܪܝ ܒܝܬܐ.",
+      "translations": {
+        "nl": "Omdat de huur hoog is, willen ze een huis kopen of bouwen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/17317.mp3",
+      "audio_local": "audio/sentences/s_u06_fb310bfc76.mp3",
+      "word_tokens": [
+        "Cal",
+        "di",
+        "këre",
+        "du",
+        "bayto",
+        "celayto",
+        "yo",
+        "këbci",
+        "zawni",
+        "bayto",
+        "aw",
+        "macamri",
+        "bayto"
+      ]
+    },
+    {
+      "id": "s_u06_71d9aba0fd",
+      "lesson_id": "lesson_06_bayto",
+      "surayt_lat": "Bi ḥarayto markawwe u rëcyonaṯṯe cal tëcmiro d bayto.",
+      "surayt_serto": "ܒܝ ܚܰܪܰܝܬܐ ܡܰܪܟܰܘܘܶܗ ܐܘ ܪܷܥܝܳܢܰܬ݂ܬ݂ܶܗ ܥܰܠ ܬܷܥܡܝܪܐ ܕܒܰܝܬܐ.",
+      "surayt_serto_unvocalized": "ܒܝ ܚܪܝܬܐ ܡܪܟܘܘܗ ܐܘ ܪܥܝܢܬ݂ܬ݂ܗ ܥܠ ܬܥܡܝܪܐ ܕܒܝܬܐ.",
+      "translations": {
+        "nl": "Uiteindelijk hebben ze besloten om een huis te bouwen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "familie",
+      "audio_url": "https://textbook.surayt.com/files/17318.mp3",
+      "audio_local": "audio/sentences/s_u06_71d9aba0fd.mp3",
+      "word_tokens": [
+        "Bi",
+        "ḥarayto",
+        "markawwe",
+        "u",
+        "rëcyonaṯṯe",
+        "cal",
+        "tëcmiro",
+        "d",
+        "bayto"
+      ]
+    },
+    {
+      "id": "s_u07_ae6d888ee3",
+      "lesson_id": "lesson_07_suqo",
+      "surayt_lat": "Gušmo",
+      "surayt_serto": "ܓܘܫܡܐ",
+      "surayt_serto_unvocalized": "ܓܘܫܡܐ",
+      "translations": {
+        "nl": "",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/17836.mp3",
+      "audio_local": "audio/sentences/s_u07_ae6d888ee3.mp3",
+      "word_tokens": [
+        "Gušmo"
+      ]
+    },
+    {
+      "id": "s_u07_9ebccfaa96",
+      "lesson_id": "lesson_07_suqo",
+      "surayt_lat": "U gušmo du nošo rakiwo yo me hadome baroye w gawoye.",
+      "surayt_serto": "ܐܘ ܓܘܫܡܐ ܕܘ ܢܳܫܐ ܪܰܟܝܘܐ ܝܐ ܡܶܐ ܗܰܕܳܡܶܐ ܒܰܪܳܝܶܐ ܘܓܰܘܳܝܶܐ.",
+      "surayt_serto_unvocalized": "ܐܘ ܓܘܫܡܐ ܕܘ ܢܫܐ ܪܟܝܘܐ ܝܐ ܡܐ ܗܕܡܐ ܒܪܝܐ ܘܓܘܝܐ.",
+      "translations": {
+        "nl": "Het menselijk lichaam bestaat uit de binnenste en de buitenste lichaamsdelen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/17837.mp3",
+      "audio_local": "audio/sentences/s_u07_9ebccfaa96.mp3",
+      "word_tokens": [
+        "U",
+        "gušmo",
+        "du",
+        "nošo",
+        "rakiwo",
+        "yo",
+        "me",
+        "hadome",
+        "baroye",
+        "w",
+        "gawoye"
+      ]
+    },
+    {
+      "id": "s_u07_57976e312b",
+      "lesson_id": "lesson_07_suqo",
+      "surayt_lat": "Kul hadomo këtle woliṯo frëšto.",
+      "surayt_serto": "ܟܘܠ ܗܰܕܳܡܐ ܟܷܬܠܶܗ ܘܳܠܝܬ݂ܐ ܦܪܷܫܬܐ.",
+      "surayt_serto_unvocalized": "ܟܘܠ ܗܕܡܐ ܟܬܠܗ ܘܠܝܬ݂ܐ ܦܪܫܬܐ.",
+      "translations": {
+        "nl": "Elk lichaamsdeel heeft een eigen functie.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/17838.mp3",
+      "audio_local": "audio/sentences/s_u07_57976e312b.mp3",
+      "word_tokens": [
+        "Kul",
+        "hadomo",
+        "këtle",
+        "woliṯo",
+        "frëšto"
+      ]
+    },
+    {
+      "id": "s_u07_02a6736ff6",
+      "lesson_id": "lesson_07_suqo",
+      "surayt_lat": "Ah hadome baroye w gawoye komkamli ḥḏoḏe w koṭorën u gušmo cowad.",
+      "surayt_serto": "ܐܰܗ ܗܰܕܳܡܶܐ ܒܰܪܳܝܶܐ ܘܓܰܘܳܝܶܐ ܟܳܡܟܰܡܠܝ ܚܕ݂ܳܕ݂ܶܐ ܘܟܳܛܳܪܷܢ ܐܘ ܓܘܫܡܐ ܥܳܘܰܕ.",
+      "surayt_serto_unvocalized": "ܐܗ ܗܕܡܐ ܒܪܝܐ ܘܓܘܝܐ ܟܡܟܡܠܝ ܚܕ݂ܕ݂ܐ ܘܟܛܪܢ ܐܘ ܓܘܫܡܐ ܥܘܕ.",
+      "translations": {
+        "nl": "De binnenste en de buitenste lichaamsdelen vullen elkaar aan en laten het lichaam werken.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/17839.mp3",
+      "audio_local": "audio/sentences/s_u07_02a6736ff6.mp3",
+      "word_tokens": [
+        "Ah",
+        "hadome",
+        "baroye",
+        "w",
+        "gawoye",
+        "komkamli",
+        "ḥḏoḏe",
+        "w",
+        "koṭorën",
+        "u",
+        "gušmo",
+        "cowad"
+      ]
+    },
+    {
+      "id": "s_u07_33c39b9b9f",
+      "lesson_id": "lesson_07_suqo",
+      "surayt_lat": "Ḥa mah hadomani d howe kayiwo, u gušmo lo koyoraw xud kolozam.",
+      "surayt_serto": "ܚܰܐ ܡܰܗ ܗܰܕܳܡܰܢܝ ܕܗܳܘܶܐ ܟܰܝـܝܘܐ، ܐܘ ܓܘܫܡܐ ܠܐ ܟܳܝܳܪܰܘ ܟ݂ܘܕ ܟܳܠܳܙܰܡ.",
+      "surayt_serto_unvocalized": "ܚܐ ܡܗ ܗܕܡܢܝ ܕܗܘܐ ܟܝـܝܘܐ، ܐܘ ܓܘܫܡܐ ܠܐ ܟܝܪܘ ܟ݂ܘܕ ܟܠܙܡ.",
+      "translations": {
+        "nl": "Als een van deze lichaamsdelen een aandoening heeft, functioneert het lichaam niet zoals het zou moeten.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/17840.mp3",
+      "audio_local": "audio/sentences/s_u07_33c39b9b9f.mp3",
+      "word_tokens": [
+        "Ḥa",
+        "mah",
+        "hadomani",
+        "d",
+        "howe",
+        "kayiwo",
+        "u",
+        "gušmo",
+        "lo",
+        "koyoraw",
+        "xud",
+        "kolozam"
+      ]
+    },
+    {
+      "id": "s_u07_e97235c2f7",
+      "lesson_id": "lesson_07_suqo",
+      "surayt_lat": "Harke laltaḥ koḥozitu gušmo dë zcuro.",
+      "surayt_serto": "ܗܰܪܟܶܐ ܠܰܠܬܰܚ ܟܳܚܳܙܝܬܘ ܓܘܫܡܐ ܕܷܙܥܘܪܐ.",
+      "surayt_serto_unvocalized": "ܗܪܟܐ ܠܠܬܚ ܟܚܙܝܬܘ ܓܘܫܡܐ ܕܙܥܘܪܐ.",
+      "translations": {
+        "nl": "Hieronder ziet u het lichaam van een kind.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/17841.mp3",
+      "audio_local": "audio/sentences/s_u07_e97235c2f7.mp3",
+      "word_tokens": [
+        "Harke",
+        "laltaḥ",
+        "koḥozitu",
+        "gušmo",
+        "dë",
+        "zcuro"
+      ]
+    },
+    {
+      "id": "s_u07_2eddad4564",
+      "lesson_id": "lesson_07_suqo",
+      "surayt_lat": "Ucdo gëd ḥozina ayna ne ah hadome baroye du gušmo.",
+      "surayt_serto": "ܐܘܥܕܐ ܓܷܕ ܚܳܙܝܢܰܐ ܐܰܝܢܰܐ ܢܶܐ ܐܰܗ ܗܰܕܳܡܶܐ ܒܰܪܳܝܶܐ ܕܘ ܓܘܫܡܐ.",
+      "surayt_serto_unvocalized": "ܐܘܥܕܐ ܓܕ ܚܙܝܢܐ ܐܝܢܐ ܢܐ ܐܗ ܗܕܡܐ ܒܪܝܐ ܕܘ ܓܘܫܡܐ.",
+      "translations": {
+        "nl": "Nu gaan we de externe organen van het lichaam zien.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/17842.mp3",
+      "audio_local": "audio/sentences/s_u07_2eddad4564.mp3",
+      "word_tokens": [
+        "Ucdo",
+        "gëd",
+        "ḥozina",
+        "ayna",
+        "ne",
+        "ah",
+        "hadome",
+        "baroye",
+        "du",
+        "gušmo"
       ]
     },
     {
@@ -31375,8 +31568,8 @@
       "id": "s_u07_9e266ee330",
       "lesson_id": "lesson_07_suqo",
       "surayt_lat": "3. foṯo",
-      "surayt_serto": "ܦܳܬ݂ ܐ",
-      "surayt_serto_unvocalized": "ܦܬ݂ ܐ",
+      "surayt_serto": "ܦܳܬ݂ܐ",
+      "surayt_serto_unvocalized": "ܦܬ݂ܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31392,11 +31585,11 @@
       ]
     },
     {
-      "id": "s_u07_fd4d6ee631",
+      "id": "s_u07_07213da3ac",
       "lesson_id": "lesson_07_suqo",
-      "surayt_lat": "4. cayno / cayne , caynoṯe",
-      "surayt_serto": "ܥܰܝܢܐ ؛ ܥܰܝܢܶܐ ، ܥܰܝܢܳܬ݂ܶܐ",
-      "surayt_serto_unvocalized": "ܥܝܢܐ ؛ ܥܝܢܐ ، ܥܝܢܬ݂ܐ",
+      "surayt_lat": "4. cayno / cayne, caynoṯe",
+      "surayt_serto": "ܥܰܝܢܐ؛ ܥܰܝܢܶܐ، ܥܰܝܢܳܬ݂ܶܐ",
+      "surayt_serto_unvocalized": "ܥܝܢܐ؛ ܥܝܢܐ، ܥܝܢܬ݂ܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31405,7 +31598,7 @@
       "cefr_level": "A1",
       "category": "alledaags",
       "audio_url": "https://textbook.surayt.com/files/17850.mp3",
-      "audio_local": "audio/sentences/s_u07_fd4d6ee631.mp3",
+      "audio_local": "audio/sentences/s_u07_07213da3ac.mp3",
       "word_tokens": [
         "4",
         "cayno",
@@ -31415,11 +31608,11 @@
       ]
     },
     {
-      "id": "s_u07_dc517b1be1",
+      "id": "s_u07_e713956110",
       "lesson_id": "lesson_07_suqo",
-      "surayt_lat": "5. aḏno / aḏne , aḏnoṯe",
-      "surayt_serto": "ܐܰܕ݂ܢܐ ؛ ܐܰܕ݂ܢܶܐ ، ܐܰܕ݂ܢܳܬ݂ܶܐ",
-      "surayt_serto_unvocalized": "ܐܕ݂ܢܐ ؛ ܐܕ݂ܢܐ ، ܐܕ݂ܢܬ݂ܐ",
+      "surayt_lat": "5. aḏno / aḏne, aḏnoṯe",
+      "surayt_serto": "ܐܰܕ݂ܢܐ؛ ܐܰܕ݂ܢܶܐ، ܐܰܕ݂ܢܳܬ݂ܶܐ",
+      "surayt_serto_unvocalized": "ܐܕ݂ܢܐ؛ ܐܕ݂ܢܐ، ܐܕ݂ܢܬ݂ܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31428,7 +31621,7 @@
       "cefr_level": "A1",
       "category": "alledaags",
       "audio_url": "https://textbook.surayt.com/files/17857.mp3",
-      "audio_local": "audio/sentences/s_u07_dc517b1be1.mp3",
+      "audio_local": "audio/sentences/s_u07_e713956110.mp3",
       "word_tokens": [
         "5",
         "aḏno",
@@ -31501,8 +31694,8 @@
       "id": "s_u07_8c33553cf6",
       "lesson_id": "lesson_07_suqo",
       "surayt_lat": "9. katfo / katfoṯe",
-      "surayt_serto": "ܟܰܬܦܐ ؛ ܟܰܬܦܳܬ݂ܶܐ",
-      "surayt_serto_unvocalized": "ܟܬܦܐ ؛ ܟܬܦܬ݂ܐ",
+      "surayt_serto": "ܟܰܬܦܐ؛ ܟܰܬܦܳܬ݂ܶܐ",
+      "surayt_serto_unvocalized": "ܟܬܦܐ؛ ܟܬܦܬ݂ܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31543,8 +31736,8 @@
       "id": "s_u07_ec50903179",
       "lesson_id": "lesson_07_suqo",
       "surayt_lat": "11. druco / drucono",
-      "surayt_serto": "ܕܪܘܥܐ ؛ ܕܪܘܥܳܢܶܐ",
-      "surayt_serto_unvocalized": "ܕܪܘܥܐ ؛ ܕܪܘܥܢܐ",
+      "surayt_serto": "ܕܪܘܥܐ؛ ܕܪܘܥܳܢܶܐ",
+      "surayt_serto_unvocalized": "ܕܪܘܥܐ؛ ܕܪܘܥܢܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31582,11 +31775,11 @@
       ]
     },
     {
-      "id": "s_u07_ea3542cbdb",
+      "id": "s_u07_6d8b317d33",
       "lesson_id": "lesson_07_suqo",
-      "surayt_lat": "13. iḏo / iḏe , iḏoṯe",
-      "surayt_serto": "ܐܝܕ݂ܐ ؛ ܐܝܕ݂ܶܐ ، ܐܝܕ݂ܳܬ݂ܶܐ",
-      "surayt_serto_unvocalized": "ܐܝܕ݂ܐ ؛ ܐܝܕ݂ܐ ، ܐܝܕ݂ܬ݂ܐ",
+      "surayt_lat": "13. iḏo / iḏe, iḏoṯe",
+      "surayt_serto": "ܐܝܕ݂ܐ؛ ܐܝܕ݂ܶܐ، ܐܝܕ݂ܳܬ݂ܶܐ",
+      "surayt_serto_unvocalized": "ܐܝܕ݂ܐ؛ ܐܝܕ݂ܐ، ܐܝܕ݂ܬ݂ܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31595,7 +31788,7 @@
       "cefr_level": "A1",
       "category": "alledaags",
       "audio_url": "https://textbook.surayt.com/files/17880.mp3",
-      "audio_local": "audio/sentences/s_u07_ea3542cbdb.mp3",
+      "audio_local": "audio/sentences/s_u07_6d8b317d33.mp3",
       "word_tokens": [
         "13",
         "iḏo",
@@ -31628,8 +31821,8 @@
       "id": "s_u07_4787ec7632",
       "lesson_id": "lesson_07_suqo",
       "surayt_lat": "15. ṣawco / ṣawcoṯe",
-      "surayt_serto": "ܨܰܘܥܐ ؛ ܨܰܘܥܳܬ݂ܶܐ",
-      "surayt_serto_unvocalized": "ܨܘܥܐ ؛ ܨܘܥܬ݂ܐ",
+      "surayt_serto": "ܨܰܘܥܐ؛ ܨܰܘܥܳܬ݂ܶܐ",
+      "surayt_serto_unvocalized": "ܨܘܥܐ؛ ܨܘܥܬ݂ܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31650,8 +31843,8 @@
       "id": "s_u07_a8ed7a349f",
       "lesson_id": "lesson_07_suqo",
       "surayt_lat": "16. caṭmo / caṭmoṯe",
-      "surayt_serto": "ܥܰܛܡܐ ؛ ܥܰܛܡܳܬ݂ܶܐ",
-      "surayt_serto_unvocalized": "ܥܛܡܐ ؛ ܥܛܡܬ݂ܐ",
+      "surayt_serto": "ܥܰܛܡܐ؛ ܥܰܛܡܳܬ݂ܶܐ",
+      "surayt_serto_unvocalized": "ܥܛܡܐ؛ ܥܛܡܬ݂ܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31672,8 +31865,8 @@
       "id": "s_u07_fb5d215d4e",
       "lesson_id": "lesson_07_suqo",
       "surayt_lat": "17. barko / barkoṯe",
-      "surayt_serto": "ܒܰܪܟܐ ؛ ܒܰܪܟܳܬ݂ܶܐ",
-      "surayt_serto_unvocalized": "ܒܪܟܐ ؛ ܒܪܟܬ݂ܐ",
+      "surayt_serto": "ܒܰܪܟܐ؛ ܒܰܪܟܳܬ݂ܶܐ",
+      "surayt_serto_unvocalized": "ܒܪܟܐ؛ ܒܪܟܬ݂ܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31694,8 +31887,8 @@
       "id": "s_u07_c1f482ff1b",
       "lesson_id": "lesson_07_suqo",
       "surayt_lat": "18. saqo / saqe",
-      "surayt_serto": "ܣܰܩܐ ؛ ܣܰܩܶܐ",
-      "surayt_serto_unvocalized": "ܣܩܐ ؛ ܣܩܐ",
+      "surayt_serto": "ܣܰܩܐ؛ ܣܰܩܶܐ",
+      "surayt_serto_unvocalized": "ܣܩܐ؛ ܣܩܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31713,11 +31906,11 @@
       ]
     },
     {
-      "id": "s_u07_16b9aca5e4",
+      "id": "s_u07_257a0ee5c3",
       "lesson_id": "lesson_07_suqo",
-      "surayt_lat": "19. raġlo / raġle , raġloṯe",
-      "surayt_serto": "ܪܰܓ݂ܠܐ ؛ ܪܰܓ݂ܠܶܐ ، ܪܰܓ݂ܠܳܬ݂ܶܐ",
-      "surayt_serto_unvocalized": "ܪܓ݂ܠܐ ؛ ܪܓ݂ܠܐ ، ܪܓ݂ܠܬ݂ܐ",
+      "surayt_lat": "19. raġlo / raġle, raġloṯe",
+      "surayt_serto": "ܪܰܓ݂ܠܐ؛ ܪܰܓ݂ܠܶܐ، ܪܰܓ݂ܠܳܬ݂ܶܐ",
+      "surayt_serto_unvocalized": "ܪܓ݂ܠܐ؛ ܪܓ݂ܠܐ، ܪܓ݂ܠܬ݂ܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31726,7 +31919,7 @@
       "cefr_level": "A1",
       "category": "alledaags",
       "audio_url": "https://textbook.surayt.com/files/17904.mp3",
-      "audio_local": "audio/sentences/s_u07_16b9aca5e4.mp3",
+      "audio_local": "audio/sentences/s_u07_257a0ee5c3.mp3",
       "word_tokens": [
         "19",
         "raġlo",
@@ -31739,8 +31932,8 @@
       "id": "s_u07_db48d03214",
       "lesson_id": "lesson_07_suqo",
       "surayt_lat": "20. carquwo",
-      "surayt_serto": "ܥܰܪܩܘܘ ܐ",
-      "surayt_serto_unvocalized": "ܥܪܩܘܘ ܐ",
+      "surayt_serto": "ܥܰܪܩܘܘܐ",
+      "surayt_serto_unvocalized": "ܥܪܩܘܘܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31756,31 +31949,171 @@
       ]
     },
     {
-      "id": "s_u10_94a80951fa",
-      "lesson_id": "lesson_10_muklo",
-      "surayt_lat": "ܒܷܪܓ݂ܷܠ ܘܒܰܣܪܐ",
-      "surayt_serto": "ܕܰܘܩܶܐ",
-      "surayt_serto_unvocalized": "ܕܘܩܐ",
+      "id": "s_u08_32e397ec02",
+      "lesson_id": "lesson_08_zabno",
+      "surayt_lat": "Zabno",
+      "surayt_serto": "ܙܰܒܢܐ",
+      "surayt_serto_unvocalized": "ܙܒܢܐ",
       "translations": {
         "nl": "",
         "en": "",
         "de": ""
       },
-      "cefr_level": "A2",
+      "cefr_level": "A1",
       "category": "alledaags",
-      "audio_url": "https://textbook.surayt.com/files/19387.mp3",
-      "audio_local": "audio/sentences/s_u10_94a80951fa.mp3",
+      "audio_url": "https://textbook.surayt.com/files/18363.mp3",
+      "audio_local": "audio/sentences/s_u08_32e397ec02.mp3",
       "word_tokens": [
-        "ܒܷܪܓ݂ܷܠ",
-        "ܘܒܰܣܪܐ"
+        "Zabno"
       ]
     },
     {
-      "id": "s_u10_f9c00fe2ba",
-      "lesson_id": "lesson_10_muklo",
-      "surayt_lat": "ܟܘܬܠܶܐ",
-      "surayt_serto": "ܚܷܡܨܶܐ ܩܰܪܥܳܢܶܐ",
-      "surayt_serto_unvocalized": "ܚܡܨܐ ܩܪܥܢܐ",
+      "id": "s_u08_9d4af33275",
+      "lesson_id": "lesson_08_zabno",
+      "surayt_lat": "I Saro w i Šmuni jirane ne.",
+      "surayt_serto": "ܐܝ ܣܰܪܐ ܘܐܝ ܫܡܘܢܝ ܔܝܪܰܢܶܐ ܢܶܐ.",
+      "surayt_serto_unvocalized": "ܐܝ ܣܪܐ ܘܐܝ ܫܡܘܢܝ ܔܝܪܢܐ ܢܐ.",
+      "translations": {
+        "nl": "Saro en Šmuni zijn buren.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18364.mp3",
+      "audio_local": "audio/sentences/s_u08_9d4af33275.mp3",
+      "word_tokens": [
+        "I",
+        "Saro",
+        "w",
+        "i",
+        "Šmuni",
+        "jirane",
+        "ne"
+      ]
+    },
+    {
+      "id": "s_u08_3fa9390159",
+      "lesson_id": "lesson_08_zabno",
+      "surayt_lat": "Me zabno l zabno konëfqi cam ḥḏoḏe li šuqo, lu sḥoyo aw l mede ḥreno.",
+      "surayt_serto": "ܡܶܐ ܙܰܒܢܐ ܠܙܰܒܢܐ ܟܳܢܷܦܩܝ ܥܰܡ ܚܕ݂ܳܕ݂ܶܐ ܠܝ ܫܘܩܐ، ܠܘ ܣܚܳܝܐ ܐܰܘ ܠܡܶܕܶܐ ܚܪܶܢܐ.",
+      "surayt_serto_unvocalized": "ܡܐ ܙܒܢܐ ܠܙܒܢܐ ܟܢܦܩܝ ܥܡ ܚܕ݂ܕ݂ܐ ܠܝ ܫܘܩܐ، ܠܘ ܣܚܝܐ ܐܘ ܠܡܕܐ ܚܪܢܐ.",
+      "translations": {
+        "nl": "Van tijd tot tijd gaan ze samen naar de stad, zwemmen of iets anders doen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18365.mp3",
+      "audio_local": "audio/sentences/s_u08_3fa9390159.mp3",
+      "word_tokens": [
+        "Me",
+        "zabno",
+        "l",
+        "zabno",
+        "konëfqi",
+        "cam",
+        "ḥḏoḏe",
+        "li",
+        "šuqo",
+        "lu",
+        "sḥoyo",
+        "aw",
+        "l",
+        "mede",
+        "ḥreno"
+      ]
+    },
+    {
+      "id": "s_u08_b656957c53",
+      "lesson_id": "lesson_08_zabno",
+      "surayt_lat": "Ramḥël yawme dë cruto yo.",
+      "surayt_serto": "ܪܰܡܚܷܠ ܝܰܘܡܶܗ ܕܷܥܪܘܬܐ ܝܐ.",
+      "surayt_serto_unvocalized": "ܪܡܚܠ ܝܘܡܗ ܕܥܪܘܬܐ ܝܐ.",
+      "translations": {
+        "nl": "Morgen is het vrijdag.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18366.mp3",
+      "audio_local": "audio/sentences/s_u08_b656957c53.mp3",
+      "word_tokens": [
+        "Ramḥël",
+        "yawme",
+        "dë",
+        "cruto",
+        "yo"
+      ]
+    },
+    {
+      "id": "s_u08_0f7c6f6e92",
+      "lesson_id": "lesson_08_zabno",
+      "surayt_lat": "At tarte baṭile ne, lo kolozam d cawdi.",
+      "surayt_serto": "ܐܰܬ ܬܰܪܬܶܐ ܒܰܛܝܠܶܐ ܢܶܐ، ܠܐ ܟܳܠܳܙܰܡ ܕܥܰܘܕܝ.",
+      "surayt_serto_unvocalized": "ܐܬ ܬܪܬܐ ܒܛܝܠܐ ܢܐ، ܠܐ ܟܠܙܡ ܕܥܘܕܝ.",
+      "translations": {
+        "nl": "Beide hebben vrij, zij hoeven niet te werken.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18367.mp3",
+      "audio_local": "audio/sentences/s_u08_0f7c6f6e92.mp3",
+      "word_tokens": [
+        "At",
+        "tarte",
+        "baṭile",
+        "ne",
+        "lo",
+        "kolozam",
+        "d",
+        "cawdi"
+      ]
+    },
+    {
+      "id": "s_u08_8a77ad9675",
+      "lesson_id": "lesson_08_zabno",
+      "surayt_lat": "Lašan d mašëfci u yawmaṯṯe u xalyo basimo, kosaymi wacdo cam ḥḏoḏe d ëzzën lu sḥoyo.",
+      "surayt_serto": "ܠܰܫܰܢ ܕܡܰܫܷܦܥܝ ܐܘ ܝܰܘܡܰܬ݂ܬ݂ܶܗ ܐܘ ܟ݂ܰܠܝܐ ܒܰܣܝܡܐ، ܟܳܣܰܝܡܝ ܘܰܥܕܐ ܥܰܡ ܚܕ݂ܳܕ݂ܶܐ ܕܐܷܙܙܷܢ ܠܘ ܣܚܳܝܐ.",
+      "surayt_serto_unvocalized": "ܠܫܢ ܕܡܫܦܥܝ ܐܘ ܝܘܡܬ݂ܬ݂ܗ ܐܘ ܟ݂ܠܝܐ ܒܣܝܡܐ، ܟܣܝܡܝ ܘܥܕܐ ܥܡ ܚܕ݂ܕ݂ܐ ܕܐܙܙܢ ܠܘ ܣܚܝܐ.",
+      "translations": {
+        "nl": "Om te genieten van hun vrije dag, spreken ze af om te gaan zwemmen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A1",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18368.mp3",
+      "audio_local": "audio/sentences/s_u08_8a77ad9675.mp3",
+      "word_tokens": [
+        "Lašan",
+        "d",
+        "mašëfci",
+        "u",
+        "yawmaṯṯe",
+        "u",
+        "xalyo",
+        "basimo",
+        "kosaymi",
+        "wacdo",
+        "cam",
+        "ḥḏoḏe",
+        "d",
+        "ëzzën",
+        "lu",
+        "sḥoyo"
+      ]
+    },
+    {
+      "id": "s_u09_9641926303",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Surgoḏo",
+      "surayt_serto": "ܣܘܪܓܳܕ݂ܐ",
+      "surayt_serto_unvocalized": "ܣܘܪܓܕ݂ܐ",
       "translations": {
         "nl": "",
         "en": "",
@@ -31788,10 +32121,1587 @@
       },
       "cefr_level": "A2",
       "category": "alledaags",
-      "audio_url": "https://textbook.surayt.com/files/19395.mp3",
-      "audio_local": "audio/sentences/s_u10_f9c00fe2ba.mp3",
+      "audio_url": "https://textbook.surayt.com/files/18965.mp3",
+      "audio_local": "audio/sentences/s_u09_9641926303.mp3",
       "word_tokens": [
-        "ܟܘܬܠܶܐ"
+        "Surgoḏo"
+      ]
+    },
+    {
+      "id": "s_u09_1214220ab1",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Bu šuroyo d kul šato konofaq surgoḏo ḥaṯo.",
+      "surayt_serto": "ܒܘ ܫܘܪܳܝܐ ܕܟܘܠ ܫܰܬܐ ܟܳܢܳܦܰܩ ܣܘܪܓܳܕ݂ܐ ܚܰܬ݂ܐ.",
+      "surayt_serto_unvocalized": "ܒܘ ܫܘܪܝܐ ܕܟܘܠ ܫܬܐ ܟܢܦܩ ܣܘܪܓܕ݂ܐ ܚܬ݂ܐ.",
+      "translations": {
+        "nl": "Aan het begin van elk jaar verschijnt er een nieuwe kalender.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18966.mp3",
+      "audio_local": "audio/sentences/s_u09_1214220ab1.mp3",
+      "word_tokens": [
+        "Bu",
+        "šuroyo",
+        "d",
+        "kul",
+        "šato",
+        "konofaq",
+        "surgoḏo",
+        "ḥaṯo"
+      ]
+    },
+    {
+      "id": "s_u09_f7d9af78f6",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Cal u surgoḏo komaḥwën ay yarḥe, aš šabe w ay yawme di šato.",
+      "surayt_serto": "ܥܰܠ ܐܘ ܣܘܪܓܳܕ݂ܐ ܟܳܡܰܚܘܷܢ ܐܰܝ ܝܰܪܚܶܐ، ܐܰܫ ܫܰܒܶܐ ܘܐܰܝ ܝܰܘܡܶܐ ܕܝ ܫܰܬܐ.",
+      "surayt_serto_unvocalized": "ܥܠ ܐܘ ܣܘܪܓܕ݂ܐ ܟܡܚܘܢ ܐܝ ܝܪܚܐ، ܐܫ ܫܒܐ ܘܐܝ ܝܘܡܐ ܕܝ ܫܬܐ.",
+      "translations": {
+        "nl": "Op de kalender worden de maanden, de weken en de dagen van het jaar weergegeven.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18967.mp3",
+      "audio_local": "audio/sentences/s_u09_f7d9af78f6.mp3",
+      "word_tokens": [
+        "Cal",
+        "u",
+        "surgoḏo",
+        "komaḥwën",
+        "ay",
+        "yarḥe",
+        "aš",
+        "šabe",
+        "w",
+        "ay",
+        "yawme",
+        "di",
+        "šato"
+      ]
+    },
+    {
+      "id": "s_u09_b4cace26db",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Bu surgoḏo kiban ḥozina ay yawme dac ceḏe w dab baṭlone.",
+      "surayt_serto": "ܒܘ ܣܘܪܓܳܕ݂ܐ ܟܝܒܰܢ ܚܳܙܝܢܰܐ ܐܰܝ ܝܰܘܡܶܐ ܕܰܥ ܥܶܕ݂ܶܐ ܘܕܰܒ ܒܰܛܠܳܢܶܐ.",
+      "surayt_serto_unvocalized": "ܒܘ ܣܘܪܓܕ݂ܐ ܟܝܒܢ ܚܙܝܢܐ ܐܝ ܝܘܡܐ ܕܥ ܥܕ݂ܐ ܘܕܒ ܒܛܠܢܐ.",
+      "translations": {
+        "nl": "Op de kalender kunnen wij de feestdagen en de vakantiedagen zien.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18968.mp3",
+      "audio_local": "audio/sentences/s_u09_b4cace26db.mp3",
+      "word_tokens": [
+        "Bu",
+        "surgoḏo",
+        "kiban",
+        "ḥozina",
+        "ay",
+        "yawme",
+        "dac",
+        "ceḏe",
+        "w",
+        "dab",
+        "baṭlone"
+      ]
+    },
+    {
+      "id": "s_u09_d874dc2a4a",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Lašan u surgoḏo mëḥze šafiro, komaḥtina ebe ṣërtoṯe.",
+      "surayt_serto": "ܠܰܫܰܢ ܐܘ ܣܘܪܓܳܕ݂ܐ ܡܷܚܙܶܐ ܫܰܦܝܪܐ، ܟܳܡܰܚܬܝܢܰܐ ܐܶܒܶܗ ܨܷܪܬܳܬ݂ܶܐ.",
+      "surayt_serto_unvocalized": "ܠܫܢ ܐܘ ܣܘܪܓܕ݂ܐ ܡܚܙܐ ܫܦܝܪܐ، ܟܡܚܬܝܢܐ ܐܒܗ ܨܪܬܬ݂ܐ.",
+      "translations": {
+        "nl": "Om de kalender er mooi uit te laten zien, verwerken wij er ook foto’s in.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18969.mp3",
+      "audio_local": "audio/sentences/s_u09_d874dc2a4a.mp3",
+      "word_tokens": [
+        "Lašan",
+        "u",
+        "surgoḏo",
+        "mëḥze",
+        "šafiro",
+        "komaḥtina",
+        "ebe",
+        "ṣërtoṯe"
+      ]
+    },
+    {
+      "id": "s_u09_508fd3c2c0",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Ṣërtoṯe d komaliqi lu zabno di šato.",
+      "surayt_serto": "ܨܷܪܬܳܬ݂ܶܐ ܕܟܳܡܱܠܝܩܝ ܠܘ ܙܰܒܢܐ ܕܝ ܫܰܬܐ.",
+      "surayt_serto_unvocalized": "ܨܪܬܬ݂ܐ ܕܟܡܠܝܩܝ ܠܘ ܙܒܢܐ ܕܝ ܫܬܐ.",
+      "translations": {
+        "nl": "Foto’s die aansluiten bij de tijd van het jaar.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18970.mp3",
+      "audio_local": "audio/sentences/s_u09_508fd3c2c0.mp3",
+      "word_tokens": [
+        "Ṣërtoṯe",
+        "d",
+        "komaliqi",
+        "lu",
+        "zabno",
+        "di",
+        "šato"
+      ]
+    },
+    {
+      "id": "s_u09_8054f91472",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Ay yawme daḥ ḥušabe, dac ceḏe w dab baṭlone komëkṯowi b gawno semoqo.",
+      "surayt_serto": "ܐܰܝ ܝܰܘܡܶܐ ܕܰܚ ܚܘܫܰܒܶܐ، ܕܰܥ ܥܶܕ݂ܶܐ ܘܕܰܒ ܒܰܛܠܳܢܶܐ ܟܳܡܷܟܬ݂ܳܘܝ ܒܓܰܘܢܐ ܣܶܡܳܩܐ.",
+      "surayt_serto_unvocalized": "ܐܝ ܝܘܡܐ ܕܚ ܚܘܫܒܐ، ܕܥ ܥܕ݂ܐ ܘܕܒ ܒܛܠܢܐ ܟܡܟܬ݂ܘܝ ܒܓܘܢܐ ܣܡܩܐ.",
+      "translations": {
+        "nl": "De zondagen, feestdagen en vakantiedagen worden met een rode kleur aangegeven.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18971.mp3",
+      "audio_local": "audio/sentences/s_u09_8054f91472.mp3",
+      "word_tokens": [
+        "Ay",
+        "yawme",
+        "daḥ",
+        "ḥušabe",
+        "dac",
+        "ceḏe",
+        "w",
+        "dab",
+        "baṭlone",
+        "komëkṯowi",
+        "b",
+        "gawno",
+        "semoqo"
+      ]
+    },
+    {
+      "id": "s_u09_d665bf811b",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "I šato kiba tlëṯmo w ḥamšo w ëšti (365) yawme, tarte w ḥamši (52) šabe w tracsar (12) yarḥe.",
+      "surayt_serto": "ܐܝ ܫܰܬܐ ܟܝܒܰܗ ܬܠܷܬ݂ܡܐ ܘܚܰܡܫܐ ܘܐܷܫܬܝ (365) ܝܰܘܡܶܐ، ܬܰܪܬܶܐ ܘܚܰܡܫܝ (52) ܫܰܒܶܐ ܘܬܪܰܥܣܰܪ (12) ܝܰܪܚܶܐ.",
+      "surayt_serto_unvocalized": "ܐܝ ܫܬܐ ܟܝܒܗ ܬܠܬ݂ܡܐ ܘܚܡܫܐ ܘܐܫܬܝ (365) ܝܘܡܐ، ܬܪܬܐ ܘܚܡܫܝ (52) ܫܒܐ ܘܬܪܥܣܪ (12) ܝܪܚܐ.",
+      "translations": {
+        "nl": "Een jaar bestaat uit driehonderdvijfenzestig (365) dagen, tweeënvijftig (52) weken en twaalf (12) maanden.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18972.mp3",
+      "audio_local": "audio/sentences/s_u09_d665bf811b.mp3",
+      "word_tokens": [
+        "I",
+        "šato",
+        "kiba",
+        "tlëṯmo",
+        "w",
+        "ḥamšo",
+        "w",
+        "ëšti",
+        "(365)",
+        "yawme",
+        "tarte",
+        "w",
+        "ḥamši",
+        "(52)",
+        "šabe",
+        "w",
+        "tracsar",
+        "(12)",
+        "yarḥe"
+      ]
+    },
+    {
+      "id": "s_u09_ce6c5862d9",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Bi šato kit arbco šuḥlofe. B kul šuḥlofo kit tloṯo yarḥe.",
+      "surayt_serto": "ܒܝ ܫܰܬܐ ܟܝܬ ܐܰܪܒܥܐ ܫܘܚܠܳܦܶܐ. ܒܟܘܠ ܫܘܚܠܳܦܐ ܟܝܬ ܬܠܳܬ݂ܐ ܝܰܪܚܶܐ.",
+      "surayt_serto_unvocalized": "ܒܝ ܫܬܐ ܟܝܬ ܐܪܒܥܐ ܫܘܚܠܦܐ. ܒܟܘܠ ܫܘܚܠܦܐ ܟܝܬ ܬܠܬ݂ܐ ܝܪܚܐ.",
+      "translations": {
+        "nl": "Im Jahr gibt es vier Jahreszeiten. Jede Jahreszeitbesteht aus drei Monaten.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18973.mp3",
+      "audio_local": "audio/sentences/s_u09_ce6c5862d9.mp3",
+      "word_tokens": [
+        "Bi",
+        "šato",
+        "kit",
+        "arbco",
+        "šuḥlofe",
+        "B",
+        "kul",
+        "šuḥlofo",
+        "kit",
+        "tloṯo",
+        "yarḥe"
+      ]
+    },
+    {
+      "id": "s_u09_07361b71d6",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Bu yarḥo kit tleṯi aw ḥa w tleṯi yawme.",
+      "surayt_serto": "ܒܘ ܝܰܪܚܐ ܟܝܬ ܬܠܶܬ݂ܝ ܐܰܘ ܚܰܐ ܘܬܠܶܬ݂ܝ ܝܰܘܡܶܐ.",
+      "surayt_serto_unvocalized": "ܒܘ ܝܪܚܐ ܟܝܬ ܬܠܬ݂ܝ ܐܘ ܚܐ ܘܬܠܬ݂ܝ ܝܘܡܐ.",
+      "translations": {
+        "nl": "Een maand heeft dertig of eenendertig dagen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18974.mp3",
+      "audio_local": "audio/sentences/s_u09_07361b71d6.mp3",
+      "word_tokens": [
+        "Bu",
+        "yarḥo",
+        "kit",
+        "tleṯi",
+        "aw",
+        "ḥa",
+        "w",
+        "tleṯi",
+        "yawme"
+      ]
+    },
+    {
+      "id": "s_u09_879a835395",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Bu yarḥo kit arbac aw ḥammëš šabe.",
+      "surayt_serto": "ܒܘ ܝܰܪܚܐ ܟܝܬ ܐܰܪܒܰܥ ܐܰܘ ܚܰܡܡܷܫ ܫܰܒܶܐ.",
+      "surayt_serto_unvocalized": "ܒܘ ܝܪܚܐ ܟܝܬ ܐܪܒܥ ܐܘ ܚܡܡܫ ܫܒܐ.",
+      "translations": {
+        "nl": "Een maand bestaat uit vier of vijf weken.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18975.mp3",
+      "audio_local": "audio/sentences/s_u09_879a835395.mp3",
+      "word_tokens": [
+        "Bu",
+        "yarḥo",
+        "kit",
+        "arbac",
+        "aw",
+        "ḥammëš",
+        "šabe"
+      ]
+    },
+    {
+      "id": "s_u09_0f30c19a67",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Bi šabṯo kit šawco yawme.",
+      "surayt_serto": "ܒܝ ܫܰܒܬ݂ܐ ܟܝܬ ܫܰܘܥܐ ܝܰܘܡܶܐ.",
+      "surayt_serto_unvocalized": "ܒܝ ܫܒܬ݂ܐ ܟܝܬ ܫܘܥܐ ܝܘܡܐ.",
+      "translations": {
+        "nl": "Een week bestaat uit zeven dagen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18976.mp3",
+      "audio_local": "audio/sentences/s_u09_0f30c19a67.mp3",
+      "word_tokens": [
+        "Bi",
+        "šabṯo",
+        "kit",
+        "šawco",
+        "yawme"
+      ]
+    },
+    {
+      "id": "s_u09_0b9f5e9734",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Bu yawmo kit arbac w cësri sacat.",
+      "surayt_serto": "ܒܘ ܝܰܘܡܐ ܟܝܬ ܐܰܪܒܰܥ ܘܥܷܣܪܝ ܣܰܥܰܬ.",
+      "surayt_serto_unvocalized": "ܒܘ ܝܘܡܐ ܟܝܬ ܐܪܒܥ ܘܥܣܪܝ ܣܥܬ.",
+      "translations": {
+        "nl": "Een dag bestaat uit vierentwintig uur.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18977.mp3",
+      "audio_local": "audio/sentences/s_u09_0b9f5e9734.mp3",
+      "word_tokens": [
+        "Bu",
+        "yawmo",
+        "kit",
+        "arbac",
+        "w",
+        "cësri",
+        "sacat"
+      ]
+    },
+    {
+      "id": "s_u09_7cce3d2705",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Bi saca kit ëšti daqqat.",
+      "surayt_serto": "ܒܝ ܣܰܥܰܐ ܟܝܬ ܐܷܫܬܝ ܕܰܩܩܰܬ.",
+      "surayt_serto_unvocalized": "ܒܝ ܣܥܐ ܟܝܬ ܐܫܬܝ ܕܩܩܬ.",
+      "translations": {
+        "nl": "Een uur bestaat uit zestig minuten.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18978.mp3",
+      "audio_local": "audio/sentences/s_u09_7cce3d2705.mp3",
+      "word_tokens": [
+        "Bi",
+        "saca",
+        "kit",
+        "ëšti",
+        "daqqat"
+      ]
+    },
+    {
+      "id": "s_u09_5503769fc4",
+      "lesson_id": "lesson_09_surgodo",
+      "surayt_lat": "Bi daqqa kit ëšti ṣaniyat.",
+      "surayt_serto": "ܒܝ ܕܰܩܩܰܐ ܟܝܬ ܐܷܫܬܝ ܨܰܢܝـܝܰܬ.",
+      "surayt_serto_unvocalized": "ܒܝ ܕܩܩܐ ܟܝܬ ܐܫܬܝ ܨܢܝـܝܬ.",
+      "translations": {
+        "nl": "Een minuut bestaat uit zestig seconden.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/18979.mp3",
+      "audio_local": "audio/sentences/s_u09_5503769fc4.mp3",
+      "word_tokens": [
+        "Bi",
+        "daqqa",
+        "kit",
+        "ëšti",
+        "ṣaniyat"
+      ]
+    },
+    {
+      "id": "s_u10_f5c23b7207",
+      "lesson_id": "lesson_10_muklo",
+      "surayt_lat": "Muklo",
+      "surayt_serto": "ܡܘܟܠܐ",
+      "surayt_serto_unvocalized": "ܡܘܟܠܐ",
+      "translations": {
+        "nl": "",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/19380.mp3",
+      "audio_local": "audio/sentences/s_u10_f5c23b7207.mp3",
+      "word_tokens": [
+        "Muklo"
+      ]
+    },
+    {
+      "id": "s_u10_fdd8861492",
+      "lesson_id": "lesson_10_muklo",
+      "surayt_lat": "Harke koḥozina kmo muklone rišoye das Suryoye d Ṭurcabdin.",
+      "surayt_serto": "ܗܰܪܟܶܐ ܟܳܚܳܙܝܢܰܐ ܟܡܐ ܡܘܟܠܳܢܶܐ ܪܝܫܳܝܶܐ ܕܰܣ ܣܘܪܝܳܝܶܐ ܕܛܘܪܥܰܒܕܝܢ.",
+      "surayt_serto_unvocalized": "ܗܪܟܐ ܟܚܙܝܢܐ ܟܡܐ ܡܘܟܠܢܐ ܪܝܫܝܐ ܕܣ ܣܘܪܝܝܐ ܕܛܘܪܥܒܕܝܢ.",
+      "translations": {
+        "nl": "Hier zien we een paar hoofdgerechten van de Arameeërs / Assyriërs uit Turabdin.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/19381.mp3",
+      "audio_local": "audio/sentences/s_u10_fdd8861492.mp3",
+      "word_tokens": [
+        "Harke",
+        "koḥozina",
+        "kmo",
+        "muklone",
+        "rišoye",
+        "das",
+        "Suryoye",
+        "d",
+        "Ṭurcabdin"
+      ]
+    },
+    {
+      "id": "s_u10_c1eb4c4bd8",
+      "lesson_id": "lesson_10_muklo",
+      "surayt_lat": "Makrax u cebugro cal aṣ ṣërtoṯe, lašan d ëḏcat ëšmonayye.",
+      "surayt_serto": "ܡܰܟܪܰܟ݂ ܐܘ ܥܶܒܘܓܪܐ ܥܰܠ ܐܰܨ ܨܷܪܬܳܬ݂ܶܐ ܠܰܫܰܢ ܕܐܷܕ݂ܥܰܬ ܐܷܫܡܳܢܰܝـܝܶܗ.",
+      "surayt_serto_unvocalized": "ܡܟܪܟ݂ ܐܘ ܥܒܘܓܪܐ ܥܠ ܐܨ ܨܪܬܬ݂ܐ ܠܫܢ ܕܐܕ݂ܥܬ ܐܫܡܢܝـܝܗ.",
+      "translations": {
+        "nl": "Laat de muis over de afbeeldingen bewegen om hun namen te leren.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/19382.mp3",
+      "audio_local": "audio/sentences/s_u10_c1eb4c4bd8.mp3",
+      "word_tokens": [
+        "Makrax",
+        "u",
+        "cebugro",
+        "cal",
+        "aṣ",
+        "ṣërtoṯe",
+        "lašan",
+        "d",
+        "ëḏcat",
+        "ëšmonayye"
+      ]
+    },
+    {
+      "id": "s_u11_9b9d082cb6",
+      "lesson_id": "lesson_11_jule-w-gawne",
+      "surayt_lat": "Jule w Gawne",
+      "surayt_serto": "ܔܘܠܶܐ ܘ ܓܰܘܢܶܐ",
+      "surayt_serto_unvocalized": "ܔܘܠܐ ܘ ܓܘܢܐ",
+      "translations": {
+        "nl": "",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/19869.mp3",
+      "audio_local": "audio/sentences/s_u11_9b9d082cb6.mp3",
+      "word_tokens": [
+        "Jule",
+        "w",
+        "Gawne"
+      ]
+    },
+    {
+      "id": "s_u11_fee5c9269c",
+      "lesson_id": "lesson_11_jule-w-gawne",
+      "surayt_lat": "Bi ṣërtaṯe koḥozina kmo falqe d jule dan niše w dag gawre,",
+      "surayt_serto": "ܒܝ ܨܷܪܬܰܬ݂ܶܐ ܟܳܚܳܙܝܢܰܐ ܟܡܐ ܦܰܠܩܶܐ ܕܔܘܠܶܐ ܕܰܢ ܢܝܫܶܐ ܘܕܰܓ ܓܰܘܪܶܐ،",
+      "surayt_serto_unvocalized": "ܒܝ ܨܪܬܬ݂ܐ ܟܚܙܝܢܐ ܟܡܐ ܦܠܩܐ ܕܔܘܠܐ ܕܢ ܢܝܫܐ ܘܕܓ ܓܘܪܐ،",
+      "translations": {
+        "nl": "Op deze foto zien we een paar mannelijke en vrouwelijke kledingstukken,",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/19870.mp3",
+      "audio_local": "audio/sentences/s_u11_fee5c9269c.mp3",
+      "word_tokens": [
+        "Bi",
+        "ṣërtaṯe",
+        "koḥozina",
+        "kmo",
+        "falqe",
+        "d",
+        "jule",
+        "dan",
+        "niše",
+        "w",
+        "dag",
+        "gawre"
+      ]
+    },
+    {
+      "id": "s_u11_2e4a29013a",
+      "lesson_id": "lesson_11_jule-w-gawne",
+      "surayt_lat": "b cayni zabno ste koyëlfina an ëšmone dag gawne.",
+      "surayt_serto": "ܒܥܰܝܢܝ ܙܰܒܢܐ ܣܬܶܐ ܟܳܝܷܠܦܝܢܰܐ ܐܰܢ ܐܷܫܡܳܢܶܐ ܕܰܓ ܓܰܘܢܶܐ.",
+      "surayt_serto_unvocalized": "ܒܥܝܢܝ ܙܒܢܐ ܣܬܐ ܟܝܠܦܝܢܐ ܐܢ ܐܫܡܢܐ ܕܓ ܓܘܢܐ.",
+      "translations": {
+        "nl": "en tegelijkertijd leren we de kleuren.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/19871.mp3",
+      "audio_local": "audio/sentences/s_u11_2e4a29013a.mp3",
+      "word_tokens": [
+        "b",
+        "cayni",
+        "zabno",
+        "ste",
+        "koyëlfina",
+        "an",
+        "ëšmone",
+        "dag",
+        "gawne"
+      ]
+    },
+    {
+      "id": "s_u11_f09c66438e",
+      "lesson_id": "lesson_11_jule-w-gawne",
+      "surayt_lat": "Maṣëṯ ucdo cal u rëṯmo w madcar bëṯri.",
+      "surayt_serto": "ܡܰܨܷܬ݂ ܐܘܥܕܐ ܥܰܠ ܐܘ ܪܷܬ݂ܡܐ ܘܡܰܕܥܰܪ ܒܷܬ̣ܪܝ.",
+      "surayt_serto_unvocalized": "ܡܨܬ݂ ܐܘܥܕܐ ܥܠ ܐܘ ܪܬ݂ܡܐ ܘܡܕܥܪ ܒܬ̣ܪܝ.",
+      "translations": {
+        "nl": "Luister nu naar de uitspraak en zeg mij na:",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/19872.mp3",
+      "audio_local": "audio/sentences/s_u11_f09c66438e.mp3",
+      "word_tokens": [
+        "Maṣëṯ",
+        "ucdo",
+        "cal",
+        "u",
+        "rëṯmo",
+        "w",
+        "madcar",
+        "bëṯri"
+      ]
+    },
+    {
+      "id": "s_u12_afab03395f",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "Mazracto",
+      "surayt_serto": "ܡܰܙܪܰܥܬܐ",
+      "surayt_serto_unvocalized": "ܡܙܪܥܬܐ",
+      "translations": {
+        "nl": "",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20604.mp3",
+      "audio_local": "audio/sentences/s_u12_afab03395f.mp3",
+      "word_tokens": [
+        "Mazracto"
+      ]
+    },
+    {
+      "id": "s_u12_26bc3d3e27",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "Ḥḏo naqla bi ḥarayto di šabṯo i Saro w u Aday nafiqiwa d uxli larwal.",
+      "surayt_serto": "ܚܕ݂ܐ ܢܰܩܠܰܐ ܒܝ ܚܰܪܰܝܬܐ ܕܝ ܫܰܒܬ݂ܐ ܐܝ ܣܰܪܐ ܘܐܘ ܐܰܕܰܝ ܢܰܦܝܩܝܘܰܐ ܕܐܘܟ݂ܠܝ ܠܰܪܘܰܠ.",
+      "surayt_serto_unvocalized": "ܚܕ݂ܐ ܢܩܠܐ ܒܝ ܚܪܝܬܐ ܕܝ ܫܒܬ݂ܐ ܐܝ ܣܪܐ ܘܐܘ ܐܕܝ ܢܦܝܩܝܘܐ ܕܐܘܟ݂ܠܝ ܠܪܘܠ.",
+      "translations": {
+        "nl": "Een keer in het weekend gingen Saro en Aday uit eten.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20605.mp3",
+      "audio_local": "audio/sentences/s_u12_26bc3d3e27.mp3",
+      "word_tokens": [
+        "Ḥḏo",
+        "naqla",
+        "bi",
+        "ḥarayto",
+        "di",
+        "šabṯo",
+        "i",
+        "Saro",
+        "w",
+        "u",
+        "Aday",
+        "nafiqiwa",
+        "d",
+        "uxli",
+        "larwal"
+      ]
+    },
+    {
+      "id": "s_u12_96924d85a4",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "Yatiwiwa b rastorant d noše me dëṯṯe",
+      "surayt_serto": "ܝܰܬܝܘܝܘܰܐ ܒܪܰܣܬܳܪܰܢܬ ܕܢܳܫܶܐ ܡܶܐ ܕܷܬܹܬܹܶܗ.",
+      "surayt_serto_unvocalized": "ܝܬܝܘܝܘܐ ܒܪܣܬܪܢܬ ܕܢܫܐ ܡܐ ܕܬܬܗ.",
+      "translations": {
+        "nl": "Ze gingen in een restaurant van hun kennissen zitten.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20606.mp3",
+      "audio_local": "audio/sentences/s_u12_96924d85a4.mp3",
+      "word_tokens": [
+        "Yatiwiwa",
+        "b",
+        "rastorant",
+        "d",
+        "noše",
+        "me",
+        "dëṯṯe"
+      ]
+    },
+    {
+      "id": "s_u12_42c51c31c0",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "Cal i ṭëbliṯo d cam gabayye ste këtwa iqarṯo Holandayto.",
+      "surayt_serto": "ܥܰܠ ܐܝ ܛܷܒܠܝܬ݂ܐ ܕܥܰܡ ܓܰܒܰܝܝܶܗ ܣܬܶܐ ܟܷܬܘܰܐ ܐܝܩܰܪܬ݂ܐ ܗܳܠܰܢܕܰܝܬܐ.",
+      "surayt_serto_unvocalized": "ܥܠ ܐܝ ܛܒܠܝܬ݂ܐ ܕܥܡ ܓܒܝܝܗ ܣܬܐ ܟܬܘܐ ܐܝܩܪܬ݂ܐ ܗܠܢܕܝܬܐ.",
+      "translations": {
+        "nl": "Aan de tafel naast hen was ook een Nederlandse familie.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20607.mp3",
+      "audio_local": "audio/sentences/s_u12_42c51c31c0.mp3",
+      "word_tokens": [
+        "Cal",
+        "i",
+        "ṭëbliṯo",
+        "d",
+        "cam",
+        "gabayye",
+        "ste",
+        "këtwa",
+        "iqarṯo",
+        "Holandayto"
+      ]
+    },
+    {
+      "id": "s_u12_6eb2851697",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "Marke larke hawi mamlo bayn du zlam Holandoyo w du Aday.",
+      "surayt_serto": "ܡܰܪܟܶܐ ܠܰܪܟܶܐ ܗܰܘܝ ܡܰܡܠܐ ܒܰܝܢ ܕܘ ܙܠܰܡ ܗܳܠܰܢܕܳܝܐ ܘܕܘ ܐܰܕܰܝ.",
+      "surayt_serto_unvocalized": "ܡܪܟܐ ܠܪܟܐ ܗܘܝ ܡܡܠܐ ܒܝܢ ܕܘ ܙܠܡ ܗܠܢܕܝܐ ܘܕܘ ܐܕܝ.",
+      "translations": {
+        "nl": "Zo spontaan is er een gesprek ontstaan tussen de Nederlandse man en Aday.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20608.mp3",
+      "audio_local": "audio/sentences/s_u12_6eb2851697.mp3",
+      "word_tokens": [
+        "Marke",
+        "larke",
+        "hawi",
+        "mamlo",
+        "bayn",
+        "du",
+        "zlam",
+        "Holandoyo",
+        "w",
+        "du",
+        "Aday"
+      ]
+    },
+    {
+      "id": "s_u12_aa7b5271c2",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "Mawḏacce ruḥayye bë ḥḏoḏe.",
+      "surayt_serto": "ܡܰܘܕ݂ܰܥܥܶܗ ܪܘܚܰـܝـܝܶܗ ܒܷܚܕ݂ܳܕ݂ܶܐ.",
+      "surayt_serto_unvocalized": "ܡܘܕ݂ܥܥܗ ܪܘܚـܝـܝܗ ܒܚܕ݂ܕ݂ܐ.",
+      "translations": {
+        "nl": "Zij stelden zich aan elkaar voor.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20609.mp3",
+      "audio_local": "audio/sentences/s_u12_aa7b5271c2.mp3",
+      "word_tokens": [
+        "Mawḏacce",
+        "ruḥayye",
+        "bë",
+        "ḥḏoḏe"
+      ]
+    },
+    {
+      "id": "s_u12_281282c4d3",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "Hano u Holandoyo ëšme Peter wa, mërle lu Aday:",
+      "surayt_serto": "ܗܰܢܐ ܐܘ ܗܳܠܰܢܕܳܝܐ ܐܷܫܡܶܗ ܦ݁ܶܬܷܪ ܘܰܐ، ܡܷܪܠܶܗ ܠܘ ܐܰܕܰܝ:",
+      "surayt_serto_unvocalized": "ܗܢܐ ܐܘ ܗܠܢܕܝܐ ܐܫܡܗ ܦ݁ܬܪ ܘܐ، ܡܪܠܗ ܠܘ ܐܕܝ:",
+      "translations": {
+        "nl": "Deze Nederlandse man heette Peter , hij zei tegen Aday:",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20610.mp3",
+      "audio_local": "audio/sentences/s_u12_281282c4d3.mp3",
+      "word_tokens": [
+        "Hano",
+        "u",
+        "Holandoyo",
+        "ëšme",
+        "Peter",
+        "wa",
+        "mërle",
+        "lu",
+        "Aday"
+      ]
+    },
+    {
+      "id": "s_u12_e97941715f",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "koḏacno d lathatu Holandoye, elo komëjġolitu Holandoyo šafiro.",
+      "surayt_serto": "ܟܐܕ݂ܰܥܢܐ ܕܠܰܬܗܰܬܘ ܗܳܠܰܢܕܳܝܶܐ، ܐܶܠܐ ܟܳܡܷܔܓ݂ܳܠܝܬܘ ܗܳܠܰܢܕܳܝܐ ܫܰܦܝܪܐ.",
+      "surayt_serto_unvocalized": "ܟܐܕ݂ܥܢܐ ܕܠܬܗܬܘ ܗܠܢܕܝܐ، ܐܠܐ ܟܡܔܓ݂ܠܝܬܘ ܗܠܢܕܝܐ ܫܦܝܪܐ.",
+      "translations": {
+        "nl": "Ik weet dat jullie geen Nederlanders zijn , maar jullie spreken goed Nederlands.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20611.mp3",
+      "audio_local": "audio/sentences/s_u12_e97941715f.mp3",
+      "word_tokens": [
+        "koḏacno",
+        "d",
+        "lathatu",
+        "Holandoye",
+        "elo",
+        "komëjġolitu",
+        "Holandoyo",
+        "šafiro"
+      ]
+    },
+    {
+      "id": "s_u12_5108ed5d55",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "Ono daworo no. Fquḏ, hat w i aṯtayḏux toxu štayu qaḥwa gaban bi mazracto.",
+      "surayt_serto": "ܐܳܢܐ ܕܰܘܳܪܐ ܢܐ. ܦܩܘܕ݂، ܗܰܬ ܘܐܝ ܐܰܬ݂ܬܰܝܕ݂ܘܟ݂ ܬܳܟ݂ܘ ܫܬܰܝܘ ܩܰܚܘܰܐ ܓܰܒܰܢ ܒܝ ܡܰܙܪܰܥܬܐ.",
+      "surayt_serto_unvocalized": "ܐܢܐ ܕܘܪܐ ܢܐ. ܦܩܘܕ݂، ܗܬ ܘܐܝ ܐܬ݂ܬܝܕ݂ܘܟ݂ ܬܟ݂ܘ ܫܬܝܘ ܩܚܘܐ ܓܒܢ ܒܝ ܡܙܪܥܬܐ.",
+      "translations": {
+        "nl": "Ik ben een boer. Bij deze nodig ik jou en jouw vrouw uit voor een kopje koffie bij ons op de boerderij.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20612.mp3",
+      "audio_local": "audio/sentences/s_u12_5108ed5d55.mp3",
+      "word_tokens": [
+        "Ono",
+        "daworo",
+        "no",
+        "Fquḏ",
+        "hat",
+        "w",
+        "i",
+        "aṯtayḏux",
+        "toxu",
+        "štayu",
+        "qaḥwa",
+        "gaban",
+        "bi",
+        "mazracto"
+      ]
+    },
+    {
+      "id": "s_u12_585785dce4",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "U Aday bë fṣiḥuṯo maqbele i zminuṯo du Peter.",
+      "surayt_serto": "ܐܘ ܐܰܕܰܝ ܒܷܦܨܝܚܘܬ݂ܐ ܡܰܩܒܶܠܶܗ ܐܝ ܙܡܝܢܘܬ݂ܐ ܕܘ ܦܼܶܬܷܪ.",
+      "surayt_serto_unvocalized": "ܐܘ ܐܕܝ ܒܦܨܝܚܘܬ݂ܐ ܡܩܒܠܗ ܐܝ ܙܡܝܢܘܬ݂ܐ ܕܘ ܦܬܪ.",
+      "translations": {
+        "nl": "Aday heeft Peters uitnodiging met plezier geaccepteerd.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20613.mp3",
+      "audio_local": "audio/sentences/s_u12_585785dce4.mp3",
+      "word_tokens": [
+        "U",
+        "Aday",
+        "bë",
+        "fṣiḥuṯo",
+        "maqbele",
+        "i",
+        "zminuṯo",
+        "du",
+        "Peter"
+      ]
+    },
+    {
+      "id": "s_u12_c117771c0f",
+      "lesson_id": "lesson_12_mazracto",
+      "surayt_lat": "Ḥozina ucdo aydarbo šafico i zyara di Saro w du Aday bi mazracto.",
+      "surayt_serto": "ܚܳܙܝܢܰܐ ܐܘܥܕܐ ܐܰܝܕܰܪܒܐ ܫܰܦܝܥܐ ܐܝ ܙܝܰܪܰܐ ܕܝ ܣܰܪܐ ܘܕܘ ܐܰܕܰܝ ܒܝ ܡܰܙܪܰܥܬܐ.",
+      "surayt_serto_unvocalized": "ܚܙܝܢܐ ܐܘܥܕܐ ܐܝܕܪܒܐ ܫܦܝܥܐ ܐܝ ܙܝܪܐ ܕܝ ܣܪܐ ܘܕܘ ܐܕܝ ܒܝ ܡܙܪܥܬܐ.",
+      "translations": {
+        "nl": "Laten we nu kijken hoe het bezoek van Saro en aday gegaan is op de boerderij.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/20614.mp3",
+      "audio_local": "audio/sentences/s_u12_c117771c0f.mp3",
+      "word_tokens": [
+        "Ḥozina",
+        "ucdo",
+        "aydarbo",
+        "šafico",
+        "i",
+        "zyara",
+        "di",
+        "Saro",
+        "w",
+        "du",
+        "Aday",
+        "bi",
+        "mazracto"
+      ]
+    },
+    {
+      "id": "s_u13_a6889f5937",
+      "lesson_id": "lesson_13_cedo-zcuro",
+      "surayt_lat": "Ceḏo zcuro bu Swed",
+      "surayt_serto": "ܥܶܕ݂ܐ ܙܥܘܪܐ ܒܘ ܣܘܶܕܐ",
+      "surayt_serto_unvocalized": "ܥܕ݂ܐ ܙܥܘܪܐ ܒܘ ܣܘܕܐ",
+      "translations": {
+        "nl": "",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "kerkelijk",
+      "audio_url": "https://textbook.surayt.com/files/22295.mp3",
+      "audio_local": "audio/sentences/s_u13_a6889f5937.mp3",
+      "word_tokens": [
+        "Ceḏo",
+        "zcuro",
+        "bu",
+        "Swed"
+      ]
+    },
+    {
+      "id": "s_u13_f7946b9a34",
+      "lesson_id": "lesson_13_cedo-zcuro",
+      "surayt_lat": "I Iqarṯo d be Marawge kocayšo b aṯrawoṯe mšaḥëlfe d Awrupa.",
+      "surayt_serto": "ܐܝ ܐܝܩܰܪܬ݂ܐ ܕܒܶܐ ܡܰܪܰܘܓܶܐ ܟܳܥܰܝܫܐ ܒܐܰܬ݂ܪܰܘܳܬ݂ܶܐ ܡܫܰܚܷܠܦܶܐ ܕܐܰܘܪܘܦ̇ܐ.",
+      "surayt_serto_unvocalized": "ܐܝ ܐܝܩܪܬ݂ܐ ܕܒܐ ܡܪܘܓܐ ܟܥܝܫܐ ܒܐܬ݂ܪܘܬ݂ܐ ܡܫܚܠܦܐ ܕܐܘܪܘܦ̇ܐ.",
+      "translations": {
+        "nl": "De familie Be Marawge leeft in verschillende Europese landen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "kerkelijk",
+      "audio_url": "https://textbook.surayt.com/files/22296.mp3",
+      "audio_local": "audio/sentences/s_u13_f7946b9a34.mp3",
+      "word_tokens": [
+        "I",
+        "Iqarṯo",
+        "d",
+        "be",
+        "Marawge",
+        "kocayšo",
+        "b",
+        "aṯrawoṯe",
+        "mšaḥëlfe",
+        "d",
+        "Awrupa"
+      ]
+    },
+    {
+      "id": "s_u13_7ac7d15a2a",
+      "lesson_id": "lesson_13_cedo-zcuro",
+      "surayt_lat": "Ah hadome di iqarṯo me zabno l zabno kozayri ḥḏoḏe, lašan di asiruṯaṯṯe mdawmo.",
+      "surayt_serto": "ܐܰܗ ܗܰܕܳܡܶܐ ܕܝ ܐܝܩܰܪܬ݂ܐ ܡܶܐ ܙܰܒܢܐ ܠܙܰܒܢܐ ܟܳܙܰܝܪܝ ܚܕ݂ܳܕ݂ܶܐ ܠܰܫܰܢ ܕܝ ܐܰܣܝܪܘܬ݂ܰܬ݂ܬ݂ܶܗ ܡܕܰܘܡܐ.",
+      "surayt_serto_unvocalized": "ܐܗ ܗܕܡܐ ܕܝ ܐܝܩܪܬ݂ܐ ܡܐ ܙܒܢܐ ܠܙܒܢܐ ܟܙܝܪܝ ܚܕ݂ܕ݂ܐ ܠܫܢ ܕܝ ܐܣܝܪܘܬ݂ܬ݂ܬ݂ܗ ܡܕܘܡܐ.",
+      "translations": {
+        "nl": "De familieleden bezoeken elkaar van tijd tot tijd, zodat hun relatie behouden blijft.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "kerkelijk",
+      "audio_url": "https://textbook.surayt.com/files/22297.mp3",
+      "audio_local": "audio/sentences/s_u13_7ac7d15a2a.mp3",
+      "word_tokens": [
+        "Ah",
+        "hadome",
+        "di",
+        "iqarṯo",
+        "me",
+        "zabno",
+        "l",
+        "zabno",
+        "kozayri",
+        "ḥḏoḏe",
+        "lašan",
+        "di",
+        "asiruṯaṯṯe",
+        "mdawmo"
+      ]
+    },
+    {
+      "id": "s_u13_b9a26fbed9",
+      "lesson_id": "lesson_13_cedo-zcuro",
+      "surayt_lat": "B ḥa ramšo meqëm me ceḏo zcuro, i Saro w u Aday cam an nacime mqararre dë mcayḏi u ceḏo adšato bu Swed cam an nošaṯṯe:",
+      "surayt_serto": "ܒܚܰܐ ܪܰܡܫܐ ܡܶܩܷܡ ܡܶܐ ܥܶܕ݂ܐ ܙܥܘܪܐ ܐܝ ܣܰܪܐ ܘܐܘ ܐܰܕܰܝ ܥܰܡ ܐܰܢ ܢܰܥܝܡܶܐ ܡܩܰܪܰܪܪܶܗ ܕܷܡܥܰܝܕ݂ܝ ܐܘ ܥܶܕ݂ܐ ܐܰܕܫܰܬܐ ܒܘ ܣܘܶܕ ܥܰܡ ܐܰܢ ܢܳܫܰܬ݂ܬ݂ܶܗ.",
+      "surayt_serto_unvocalized": "ܒܚܐ ܪܡܫܐ ܡܩܡ ܡܐ ܥܕ݂ܐ ܙܥܘܪܐ ܐܝ ܣܪܐ ܘܐܘ ܐܕܝ ܥܡ ܐܢ ܢܥܝܡܐ ܡܩܪܪܪܗ ܕܡܥܝܕ݂ܝ ܐܘ ܥܕ݂ܐ ܐܕܫܬܐ ܒܘ ܣܘܕ ܥܡ ܐܢ ܢܫܬ݂ܬ݂ܗ.",
+      "translations": {
+        "nl": "Op een van de avonden voor Kerstmis besloten Saro en Aday met de kinderen om Kerstmis dit jaar met hun familie in Zweden door te brengen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "kerkelijk",
+      "audio_url": "https://textbook.surayt.com/files/22298.mp3",
+      "audio_local": "audio/sentences/s_u13_b9a26fbed9.mp3",
+      "word_tokens": [
+        "B",
+        "ḥa",
+        "ramšo",
+        "meqëm",
+        "me",
+        "ceḏo",
+        "zcuro",
+        "i",
+        "Saro",
+        "w",
+        "u",
+        "Aday",
+        "cam",
+        "an",
+        "nacime",
+        "mqararre",
+        "dë",
+        "mcayḏi",
+        "u",
+        "ceḏo",
+        "adšato",
+        "bu",
+        "Swed",
+        "cam",
+        "an",
+        "nošaṯṯe"
+      ]
+    },
+    {
+      "id": "s_u14_b65d37c8fd",
+      "lesson_id": "lesson_14_su-taxtor",
+      "surayt_lat": "Su Taxtor",
+      "surayt_serto": "ܣܘ ܬܰܟ݂ܬܳܪ",
+      "surayt_serto_unvocalized": "ܣܘ ܬܟ݂ܬܪ",
+      "translations": {
+        "nl": "",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22473.mp3",
+      "audio_local": "audio/sentences/s_u14_b65d37c8fd.mp3",
+      "word_tokens": [
+        "Su",
+        "Taxtor"
+      ]
+    },
+    {
+      "id": "s_u14_ce2f6ef304",
+      "lesson_id": "lesson_14_su-taxtor",
+      "surayt_lat": "B ḥa yawmo bëṯër mu cwodo aṯi u Aday lu bayto.",
+      "surayt_serto": "ܒܚܰܐ ܝܰܘܡܐ ܒܷܬ݂ܷܪ ܡܘ ܥܘܳܕܐ ܐܰܬ݂ܝ ܐܘ ܐܰܕܰܝ ܠܘ ܒܰܝܬܐ.",
+      "surayt_serto_unvocalized": "ܒܚܐ ܝܘܡܐ ܒܬ݂ܪ ܡܘ ܥܘܕܐ ܐܬ݂ܝ ܐܘ ܐܕܝ ܠܘ ܒܝܬܐ.",
+      "translations": {
+        "nl": "Op een dag kwam Aday thuis van zijn werk.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22474.mp3",
+      "audio_local": "audio/sentences/s_u14_ce2f6ef304.mp3",
+      "word_tokens": [
+        "B",
+        "ḥa",
+        "yawmo",
+        "bëṯër",
+        "mu",
+        "cwodo",
+        "aṯi",
+        "u",
+        "Aday",
+        "lu",
+        "bayto"
+      ]
+    },
+    {
+      "id": "s_u14_ad7cfacbf3",
+      "lesson_id": "lesson_14_su-taxtor",
+      "surayt_lat": "“Šlomo, ḥabёbto!” mërle u Aday li Saro.",
+      "surayt_serto": "ܫܠܳܡܐ ܚܰܒܷܒܬܐ، ܡܷܪܠܶܗ ܐܘ ܐܰܕܰܝ ܠܝ ܣܰܪܐ.",
+      "surayt_serto_unvocalized": "ܫܠܡܐ ܚܒܒܬܐ، ܡܪܠܗ ܐܘ ܐܕܝ ܠܝ ܣܪܐ.",
+      "translations": {
+        "nl": "“Hallo schat!” zei Aday tegen Saro.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22475.mp3",
+      "audio_local": "audio/sentences/s_u14_ad7cfacbf3.mp3",
+      "word_tokens": [
+        "“Šlomo",
+        "ḥabёbto",
+        "”",
+        "mërle",
+        "u",
+        "Aday",
+        "li",
+        "Saro"
+      ]
+    },
+    {
+      "id": "s_u14_02b8875c2f",
+      "lesson_id": "lesson_14_su-taxtor",
+      "surayt_lat": "I Saro b lebo twiroyo mërla, “b šayno!”.",
+      "surayt_serto": "ܐܝ ܣܰܪܐ ܒܠܶܒܐ ܬܘܝܪܳܝܐ ܡܷܪܠܰܗ، ܒܫܰܝܢܐ.",
+      "surayt_serto_unvocalized": "ܐܝ ܣܪܐ ܒܠܒܐ ܬܘܝܪܝܐ ܡܪܠܗ، ܒܫܝܢܐ.",
+      "translations": {
+        "nl": "Saro antwoordde verdrietig: “Hallo!”",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22476.mp3",
+      "audio_local": "audio/sentences/s_u14_02b8875c2f.mp3",
+      "word_tokens": [
+        "I",
+        "Saro",
+        "b",
+        "lebo",
+        "twiroyo",
+        "mërla",
+        "“b",
+        "šayno",
+        "”"
+      ]
+    },
+    {
+      "id": "s_u14_754e1ab034",
+      "lesson_id": "lesson_14_su-taxtor",
+      "surayt_lat": "“Qay? Mën kit? kul mede ṭawwo yo?” mšayele u Aday.",
+      "surayt_serto": "ܩܰܝ؟ ܡܷܢ ܟܝܬ؟ ܟܘܠ ܡܶܕܶܐ ܛܰܘܘܐ ܝܐ؟ ܡܫܰܝܶܠܶܗ ܐܘ ܐܰܕܰܝ.",
+      "surayt_serto_unvocalized": "ܩܝ؟ ܡܢ ܟܝܬ؟ ܟܘܠ ܡܕܐ ܛܘܘܐ ܝܐ؟ ܡܫܝܠܗ ܐܘ ܐܕܝ.",
+      "translations": {
+        "nl": "“Waarom, wat is er aan de hand, is alles goed?” vroeg Aday.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22477.mp3",
+      "audio_local": "audio/sentences/s_u14_754e1ab034.mp3",
+      "word_tokens": [
+        "“Qay",
+        "Mën",
+        "kit",
+        "kul",
+        "mede",
+        "ṭawwo",
+        "yo",
+        "”",
+        "mšayele",
+        "u",
+        "Aday"
+      ]
+    },
+    {
+      "id": "s_u14_4a0098da18",
+      "lesson_id": "lesson_14_su-taxtor",
+      "surayt_lat": "“Mayko këḏcono,“ mërla i Saro. ”I aṯto d aḥuni Abrohёm, i Šušan, mtalfanla me Mëḏyaḏ w mërla ‘aḥunax kayiwo yo!'”",
+      "surayt_serto": "ܡܰܝܟܐ ܟܐܷܕ݂ܥܳܢܐ، ܡܷܪܠܰܗ ܐܝ ܣܰܪܐ. ܐܝ ܐܰܬ݂ܬܐ ܕܰܐܚܘܢܝ ܐܰܒܪܳܗܷܡ ܐܝ ܫܘܫܰܢ ܡܬܰܠܦܰܢܠܰܗ ܡܶܐ ܡܷܕ݂ܝܰܕ݂ ܘܡܷܪܠܰܗ ܐܰܚܘܢܰܟ݂ ܟܰܝـܝܘܐ ܝܐ.",
+      "surayt_serto_unvocalized": "ܡܝܟܐ ܟܐܕ݂ܥܢܐ، ܡܪܠܗ ܐܝ ܣܪܐ. ܐܝ ܐܬ݂ܬܐ ܕܐܚܘܢܝ ܐܒܪܗܡ ܐܝ ܫܘܫܢ ܡܬܠܦܢܠܗ ܡܐ ܡܕ݂ܝܕ݂ ܘܡܪܠܗ ܐܚܘܢܟ݂ ܟܝـܝܘܐ ܝܐ.",
+      "translations": {
+        "nl": "“Wat weet ik?” zei Saro. “De vrouw van mijn broer Abrohёm, Šušan, belde vanuit Midyat en zei tegen mij, ‚je broer is ziek!”",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22478.mp3",
+      "audio_local": "audio/sentences/s_u14_4a0098da18.mp3",
+      "word_tokens": [
+        "“Mayko",
+        "këḏcono",
+        "“",
+        "mërla",
+        "i",
+        "Saro",
+        "”I",
+        "aṯto",
+        "d",
+        "aḥuni",
+        "Abrohёm",
+        "i",
+        "Šušan",
+        "mtalfanla",
+        "me",
+        "Mëḏyaḏ",
+        "w",
+        "mërla",
+        "‘aḥunax",
+        "kayiwo",
+        "yo",
+        "'”"
+      ]
+    },
+    {
+      "id": "s_u14_90fc52139e",
+      "lesson_id": "lesson_14_su-taxtor",
+      "surayt_lat": "U Aday mërle, “hano latyo ṭebo mafaṣḥono. Elo bu ḥaylo d Aloho latyo mede yaquro.",
+      "surayt_serto": "ܐܘ ܐܰܕܰܝ ܡܷܪܠܶܗ، ܗܰܢܐ ܠܰܬܝܐ ܛܶܒܐ ܡܰܦܰܨܚܳܢܐ. ܐܶܠܐ ܒܘ ܚܰܝܠܐ ܕܰܐܠܳܗܐ ܠܰܬܝܐ ܡܶܕܶܐ ܝܰܩܘܪܐ.",
+      "surayt_serto_unvocalized": "ܐܘ ܐܕܝ ܡܪܠܗ، ܗܢܐ ܠܬܝܐ ܛܒܐ ܡܦܨܚܢܐ. ܐܠܐ ܒܘ ܚܝܠܐ ܕܐܠܗܐ ܠܬܝܐ ܡܕܐ ܝܩܘܪܐ.",
+      "translations": {
+        "nl": "Aday zei: “Dat is geen blijde boodschap. Er is hopelijk niets aan de hand.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22479.mp3",
+      "audio_local": "audio/sentences/s_u14_90fc52139e.mp3",
+      "word_tokens": [
+        "U",
+        "Aday",
+        "mërle",
+        "“hano",
+        "latyo",
+        "ṭebo",
+        "mafaṣḥono",
+        "Elo",
+        "bu",
+        "ḥaylo",
+        "d",
+        "Aloho",
+        "latyo",
+        "mede",
+        "yaquro"
+      ]
+    },
+    {
+      "id": "s_u14_c518f077fe",
+      "lesson_id": "lesson_14_su-taxtor",
+      "surayt_lat": "Kowe d howe mede xayifo. Lo mëḥzonat, tax mtalfnina, ḥozina mën këtle.”",
+      "surayt_serto": "ܟܳܘܶܐ ܕܗܳܘܶܐ ܡܶܕܶܐ ܟ݂ܰܝـܝܦܐ. ܠܐ ܡܷܚܙܳܢܰܬ، ܬܰܟ݂ ܡܬܰܠܦܢܝܢܰܐ، ܚܳܙܝܢܰܐ ܡܷܢ ܟܷܬܠܶܗ.",
+      "surayt_serto_unvocalized": "ܟܘܐ ܕܗܘܐ ܡܕܐ ܟ݂ܝـܝܦܐ. ܠܐ ܡܚܙܢܬ، ܬܟ݂ ܡܬܠܦܢܝܢܐ، ܚܙܝܢܐ ܡܢ ܟܬܠܗ.",
+      "translations": {
+        "nl": "Het is mogelijk dat het iets lichts is. Wees niet getreurd. Laat ons bellen en kijken wat hij heeft.”",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22480.mp3",
+      "audio_local": "audio/sentences/s_u14_c518f077fe.mp3",
+      "word_tokens": [
+        "Kowe",
+        "d",
+        "howe",
+        "mede",
+        "xayifo",
+        "Lo",
+        "mëḥzonat",
+        "tax",
+        "mtalfnina",
+        "ḥozina",
+        "mën",
+        "këtle",
+        "”"
+      ]
+    },
+    {
+      "id": "s_u15_b346b13936",
+      "lesson_id": "lesson_15_spor",
+      "surayt_lat": "Spor",
+      "surayt_serto": "ܣܦ݁ܳܪ",
+      "surayt_serto_unvocalized": "ܣܦ݁ܪ",
+      "translations": {
+        "nl": "",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22538.mp3",
+      "audio_local": "audio/sentences/s_u15_b346b13936.mp3",
+      "word_tokens": [
+        "Spor"
+      ]
+    },
+    {
+      "id": "s_u15_7f63270640",
+      "lesson_id": "lesson_15_spor",
+      "surayt_lat": "U spor durošo gušmonoyo yo.",
+      "surayt_serto": "ܐܘ ܣܦ݁ܳܪ ܕܘܪܳܫܐ ܓܘܫܡܳܢܳܝܐ ܝܐ.",
+      "surayt_serto_unvocalized": "ܐܘ ܣܦ݁ܪ ܕܘܪܫܐ ܓܘܫܡܢܝܐ ܝܐ.",
+      "translations": {
+        "nl": "Sport is een lichamelijke activiteit.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22533.mp3",
+      "audio_local": "audio/sentences/s_u15_7f63270640.mp3",
+      "word_tokens": [
+        "U",
+        "spor",
+        "durošo",
+        "gušmonoyo",
+        "yo"
+      ]
+    },
+    {
+      "id": "s_u15_2f8350293e",
+      "lesson_id": "lesson_15_spor",
+      "surayt_lat": "Heš meqëm me Mšiḥo bё šwacmo w šeṯ w šawci ëšne ay Yawnoye qamoye saymiwa spor.",
+      "surayt_serto": "ܗܶܫ ܡܶܩܷܡ ܡܶܐ ܡܫܝـܚܐ ܒܷܫܘܰܥܡܐ ܘܫܶܬ݂ ܘܫܰܘܥܝ ܐܷܫܢܶܐ ܐܰܝ ܝܰܘܢܳܝܶܐ ܩܰܡܳܝܶܐ ܣܰܝܡܝܘܰܐ ܣܦ݁ܳܪ.",
+      "surayt_serto_unvocalized": "ܗܫ ܡܩܡ ܡܐ ܡܫܝـܚܐ ܒܫܘܥܡܐ ܘܫܬ݂ ܘܫܘܥܝ ܐܫܢܐ ܐܝ ܝܘܢܝܐ ܩܡܝܐ ܣܝܡܝܘܐ ܣܦ݁ܪ.",
+      "translations": {
+        "nl": "Al 776 jaar voor Christus deden de oude Grieken aan sport.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22534.mp3",
+      "audio_local": "audio/sentences/s_u15_2f8350293e.mp3",
+      "word_tokens": [
+        "Heš",
+        "meqëm",
+        "me",
+        "Mšiḥo",
+        "bё",
+        "šwacmo",
+        "w",
+        "šeṯ",
+        "w",
+        "šawci",
+        "ëšne",
+        "ay",
+        "Yawnoye",
+        "qamoye",
+        "saymiwa",
+        "spor"
+      ]
+    },
+    {
+      "id": "s_u15_6fc59bf9d8",
+      "lesson_id": "lesson_15_spor",
+      "surayt_lat": "Hënne ne am mšatsone dat teštecënye di Olimpiya.",
+      "surayt_serto": "ܗܷܢܢܶܐ ܢܶܐ ܐܰܡ ܡܫܰܬܣܳܢܶܐ ܕܰܬ ܬܶܫܬܶܥܷܢܝܶܐ ܕܝ ܐܳܠܝܡܦ݁ܝܝܰܐ.",
+      "surayt_serto_unvocalized": "ܗܢܢܐ ܢܐ ܐܡ ܡܫܬܣܢܐ ܕܬ ܬܫܬܥܢܝܐ ܕܝ ܐܠܝܡܦ݁ܝܝܐ.",
+      "translations": {
+        "nl": "Zij zijn de oprichters van de Olympische Spelen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22535.mp3",
+      "audio_local": "audio/sentences/s_u15_6fc59bf9d8.mp3",
+      "word_tokens": [
+        "Hënne",
+        "ne",
+        "am",
+        "mšatsone",
+        "dat",
+        "teštecënye",
+        "di",
+        "Olimpiya"
+      ]
+    },
+    {
+      "id": "s_u15_e466a26c1a",
+      "lesson_id": "lesson_15_spor",
+      "surayt_lat": "U spor këtle macëbḏonuṯo ṭawto cal u hulmono.",
+      "surayt_serto": "ܐܘ ܣܦ݁ܳܪ ܟܷܬܠܶܗ ܡܰܥܷܒܕ݂ܳܢܘܬ݂ܐ ܛܰܘܬܐ ܥܰܠ  ܐܘ ܚܘܠܡܳܢܐ.",
+      "surayt_serto_unvocalized": "ܐܘ ܣܦ݁ܪ ܟܬܠܗ ܡܥܒܕ݂ܢܘܬ݂ܐ ܛܘܬܐ ܥܠ  ܐܘ ܚܘܠܡܢܐ.",
+      "translations": {
+        "nl": "Sport heeft een goede invloed op de gezondheid.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/23088.mp3",
+      "audio_local": "audio/sentences/s_u15_e466a26c1a.mp3",
+      "word_tokens": [
+        "U",
+        "spor",
+        "këtle",
+        "macëbḏonuṯo",
+        "ṭawto",
+        "cal",
+        "u",
+        "hulmono"
+      ]
+    },
+    {
+      "id": "s_u15_3b1efaf521",
+      "lesson_id": "lesson_15_spor",
+      "surayt_lat": "Mawxa kit sniquṯo ġalabe lu tërmišo du gušmo.",
+      "surayt_serto": "ܡܰܘܟ݂ܰܐ ܟܝܬ ܣܢܝܩܘܬ݂ܐ ܓ݂ܰܠܰܒܶܐ ܠܘ ܬܷܪܡܝܫܐ ܕܘ ܓܘܫܡܐ.",
+      "surayt_serto_unvocalized": "ܡܘܟ݂ܐ ܟܝܬ ܣܢܝܩܘܬ݂ܐ ܓ݂ܠܒܐ ܠܘ ܬܪܡܝܫܐ ܕܘ ܓܘܫܡܐ.",
+      "translations": {
+        "nl": "Daarom is er veel behoefte aan lichaamsbeweging.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/23089.mp3",
+      "audio_local": "audio/sentences/s_u15_3b1efaf521.mp3",
+      "word_tokens": [
+        "Mawxa",
+        "kit",
+        "sniquṯo",
+        "ġalabe",
+        "lu",
+        "tërmišo",
+        "du",
+        "gušmo"
+      ]
+    },
+    {
+      "id": "s_u15_c383898f5c",
+      "lesson_id": "lesson_15_spor",
+      "surayt_lat": "Meqëm me d ḥa mšare bu spor kolozam mfataš harke w tamo cal u spor d komalëq le.",
+      "surayt_serto": "ܡܶܩܷܡ ܡܐ ܕܚܰܐ ܡܫܰܪܶܐ ܒܘ ܣܦ݁ܳܪ ܟܳܠܳܙܰܡ ܡܦܰܬܰܫ ܗܰܪܟܶܐ ܘܬܰܡܐ ܥܰܠ‌ ܐܘ ܣܦ݁ܪ ܕܟܳܡܰܠܷܩ ܠܶܗ.",
+      "surayt_serto_unvocalized": "ܡܩܡ ܡܐ ܕܚܐ ܡܫܪܐ ܒܘ ܣܦ݁ܪ ܟܠܙܡ ܡܦܬܫ ܗܪܟܐ ܘܬܡܐ ܥܠ‌ ܐܘ ܣܦ݁ܪ ܕܟܡܠܩ ܠܗ.",
+      "translations": {
+        "nl": "Voordat men begint te sporten, moet men hier en daar zoeken naar een passende sportsoort.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "A2",
+      "category": "alledaags",
+      "audio_url": "https://textbook.surayt.com/files/22537.mp3",
+      "audio_local": "audio/sentences/s_u15_c383898f5c.mp3",
+      "word_tokens": [
+        "Meqëm",
+        "me",
+        "d",
+        "ḥa",
+        "mšare",
+        "bu",
+        "spor",
+        "kolozam",
+        "mfataš",
+        "harke",
+        "w",
+        "tamo",
+        "cal",
+        "u",
+        "spor",
+        "d",
+        "komalëq",
+        "le"
+      ]
+    },
+    {
+      "id": "s_u16_9d30262500",
+      "lesson_id": "lesson_16_tlobo-w-gworo",
+      "surayt_lat": "Ṭlobo w Gworo",
+      "surayt_serto": "ܛܠܳܒܐ ܘܓܘܳܪܐ",
+      "surayt_serto_unvocalized": "ܛܠܒܐ ܘܓܘܪܐ",
+      "translations": {
+        "nl": "",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "B1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/22093.mp3",
+      "audio_local": "audio/sentences/s_u16_9d30262500.mp3",
+      "word_tokens": [
+        "Ṭlobo",
+        "w",
+        "Gworo"
+      ]
+    },
+    {
+      "id": "s_u16_a25c79dad3",
+      "lesson_id": "lesson_16_tlobo-w-gworo",
+      "surayt_lat": "U gworo šudoyo yo d aṯto w gawro cayši cam ḥḏoḏe qonunoyiṯ.",
+      "surayt_serto": "ܐܘ ܓܘܳܪܐ ܫܘܕܳܝܐ ܝܐ ܕܐܰܬ݂ܬܐ ܘܓܰܘܪܐ ܥܰܝܫܝ ܥܰܡ ܚܕ݂ܳܕ݂ܶܐ ܩܳܢܘܢܐܝܬ݂.",
+      "surayt_serto_unvocalized": "ܐܘ ܓܘܪܐ ܫܘܕܝܐ ܝܐ ܕܐܬ݂ܬܐ ܘܓܘܪܐ ܥܝܫܝ ܥܡ ܚܕ݂ܕ݂ܐ ܩܢܘܢܐܝܬ݂.",
+      "translations": {
+        "nl": "Het huwelijk is een juridisch bindende belofte van vrouw en man om een gemeenschappelijk leven te leiden.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "B1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/22087.mp3",
+      "audio_local": "audio/sentences/s_u16_a25c79dad3.mp3",
+      "word_tokens": [
+        "U",
+        "gworo",
+        "šudoyo",
+        "yo",
+        "d",
+        "aṯto",
+        "w",
+        "gawro",
+        "cayši",
+        "cam",
+        "ḥḏoḏe",
+        "qonunoyiṯ"
+      ]
+    },
+    {
+      "id": "s_u16_f4f2290c5a",
+      "lesson_id": "lesson_16_tlobo-w-gworo",
+      "surayt_lat": "Ac cadat du gworo w di mëštuṯo b kul marduṯo šёkёl ḥreno ne.",
+      "surayt_serto": "ܐܰܥ ܥܰܕܰܬ ܕܘ ܓܘܳܪܐ ܘܕܝ ܡܷܫܬܘܬ݂ܐ ܒܟܘܠ ܡܰܪܕܘܬ݂ܐ ܫܷܟܷܠ ܚܪܶܢܐ ܢܶܐ.",
+      "surayt_serto_unvocalized": "ܐܥ ܥܕܬ ܕܘ ܓܘܪܐ ܘܕܝ ܡܫܬܘܬ݂ܐ ܒܟܘܠ ܡܪܕܘܬ݂ܐ ܫܟܠ ܚܪܢܐ ܢܐ.",
+      "translations": {
+        "nl": "De tradities bij een huwelijksvoltrekking en bruiloft zijn in elke cultuur anders.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "B1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/22088.mp3",
+      "audio_local": "audio/sentences/s_u16_f4f2290c5a.mp3",
+      "word_tokens": [
+        "Ac",
+        "cadat",
+        "du",
+        "gworo",
+        "w",
+        "di",
+        "mëštuṯo",
+        "b",
+        "kul",
+        "marduṯo",
+        "šёkёl",
+        "ḥreno",
+        "ne"
+      ]
+    },
+    {
+      "id": "s_u16_fc49b2b8d2",
+      "lesson_id": "lesson_16_tlobo-w-gworo",
+      "surayt_lat": "U Yohannes Holandoyo yo w i Maryam Suryayto yo. Këbci gawri cam ḥḏoḏe.",
+      "surayt_serto": "ܐܘ ܝܳܗܰܢܢܶܣ ܗܳܠܰܢܕܳܝܐ ܝܐ ܘܐܝ ܡܰܪܝܰܡ ܣܘܪܝܰܝܬܐ ܝܐ. ܟܐܷܒܥܝ ܓܰܘܪܝ ܥܰܡ ܚܕ݂ܳܕ݂ܶܐ.",
+      "surayt_serto_unvocalized": "ܐܘ ܝܗܢܢܣ ܗܠܢܕܝܐ ܝܐ ܘܐܝ ܡܪܝܡ ܣܘܪܝܝܬܐ ܝܐ. ܟܐܒܥܝ ܓܘܪܝ ܥܡ ܚܕ݂ܕ݂ܐ.",
+      "translations": {
+        "nl": "Yohannes is een Nederlander en Maryam is een Aramese/Assyrische. Zij willen trouwen.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "B1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/23085.mp3",
+      "audio_local": "audio/sentences/s_u16_fc49b2b8d2.mp3",
+      "word_tokens": [
+        "U",
+        "Yohannes",
+        "Holandoyo",
+        "yo",
+        "w",
+        "i",
+        "Maryam",
+        "Suryayto",
+        "yo",
+        "Këbci",
+        "gawri",
+        "cam",
+        "ḥḏoḏe"
+      ]
+    },
+    {
+      "id": "s_u16_d8b7374f92",
+      "lesson_id": "lesson_16_tlobo-w-gworo",
+      "surayt_lat": "At tre ste koṯën me tarte mardwoṯe friše.",
+      "surayt_serto": "ܐܰܬ ܬܪܶܐ ܣܬܶܐ ܟܐܬ݂ܷܢ ܡܶܐ ܬܰܪܬܶܐ ܡܰܪܕܘܳܬ݂ܶܐ ܦܪܝܫܶܐ.",
+      "surayt_serto_unvocalized": "ܐܬ ܬܪܐ ܣܬܐ ܟܐܬ݂ܢ ܡܐ ܬܪܬܐ ܡܪܕܘܬ݂ܐ ܦܪܝܫܐ.",
+      "translations": {
+        "nl": "Zij komen beiden echter uit een andere cultuur.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "B1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/22091.mp3",
+      "audio_local": "audio/sentences/s_u16_d8b7374f92.mp3",
+      "word_tokens": [
+        "At",
+        "tre",
+        "ste",
+        "koṯën",
+        "me",
+        "tarte",
+        "mardwoṯe",
+        "friše"
+      ]
+    },
+    {
+      "id": "s_u16_bc2b07a767",
+      "lesson_id": "lesson_16_tlobo-w-gworo",
+      "surayt_lat": "Gëd ḥozina ucdo aydarbo i ḥubo yariwo acmayye mi lqayto qamayto.",
+      "surayt_serto": "ܓܷܕ ܚܳܙܝܢܰܐ ܐܘܥܕܐ ܐܰܝܕܰܪܒܐ ܐܝ ܚܘܒܐ ܝܰܪܝܘܐ ܐܰܥܡܰܝـܝܶܗ ܡܝ ܠܩܰܝܬܐ ܩܰܡܰܝܬܐ.",
+      "surayt_serto_unvocalized": "ܓܕ ܚܙܝܢܐ ܐܘܥܕܐ ܐܝܕܪܒܐ ܐܝ ܚܘܒܐ ܝܪܝܘܐ ܐܥܡܝـܝܗ ܡܝ ܠܩܝܬܐ ܩܡܝܬܐ.",
+      "translations": {
+        "nl": "We zullen nu zien hoe de liefde bij hen is gegroeid vanaf de eerste blik.",
+        "en": "",
+        "de": ""
+      },
+      "cefr_level": "B1",
+      "category": "cultuur",
+      "audio_url": "https://textbook.surayt.com/files/22092.mp3",
+      "audio_local": "audio/sentences/s_u16_bc2b07a767.mp3",
+      "word_tokens": [
+        "Gëd",
+        "ḥozina",
+        "ucdo",
+        "aydarbo",
+        "i",
+        "ḥubo",
+        "yariwo",
+        "acmayye",
+        "mi",
+        "lqayto",
+        "qamayto"
       ]
     }
   ]

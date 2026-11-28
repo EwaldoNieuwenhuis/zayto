@@ -50,7 +50,7 @@ export default function ReviewScreen() {
                 translationNl: item.translationNl,
                 translationEn: item.translationNl,
                 translationDe: item.translationNl,
-                audioUrl: null,
+                audioUrl: item.audioUrl,
                 audioLocal: null,
                 cefrLevel: "A1",
                 category: "Focus",

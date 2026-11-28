@@ -57,12 +57,22 @@ class SuraytAudioManager {
       // Op mobiel: gebruik lokale offline cache via Expo FileSystem File API
       if (Platform.OS !== "web" && this.cacheDir) {
         const cachedFile = new File(this.cacheDir, `${itemId}.mp3`);
-        if (cachedFile.exists && (cachedFile.info().size ?? 0) > 512) {
+        const cachedSize = cachedFile.exists ? cachedFile.info().size ?? 0 : 0;
+        if (cachedFile.exists && cachedSize > 1024) {
           sourceUri = cachedFile.uri;
         } else if (remoteAudioUrl && remoteAudioUrl.startsWith("http")) {
           try {
-            await File.downloadFileAsync(remoteAudioUrl, cachedFile, { idempotent: true });
-            sourceUri = cachedFile.uri;
+            if (cachedFile.exists) {
+              cachedFile.delete();
+            }
+            const downloaded = await File.downloadFileAsync(remoteAudioUrl, cachedFile, { idempotent: true });
+            const newSize = downloaded.exists ? downloaded.info().size ?? 0 : 0;
+            if (newSize > 1024) {
+              sourceUri = downloaded.uri;
+            } else {
+              if (downloaded.exists) downloaded.delete();
+              sourceUri = remoteAudioUrl;
+            }
           } catch {
             sourceUri = remoteAudioUrl;
           }
