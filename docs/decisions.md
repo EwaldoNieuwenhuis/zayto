@@ -52,3 +52,13 @@
 - **Context:** No production-grade ASR model exists for Surayt (Turoyo), and cloud ML would break the offline-first architecture.
 - **Decision:** Combine SM-2 easiness with FSRS-inspired difficulty/fluency modifiers (`srs.ts`), require passing `>= 3` distinct `SkillPillar` channels before `mastered` (`tracker.ts`), and implement speaking practice via local hold-to-record A/B audio comparison (`useShadowRecorder.ts` + `expo-audio`).
 - **Consequences:** 100% offline-first, zero external API cost, and balanced reading, listening, and production retention.
+
+---
+
+## ADR-006: Full 5-Part Dutch Textbook Pipeline, Acoustic Verification & Schema v2
+- **Context:** The original scraper targeted legacy `/Level%20A/` pages and missed Alphabet I & II theory/letters/vowels, all Grammar & Culture sections (including Numbers `1.8.4` and Clock `1.8.5`), Part 2 (`2.1`–`2.8`), Part 3 Qëryono stories (`3.1`–`3.10`), Part 4 Surcofo verb paradigms (`4.1`–`4.12`), and Part 5 Kunoš mele. Furthermore, many scraped MP3 candidates across Latin/Serto columns had dead links or silent recordings, and extended Surayt letters lacked standalone letter-name MP3s.
+- **Decision:**
+  1. Replaced the legacy scraper (archived to gitignored `scraper/archive/`) with a modular 5-part Dutch crawler (`scraper/scrapers/full_course_scraper.py`) plus cached `ffmpeg` acoustic verification (`volumedetect` + `silencedetect`) picking verified-audible primary (`audio_url`) and fallback (`audio_alt_url`) recordings.
+  2. Upgraded SQLite + Drizzle ORM non-destructively to Schema v2 (`PRAGMA user_version = 2`, `content_version = 4`) via idempotent `ensureSchemaV2()` and `withTransactionSync` UPSERTs, adding `alphabet_letters` (with explicit `audio_kind: "letter_name" | "example_word"` and `audio_example_label`), `alphabet_vowels`, `grammar_sections`, `culture_notes`, `reading_texts`, and `lesson_exercises` while preserving all user SRS/exam tables.
+  3. Kept all 2,652 core offline MP3s (~114 MB) dynamically staged during Android builds via `scraper/bundle_offline_audio.py` (0 MB committed in Git) with `AlphabetRepository` and `StudyContentRepository` as 100% Drizzle ORM access layers.
+- **Consequences:** Complete offline Dutch Surayt curriculum (24 chapters, 31 letters, 20 vowels, 10 Qëryono stories, 1,222 Surcofo verb forms) with zero user-progress loss on upgrade and transparent distinction between letter-name and example-word audio.

@@ -169,6 +169,34 @@ export default function LearnPathScreen() {
           <ChevronRight size={20} color={theme.textMuted} />
         </Pressable>
 
+        <Pressable
+          onPress={() => {
+            Haptics.selectionAsync();
+            router.push("/reading" as any);
+          }}
+          style={({ pressed }) => [
+            styles.alphabetBanner,
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.border,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
+          <View style={[styles.alphabetGlyphBox, { backgroundColor: theme.oliveSoft }]}>
+            <BookText size={22} color={theme.olive} />
+          </View>
+          <View style={styles.alphabetMeta}>
+            <Text style={[styles.alphabetTitle, { color: theme.textPrimary }]}>
+              Bibliotheek (Qëryono & Surcofo)
+            </Text>
+            <Text style={[styles.alphabetSub, { color: theme.textSecondary }]}>
+              10 verhalen met audio · werkwoord- & grammaticagids
+            </Text>
+          </View>
+          <ChevronRight size={20} color={theme.textMuted} />
+        </Pressable>
+
         {progress.phases.map((phaseSummary) => {
           const {
             phase,
