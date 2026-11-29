@@ -42,3 +42,20 @@ def test_upsert_preserves_user_srs_progress_in_isolated_db(populated_test_db):
         "SELECT status, repetitions, interval_days FROM srs_cards WHERE item_id = 'w_slomo'"
     ).fetchone()
     assert after == ("mastered", 12, 45)
+
+
+@pytest.mark.integration
+def test_every_lesson_has_at_least_one_word(populated_test_db):
+    conn, _, _ = populated_test_db
+    cur = conn.cursor()
+
+    empty_lessons = cur.execute(
+        """
+        SELECT l.id
+        FROM lessons l
+        LEFT JOIN words w ON w.lesson_id = l.id
+        GROUP BY l.id
+        HAVING COUNT(w.id) = 0
+        """
+    ).fetchall()
+    assert empty_lessons == []

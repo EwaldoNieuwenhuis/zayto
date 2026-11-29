@@ -19,6 +19,8 @@ interface ExamReportViewProps {
   evaluation: ExamEvaluation;
   abortReason: string | null;
   onStartRemediation: () => void;
+  nextActionLabel?: string;
+  onNextAction?: () => void;
   onBack: () => void;
 }
 
@@ -27,6 +29,8 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
   evaluation,
   abortReason,
   onStartRemediation,
+  nextActionLabel,
+  onNextAction,
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
@@ -156,6 +160,16 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
         )}
 
         <View style={styles.reportActions}>
+          {evaluation.passed && nextActionLabel && onNextAction && (
+            <Pressable
+              onPress={onNextAction}
+              style={[styles.primaryBtn, { backgroundColor: theme.olive }]}
+            >
+              <Text style={styles.primaryBtnText}>{nextActionLabel}</Text>
+              <ArrowRight size={18} color="#FFFFFF" />
+            </Pressable>
+          )}
+
           {!evaluation.passed && (
             <Pressable
               onPress={onStartRemediation}
@@ -169,8 +183,8 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           <Pressable
             onPress={onBack}
             style={[
-              evaluation.passed ? styles.primaryBtn : styles.secondaryBtn,
-              evaluation.passed
+              evaluation.passed && !onNextAction ? styles.primaryBtn : styles.secondaryBtn,
+              evaluation.passed && !onNextAction
                 ? { backgroundColor: theme.olive }
                 : {
                     backgroundColor: theme.surfaceElevated,
@@ -180,11 +194,13 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           >
             <Text
               style={[
-                evaluation.passed ? styles.primaryBtnText : styles.secondaryBtnText,
-                !evaluation.passed && { color: theme.textPrimary },
+                evaluation.passed && !onNextAction
+                  ? styles.primaryBtnText
+                  : styles.secondaryBtnText,
+                !(evaluation.passed && !onNextAction) && { color: theme.textPrimary },
               ]}
             >
-              Terug naar Leerpad
+              Terug
             </Text>
           </Pressable>
         </View>

@@ -11,7 +11,8 @@ import {
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
 
-export type ChapterState = "upcoming" | "in_progress" | "ready_for_exam" | "passed";
+export type ChapterState =
+  "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed";
 
 export interface LessonWithProgress extends LessonRow {
   totalWords: number;
@@ -112,7 +113,7 @@ export class LessonRepository extends BaseRepository {
       if (examPassed) {
         chapterState = "passed";
       } else if (counts.total > 0 && counts.learned >= counts.total) {
-        chapterState = "ready_for_exam";
+        chapterState = needsRemediation ? "needs_remediation" : "ready_for_exam";
       } else if (counts.learned > 0) {
         chapterState = "in_progress";
       }

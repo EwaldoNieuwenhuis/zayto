@@ -49,9 +49,7 @@ export const ExamGateView: React.FC<ExamGateViewProps> = ({
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
-          <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
-            Terug naar Leerpad
-          </Text>
+          <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>Terug</Text>
         </Pressable>
       </View>
     </SafeAreaView>

@@ -56,6 +56,47 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(passOutcome.passed).toBe(true);
     expect(passOutcome.bestScore).toBe(92);
     expect(passOutcome.attempts).toBe(2);
+
+    // 3rd attempt (voluntary retake of already-passed exam) failed -> passed stays true, no remediation lock
+    const voluntaryRetakeFail = repo.recordOutcome({
+      examKey: "chapter_lesson_01",
+      examType: "chapter",
+      passed: false,
+      scorePct: 70,
+      missedWordIds: ["w_slomo"],
+    });
+    expect(voluntaryRetakeFail.passed).toBe(true);
+    expect(voluntaryRetakeFail.bestScore).toBe(92);
+    expect(voluntaryRetakeFail.needsRemediation).toBe(false);
+    expect(voluntaryRetakeFail.remediationWordIds).toEqual([]);
+  });
+
+  test("ExamRepository.getActiveSessionSummaries projects lightweight metadata and question counts", async () => {
+    const { db } = await createTestDrizzleDb();
+    const repo = new ExamRepository(db as any);
+
+    repo.saveActiveSession({
+      examKey: "chapter_lesson_02",
+      examType: "chapter",
+      questionsJson: JSON.stringify([{ id: "q1" }, { id: "q2" }, { id: "q3" }]),
+      answersJson: "[]",
+      currentIndex: 1,
+      leaveWarnings: 0,
+      startedAt: 1_700_000_000_000,
+      timeLimitSec: 240,
+      status: "in_progress",
+    });
+
+    const summaries = repo.getActiveSessionSummaries();
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]).toMatchObject({
+      examKey: "chapter_lesson_02",
+      examType: "chapter",
+      currentIndex: 1,
+      totalQuestions: 3,
+      startedAt: 1_700_000_000_000,
+      timeLimitSec: 240,
+    });
   });
 
   test("LessonRepository and WordRepository compute honest chapterState via Drizzle ORM", async () => {
@@ -96,6 +137,20 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(beforeExam).toHaveLength(1);
     expect(beforeExam[0].learnedWords).toBe(4);
     expect(beforeExam[0].chapterState).toBe("ready_for_exam");
+
+    // Failed first exam attempt -> needs_remediation
+    examRepo.recordOutcome({
+      examKey: "chapter_lesson_01",
+      examType: "chapter",
+      passed: false,
+      scorePct: 50,
+      missedWordIds: ["w_slomo"],
+    });
+    expect(lessonRepo.getAllWithProgress()[0].chapterState).toBe("needs_remediation");
+
+    // Clearing remediation unlocks ready_for_exam again
+    examRepo.clearRemediation("chapter_lesson_01");
+    expect(lessonRepo.getAllWithProgress()[0].chapterState).toBe("ready_for_exam");
 
     // After passing the chapter exam -> passed
     examRepo.recordOutcome({

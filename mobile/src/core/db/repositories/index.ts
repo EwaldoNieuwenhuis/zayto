@@ -4,7 +4,12 @@ import { LessonRepository } from "./LessonRepository";
 import { WordRepository } from "./WordRepository";
 
 export { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
-export { ExamRepository, ExamResultRow, PersistedExamSession } from "./ExamRepository";
+export {
+  ExamRepository,
+  ExamResultRow,
+  PersistedExamSession,
+  ActiveExamSessionSummary,
+} from "./ExamRepository";
 export { WordRepository } from "./WordRepository";
 export {
   LessonRepository,

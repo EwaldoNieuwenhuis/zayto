@@ -31,6 +31,17 @@ export interface PersistedExamSession {
   status: ExamSessionStatus;
 }
 
+export interface ActiveExamSessionSummary {
+  examKey: string;
+  examType: ExamType;
+  currentIndex: number;
+  totalQuestions: number;
+  leaveWarnings: number;
+  startedAt: number;
+  timeLimitSec: number;
+  status: ExamSessionStatus;
+}
+
 export class ExamRepository extends BaseRepository {
   private mapResult(row: ExamResultDbRow): ExamResultRow {
     let remIds: string[] = [];
@@ -78,8 +89,8 @@ export class ExamRepository extends BaseRepository {
     const nextPassed = Boolean(existing?.passed || params.passed);
     const nextBest = Math.max(existing?.bestScore ?? 0, params.scorePct);
     const nextAttempts = (existing?.attempts ?? 0) + 1;
-    const needsRemediation = !params.passed;
-    const remediationIds = params.passed ? [] : params.missedWordIds;
+    const needsRemediation = !nextPassed;
+    const remediationIds = nextPassed ? [] : params.missedWordIds;
     const passedAt = params.passed
       ? (existing?.passedAt ?? Date.now())
       : (existing?.passedAt ?? null);
@@ -153,6 +164,45 @@ export class ExamRepository extends BaseRepository {
       timeLimitSec: row.timeLimitSec,
       status: row.status,
     };
+  }
+
+  getActiveSessionSummaries(): ActiveExamSessionSummary[] {
+    const rows = this.db
+      .select({
+        examKey: examSessions.examKey,
+        examType: examSessions.examType,
+        questionsJson: examSessions.questionsJson,
+        currentIndex: examSessions.currentIndex,
+        leaveWarnings: examSessions.leaveWarnings,
+        startedAt: examSessions.startedAt,
+        timeLimitSec: examSessions.timeLimitSec,
+        status: examSessions.status,
+      })
+      .from(examSessions)
+      .where(eq(examSessions.status, "in_progress"))
+      .all();
+
+    return rows.map((row) => {
+      let totalQuestions = row.examType === "phase" ? 20 : 12;
+      try {
+        const parsed = JSON.parse(row.questionsJson);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          totalQuestions = parsed.length;
+        }
+      } catch {
+        // Fallback to default question count
+      }
+      return {
+        examKey: row.examKey,
+        examType: row.examType,
+        currentIndex: row.currentIndex,
+        totalQuestions,
+        leaveWarnings: row.leaveWarnings,
+        startedAt: row.startedAt,
+        timeLimitSec: row.timeLimitSec,
+        status: row.status,
+      };
+    });
   }
 
   saveActiveSession(session: PersistedExamSession): void {
