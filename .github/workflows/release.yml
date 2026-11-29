@@ -25,10 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -43,7 +43,7 @@ jobs:
           npm test -- --ci
 
       - name: Setup uv and Python 3.11
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.11"
           enable-cache: true
@@ -64,7 +64,7 @@ jobs:
       ANDROID_VERSION_CODE: ${{ github.run_number }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Determine release mode and validate signing secrets
         id: meta
@@ -96,7 +96,7 @@ jobs:
           echo "Release tag: $RELEASE_TAG (prerelease=$IS_PRERELEASE, signed_with_keystore=$HAS_KEYSTORE)"
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -126,13 +126,13 @@ jobs:
         run: npx expo prebuild --platform android --non-interactive --clean
 
       - name: Setup uv and Python 3.11 (for offline audio bundling)
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.11"
           enable-cache: true
 
       - name: Cache Surayt MP3 audio assets
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: scraper/audio_cache
           key: zayto-audio-${{ hashFiles('scraper/surayt_seed.json') }}
@@ -188,7 +188,7 @@ jobs:
           cat release-assets/SHA256SUMS.txt
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           name: Zayto ${{ env.RELEASE_TAG }}
@@ -225,11 +225,11 @@ jobs:
 
       - name: Checkout repository
         if: steps.check_eas.outputs.enabled == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
         if: steps.check_eas.outputs.enabled == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
