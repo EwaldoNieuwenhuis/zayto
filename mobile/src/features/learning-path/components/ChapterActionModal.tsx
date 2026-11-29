@@ -1,6 +1,6 @@
 import React from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { BookOpen, ClipboardCheck, RefreshCw, Volume2, X } from "lucide-react-native";
+import { BookOpen, BookText, ClipboardCheck, RefreshCw, Volume2, X } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
 import { LessonWithProgress } from "../../../core/db/repositories";
@@ -13,20 +13,24 @@ interface ChapterActionModalProps {
   chapter: LessonWithProgress | null;
   wordListMode: boolean;
   chapterWords: WordRow[];
+  hasStudyNotes?: boolean;
   onClose: () => void;
   onRefresh: (lessonId: string) => void;
   onRetakeExam: (lessonId: string) => void;
   onOpenWordList: () => void;
+  onOpenStudyNotes?: (lessonId: string) => void;
 }
 
 export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
   chapter,
   wordListMode,
   chapterWords,
+  hasStudyNotes = false,
   onClose,
   onRefresh,
   onRetakeExam,
   onOpenWordList,
+  onOpenStudyNotes,
 }) => {
   const theme = useSuryoyeTheme();
 
@@ -124,6 +128,30 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                   </Text>
                 </View>
               </Pressable>
+
+              {hasStudyNotes && onOpenStudyNotes && (
+                <Pressable
+                  onPress={() => onOpenStudyNotes(chapter.id)}
+                  style={({ pressed }) => [
+                    styles.sheetAction,
+                    {
+                      backgroundColor: theme.surface,
+                      borderColor: theme.border,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <BookText size={20} color={theme.terracotta} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
+                      Grammatica & Cultuur
+                    </Text>
+                    <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
+                      Uitleg, tabellen, getallen en cultuurnotities
+                    </Text>
+                  </View>
+                </Pressable>
+              )}
             </>
           )}
 

@@ -466,4 +466,55 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(snap.chapterLocks["lesson_05"].isLocked).toBe(false);
     expect(snap.chapterLocks["lesson_06"].isLocked).toBe(true);
   });
+
+  test("20. 24-chapter course (Part 1 + Part 2) spans 6 phases and keeps Phase 5 locked until Phase Exam 4 passes", () => {
+    const lessons24 = Array.from({ length: 24 }, (_, idx) => {
+      const orderIndex = idx + 1;
+      return makeLesson(orderIndex, {
+        coursePart: orderIndex <= 16 ? 1 : 2,
+        learnedWords: orderIndex <= 16 ? 10 : 0,
+        totalWords: 10,
+        examPassed: orderIndex <= 16,
+      });
+    });
+
+    const examResultsBeforePhase4: Record<string, ExamResultRow> = {};
+    for (const p of [1, 2, 3]) {
+      examResultsBeforePhase4[`phase_${p}`] = {
+        examKey: `phase_${p}`,
+        examType: "phase",
+        passed: true,
+        bestScore: 90,
+        attempts: 1,
+        needsRemediation: false,
+        remediationWordIds: [],
+        passedAt: 1000,
+      };
+    }
+
+    const beforeSnap = resolveLearningProgress(lessons24, examResultsBeforePhase4, [], 1_000_000);
+    expect(beforeSnap.phases).toHaveLength(6);
+    expect(beforeSnap.totalChaptersCount).toBe(24);
+    expect(beforeSnap.phases[4].isPhaseUnlocked).toBe(false);
+    expect(beforeSnap.chapterLocks["lesson_17"].isLocked).toBe(true);
+
+    const examResultsAfterPhase4: Record<string, ExamResultRow> = {
+      ...examResultsBeforePhase4,
+      phase_4: {
+        examKey: "phase_4",
+        examType: "phase",
+        passed: true,
+        bestScore: 88,
+        attempts: 1,
+        needsRemediation: false,
+        remediationWordIds: [],
+        passedAt: 2000,
+      },
+    };
+
+    const afterSnap = resolveLearningProgress(lessons24, examResultsAfterPhase4, [], 1_000_000);
+    expect(afterSnap.phases[4].isPhaseUnlocked).toBe(true);
+    expect(afterSnap.chapterLocks["lesson_17"].isLocked).toBe(false);
+    expect(afterSnap.chapterLocks["lesson_18"].isLocked).toBe(true);
+  });
 });
