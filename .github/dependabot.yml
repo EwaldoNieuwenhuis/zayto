@@ -11,6 +11,16 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # Expo's babel-preset requires @babel/core ^7.0.0-0
+      - dependency-name: "@babel/core"
+        update-types: ["version-update:semver-major"]
+      # eslint-plugin-react (via eslint-config-expo) is incompatible with ESLint 10
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint (via eslint-config-expo) does not yet support TypeScript 7
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "pip"
     directory: "/scraper"
