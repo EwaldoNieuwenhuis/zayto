@@ -43,7 +43,7 @@ jobs:
           npm test -- --ci
 
       - name: Setup uv and Python 3.11
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.11"
           enable-cache: true
@@ -126,7 +126,7 @@ jobs:
         run: npx expo prebuild --platform android --non-interactive --clean
 
       - name: Setup uv and Python 3.11 (for offline audio bundling)
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.11"
           enable-cache: true
