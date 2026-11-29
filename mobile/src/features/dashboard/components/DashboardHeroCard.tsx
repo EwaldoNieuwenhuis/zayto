@@ -40,9 +40,35 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
   const renderSecondaryLessonLink = (
     secondaryLesson: LessonWithProgress | null,
-    darkInk = false
+    darkInk = false,
+    lockNoteNl: string | null = null
   ) => {
-    if (!secondaryLesson) return null;
+    if (!secondaryLesson) {
+      if (!lockNoteNl) return null;
+      return (
+        <View
+          style={[
+            styles.secondaryEscapeRow,
+            {
+              borderTopColor: darkInk ? "rgba(35, 31, 28, 0.16)" : "rgba(255, 255, 255, 0.2)",
+            },
+          ]}
+        >
+          <View style={styles.kickerRow}>
+            <Lock size={12} color={darkInk ? "#231F1C" : "rgba(255, 255, 255, 0.82)"} />
+            <Text
+              style={[
+                styles.secondaryEscapeText,
+                { color: darkInk ? "rgba(35, 31, 28, 0.84)" : "rgba(255, 255, 255, 0.86)" },
+              ]}
+              numberOfLines={2}
+            >
+              {lockNoteNl}
+            </Text>
+          </View>
+        </View>
+      );
+    }
     const shortTitle = getShortLessonTitle(secondaryLesson.orderIndex, secondaryLesson.titleNl);
     return (
       <Pressable
@@ -282,7 +308,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             </View>
           </Pressable>
 
-          {renderSecondaryLessonLink(action.secondaryLesson)}
+          {renderSecondaryLessonLink(action.secondaryLesson, false, action.lockNoteNl)}
         </View>
       );
     }
@@ -331,7 +357,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             </View>
           </Pressable>
 
-          {renderSecondaryLessonLink(action.secondaryLesson)}
+          {renderSecondaryLessonLink(action.secondaryLesson, false, action.lockNoteNl)}
         </View>
       );
     }

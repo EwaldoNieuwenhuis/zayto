@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Award, Check, ClipboardCheck, Lock, Play } from "lucide-react-native";
@@ -52,6 +52,15 @@ export default function LearnPathScreen() {
   };
 
   const handleTapChapter = (lesson: LessonWithProgress) => {
+    const lockInfo = progress.chapterLocks[lesson.id];
+    if (lockInfo?.isLocked) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Alert.alert(
+        "Hoofdstuk vergrendeld",
+        lockInfo.messageNl ?? "Rond eerst je vorige stap af om dit hoofdstuk vrij te spelen."
+      );
+      return;
+    }
     if (lesson.chapterState === "passed") {
       Haptics.selectionAsync();
       setWordListMode(false);
@@ -70,6 +79,28 @@ export default function LearnPathScreen() {
       return;
     }
     openLesson(lesson.id);
+  };
+
+  const handleTapPhaseExam = (
+    phaseExamKey: string,
+    isPhaseExamUnlocked: boolean,
+    lockMessageNl: string | null,
+    needsRemediation: boolean,
+    lastPhaseLessonId: string
+  ) => {
+    if (!isPhaseExamUnlocked) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      Alert.alert(
+        "Fasetoets vergrendeld",
+        lockMessageNl ?? "Haal eerst alle hoofdstukken van deze fase."
+      );
+      return;
+    }
+    if (needsRemediation && lastPhaseLessonId) {
+      openLesson(lastPhaseLessonId, `mode=remediation&examKey=${encodeURIComponent(phaseExamKey)}`);
+      return;
+    }
+    openExam(phaseExamKey);
   };
 
   const closeModal = () => {
@@ -97,6 +128,9 @@ export default function LearnPathScreen() {
             phaseExamNeedsRemediation,
             phaseExamBestScore,
             allChaptersPassed,
+            isPhaseUnlocked,
+            isPhaseExamUnlocked,
+            phaseExamLockMessageNl,
           } = phaseSummary;
           const isPhaseExamActive = progress.activePhaseExamKey === phaseExamKey;
           const lastPhaseLessonId = phaseLessons[phaseLessons.length - 1]?.id ?? "";
@@ -105,9 +139,12 @@ export default function LearnPathScreen() {
             <View key={phase.id} style={styles.phaseSection}>
               <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
                 FASE {phase.id} · {phase.title.toUpperCase()}
+                {!isPhaseUnlocked ? " · VERGRENDELD" : ""}
               </Text>
 
               {phaseLessons.map((lesson, idx) => {
+                const lockInfo = progress.chapterLocks[lesson.id];
+                const isLocked = Boolean(lockInfo?.isLocked);
                 const isPassed = lesson.chapterState === "passed";
                 const isNeedsRemediation = lesson.chapterState === "needs_remediation";
                 const isReadyForExam =
@@ -179,29 +216,35 @@ export default function LearnPathScreen() {
                           style={[
                             styles.nodeSmall,
                             {
-                              backgroundColor: theme.background,
-                              borderColor: isNeedsRemediation
-                                ? theme.terracotta
-                                : isReadyForExam
-                                  ? theme.primary
-                                  : theme.border,
-                            },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.nodeUpcomingNum,
-                              {
-                                color: isNeedsRemediation
+                              backgroundColor: isLocked ? theme.surface : theme.background,
+                              borderColor: isLocked
+                                ? theme.border
+                                : isNeedsRemediation
                                   ? theme.terracotta
                                   : isReadyForExam
                                     ? theme.primary
-                                    : theme.textMuted,
-                              },
-                            ]}
-                          >
-                            {lesson.orderIndex}
-                          </Text>
+                                    : theme.border,
+                            },
+                          ]}
+                        >
+                          {isLocked ? (
+                            <Lock size={11} color={theme.textMuted} />
+                          ) : (
+                            <Text
+                              style={[
+                                styles.nodeUpcomingNum,
+                                {
+                                  color: isNeedsRemediation
+                                    ? theme.terracotta
+                                    : isReadyForExam
+                                      ? theme.primary
+                                      : theme.textMuted,
+                                },
+                              ]}
+                            >
+                              {lesson.orderIndex}
+                            </Text>
+                          )}
                         </View>
                       )}
                       <View
@@ -285,14 +328,18 @@ export default function LearnPathScreen() {
                           onPress={() => handleTapChapter(lesson)}
                           style={({ pressed }) => [
                             styles.plainRow,
-                            { opacity: pressed ? 0.65 : 1 },
+                            { opacity: pressed ? 0.65 : isLocked ? 0.65 : 1 },
                           ]}
                         >
                           <Text
                             style={[
                               styles.plainTitle,
                               {
-                                color: isPassed ? theme.textSecondary : theme.textPrimary,
+                                color: isLocked
+                                  ? theme.textMuted
+                                  : isPassed
+                                    ? theme.textSecondary
+                                    : theme.textPrimary,
                               },
                             ]}
                             numberOfLines={1}
@@ -372,12 +419,13 @@ export default function LearnPathScreen() {
                   {isPhaseExamActive ? (
                     <Pressable
                       onPress={() =>
-                        phaseExamNeedsRemediation && lastPhaseLessonId
-                          ? openLesson(
-                              lastPhaseLessonId,
-                              `mode=remediation&examKey=${encodeURIComponent(phaseExamKey)}`
-                            )
-                          : openExam(phaseExamKey)
+                        handleTapPhaseExam(
+                          phaseExamKey,
+                          isPhaseExamUnlocked,
+                          phaseExamLockMessageNl,
+                          phaseExamNeedsRemediation,
+                          lastPhaseLessonId
+                        )
                       }
                       style={({ pressed }) => [
                         styles.activeBar,
@@ -412,10 +460,18 @@ export default function LearnPathScreen() {
                     </Pressable>
                   ) : (
                     <Pressable
-                      onPress={() => openExam(phaseExamKey)}
+                      onPress={() =>
+                        handleTapPhaseExam(
+                          phaseExamKey,
+                          isPhaseExamUnlocked,
+                          phaseExamLockMessageNl,
+                          phaseExamNeedsRemediation,
+                          lastPhaseLessonId
+                        )
+                      }
                       style={({ pressed }) => [
                         styles.phaseExamRow,
-                        { opacity: pressed ? 0.65 : 1 },
+                        { opacity: pressed ? 0.65 : isPhaseExamUnlocked ? 1 : 0.65 },
                       ]}
                     >
                       <Text
@@ -424,7 +480,7 @@ export default function LearnPathScreen() {
                           {
                             color: phasePassed
                               ? theme.olive
-                              : allChaptersPassed
+                              : allChaptersPassed && isPhaseUnlocked
                                 ? theme.textPrimary
                                 : theme.textMuted,
                           },
@@ -437,12 +493,15 @@ export default function LearnPathScreen() {
                         <Text style={[styles.tag, { color: theme.olive }]}>
                           {phaseExamBestScore ?? 100}%
                         </Text>
-                      ) : allChaptersPassed ? (
+                      ) : isPhaseExamUnlocked ? (
                         <Text style={[styles.tag, { color: theme.primary }]}>Start</Text>
                       ) : (
-                        <Text style={[styles.phaseMetaTag, { color: theme.textMuted }]}>
-                          20 vragen
-                        </Text>
+                        <View style={styles.phaseLockedMeta}>
+                          <Lock size={11} color={theme.textMuted} />
+                          <Text style={[styles.phaseMetaTag, { color: theme.textMuted }]}>
+                            20 vragen
+                          </Text>
+                        </View>
                       )}
                     </Pressable>
                   )}
@@ -590,5 +649,6 @@ const styles = StyleSheet.create({
     paddingRight: 6,
   },
   phaseExamTitle: { fontFamily: "NotoSans-Bold", fontSize: 14, flex: 1 },
-  phaseMetaTag: { fontFamily: "NotoSans-Regular", fontSize: 12, marginLeft: 8 },
+  phaseLockedMeta: { flexDirection: "row", alignItems: "center", gap: 4, marginLeft: 8 },
+  phaseMetaTag: { fontFamily: "NotoSans-Regular", fontSize: 12 },
 });

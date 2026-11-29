@@ -182,7 +182,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     }
   });
 
-  test("8. All 4 chapters of Phase 1 passed unlocks phase_exam with Lesson 5 escape hatch", () => {
+  test("8. All 4 chapters of Phase 1 passed unlocks phase_exam and keeps Phase 2 locked until passed", () => {
     const lessons = makeCourse16({
       1: { learnedWords: 10, totalWords: 10, examPassed: true },
       2: { learnedWords: 10, totalWords: 10, examPassed: true },
@@ -197,11 +197,15 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(snap.activePhaseExamKey).toBe("phase_1");
     expect(snap.activeLessonId).toBeNull();
     expect(snap.currentPhase?.phase.id).toBe(1);
+    expect(snap.phases[0].isPhaseExamUnlocked).toBe(true);
+    expect(snap.phases[1].isPhaseUnlocked).toBe(false);
+    expect(snap.chapterLocks["lesson_05"].isLocked).toBe(true);
+    expect(snap.chapterLocks["lesson_05"].reason).toBe("previous_phase_exam");
     expect(snap.primaryAction?.kind).toBe("phase_exam");
     if (snap.primaryAction?.kind === "phase_exam") {
       expect(snap.primaryAction.examKey).toBe("phase_1");
       expect(snap.primaryAction.needsRemediation).toBe(false);
-      expect(snap.primaryAction.secondaryLesson?.id).toBe("lesson_05");
+      expect(snap.primaryAction.secondaryLesson).toBeNull();
     }
   });
 
@@ -351,5 +355,113 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     if (snap.primaryAction?.kind === "completed") {
       expect(snap.primaryAction.refreshLesson?.id).toBe("lesson_07");
     }
+  });
+
+  test("14. Brand new learner only has Chapter 1 unlocked; Chapters 2-4 and Phases 2-4 are locked", () => {
+    const lessons = makeCourse16();
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000);
+
+    expect(snap.chapterLocks["lesson_01"].isLocked).toBe(false);
+    expect(snap.chapterLocks["lesson_02"]).toMatchObject({
+      isLocked: true,
+      reason: "previous_chapter_incomplete",
+    });
+    expect(snap.chapterLocks["lesson_05"]).toMatchObject({
+      isLocked: true,
+      reason: "previous_phase_exam",
+    });
+    expect(snap.phases[0].isPhaseExamUnlocked).toBe(false);
+    expect(snap.phases[1].isPhaseUnlocked).toBe(false);
+  });
+
+  test("15. Max 1 chapter ahead: 1 pending chapter exam unlocks Chapter 2, keeps Chapter 3 locked", () => {
+    const lessons = makeCourse16({ 1: { learnedWords: 10, totalWords: 10 } });
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000);
+
+    expect(snap.pendingChapterExamsCount).toBe(1);
+    expect(snap.chapterLocks["lesson_02"].isLocked).toBe(false);
+    expect(snap.chapterLocks["lesson_03"].isLocked).toBe(true);
+    expect(snap.primaryAction?.kind).toBe("chapter_exam");
+    if (snap.primaryAction?.kind === "chapter_exam") {
+      expect(snap.primaryAction.secondaryLesson?.id).toBe("lesson_02");
+      expect(snap.primaryAction.lockNoteNl).toBeNull();
+    }
+  });
+
+  test("16. 2 pending chapter exams lock Chapter 3 and remove Hero escape hatch with lockNoteNl", () => {
+    const lessons = makeCourse16({
+      1: { learnedWords: 10, totalWords: 10 },
+      2: { learnedWords: 10, totalWords: 10 },
+    });
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000);
+
+    expect(snap.pendingChapterExamsCount).toBe(2);
+    expect(snap.chapterLocks["lesson_03"]).toMatchObject({
+      isLocked: true,
+      reason: "too_many_pending_exams",
+    });
+    expect(snap.primaryAction?.kind).toBe("chapter_exam");
+    if (snap.primaryAction?.kind === "chapter_exam") {
+      expect(snap.primaryAction.secondaryLesson).toBeNull();
+      expect(snap.primaryAction.lockNoteNl).toContain("Haal eerst een toets");
+    }
+  });
+
+  test("17. Passing Chapter 1 while Chapter 2 is pending drops pending count to 1 and unlocks Chapter 3", () => {
+    const lessons = makeCourse16({
+      1: { learnedWords: 10, totalWords: 10, examPassed: true },
+      2: { learnedWords: 10, totalWords: 10 },
+    });
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000);
+
+    expect(snap.pendingChapterExamsCount).toBe(1);
+    expect(snap.chapterLocks["lesson_03"].isLocked).toBe(false);
+    expect(snap.primaryAction?.kind).toBe("chapter_exam");
+    if (snap.primaryAction?.kind === "chapter_exam") {
+      expect(snap.primaryAction.lesson.id).toBe("lesson_02");
+      expect(snap.primaryAction.secondaryLesson?.id).toBe("lesson_03");
+    }
+  });
+
+  test("18. Passing Phase 1 exam unlocks Phase 2 Chapter 5 while keeping Chapter 6 locked", () => {
+    const lessons = makeCourse16({
+      1: { learnedWords: 10, totalWords: 10, examPassed: true },
+      2: { learnedWords: 10, totalWords: 10, examPassed: true },
+      3: { learnedWords: 10, totalWords: 10, examPassed: true },
+      4: { learnedWords: 10, totalWords: 10, examPassed: true },
+    });
+    const examResults: Record<string, ExamResultRow> = {
+      phase_1: {
+        examKey: "phase_1",
+        examType: "phase",
+        passed: true,
+        bestScore: 90,
+        attempts: 1,
+        needsRemediation: false,
+        remediationWordIds: [],
+        passedAt: 1000,
+      },
+    };
+
+    const snap = resolveLearningProgress(lessons, examResults, [], 1_000_000);
+
+    expect(snap.phases[1].isPhaseUnlocked).toBe(true);
+    expect(snap.chapterLocks["lesson_05"].isLocked).toBe(false);
+    expect(snap.chapterLocks["lesson_06"].isLocked).toBe(true);
+    expect(snap.primaryAction?.kind).toBe("lesson");
+    if (snap.primaryAction?.kind === "lesson") {
+      expect(snap.primaryAction.lesson.id).toBe("lesson_05");
+    }
+  });
+
+  test("19. Backwards compatibility: already started chapter in a later phase is never retroactively locked", () => {
+    const lessons = makeCourse16({
+      5: { learnedWords: 3, totalWords: 10 },
+    });
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000);
+
+    expect(snap.phases[1].isPhaseUnlocked).toBe(false);
+    expect(snap.chapterLocks["lesson_05"].isLocked).toBe(false);
+    expect(snap.chapterLocks["lesson_06"].isLocked).toBe(true);
   });
 });
