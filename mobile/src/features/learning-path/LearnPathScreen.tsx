@@ -2,7 +2,7 @@ import React, { useCallback, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Award, Check, ClipboardCheck, Lock, Play } from "lucide-react-native";
+import { Award, Check, ChevronRight, ClipboardCheck, Lock, Play } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
@@ -115,9 +115,39 @@ export default function LearnPathScreen() {
         <View style={styles.topHeader}>
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Leerpad</Text>
           <Text style={[styles.counterText, { color: theme.textMuted }]}>
-            {progress.passedChaptersCount} / {progress.totalChaptersCount || 16}
+            {progress.passedChaptersCount} / {progress.totalChaptersCount || 24}
           </Text>
         </View>
+
+        <Pressable
+          onPress={() => {
+            Haptics.selectionAsync();
+            router.push("/alphabet" as any);
+          }}
+          style={({ pressed }) => [
+            styles.alphabetBanner,
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: theme.border,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
+          <View style={[styles.alphabetGlyphBox, { backgroundColor: theme.primarySoft }]}>
+            <Text style={[styles.alphabetGlyph, { color: theme.primary }]}>
+              {padSertoText("ܐܒ")}
+            </Text>
+          </View>
+          <View style={styles.alphabetMeta}>
+            <Text style={[styles.alphabetTitle, { color: theme.textPrimary }]}>
+              Alfabet & Zow&apos;e (Olafbeṯ)
+            </Text>
+            <Text style={[styles.alphabetSub, { color: theme.textSecondary }]}>
+              31 letters · 20 klinkers · vormen, audio & oefenen
+            </Text>
+          </View>
+          <ChevronRight size={20} color={theme.textMuted} />
+        </Pressable>
 
         {progress.phases.map((phaseSummary) => {
           const {
@@ -651,4 +681,41 @@ const styles = StyleSheet.create({
   phaseExamTitle: { fontFamily: "NotoSans-Bold", fontSize: 14, flex: 1 },
   phaseLockedMeta: { flexDirection: "row", alignItems: "center", gap: 4, marginLeft: 8 },
   phaseMetaTag: { fontFamily: "NotoSans-Regular", fontSize: 12 },
+  alphabetBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: 18,
+    gap: 12,
+  },
+  alphabetGlyphBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  alphabetGlyph: {
+    fontFamily: "NotoSansSyriacWestern-Regular",
+    fontSize: 26,
+    lineHeight: 40,
+    paddingHorizontal: 6,
+    includeFontPadding: true,
+    writingDirection: "rtl",
+  },
+  alphabetMeta: {
+    flex: 1,
+  },
+  alphabetTitle: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 15,
+  },
+  alphabetSub: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 12,
+    marginTop: 2,
+  },
 });

@@ -1,0 +1,239 @@
+import { AlphabetLetterItem, AlphabetVowelItem } from "../../../src/core/db/repositories";
+import { buildAlphabetQuiz } from "../../../src/features/alphabet/engine/alphabetQuiz";
+
+function makeSampleLetters(): AlphabetLetterItem[] {
+  return [
+    {
+      id: "alpha_01_a",
+      orderSyriac: 1,
+      orderLatin: 1,
+      nameLat: "Olaf",
+      latinChar: "a",
+      latinUpper: "A",
+      phoneticValue: "a",
+      sertoIsolated: "ܐ",
+      sertoInitial: "ܐ",
+      sertoMedial: "",
+      sertoFinal: "ـܐ",
+      joiningType: "right_only",
+      exampleInitialSerto: "ܐܰܒܐ",
+      exampleMedialSerto: "",
+      exampleFinalSerto: "ܒܰܒܐ",
+      isBegadkefat: false,
+      begadkefatExamples: [],
+      pronunciationNoteNl: "",
+      examples: [],
+      audioUrl: "https://textbook.surayt.com/files/14209.mp3",
+      audioAltUrl: null,
+      audioVerified: true,
+    },
+    {
+      id: "alpha_02_b",
+      orderSyriac: 2,
+      orderLatin: 2,
+      nameLat: "Beṯ",
+      latinChar: "b",
+      latinUpper: "B",
+      phoneticValue: "b / v",
+      sertoIsolated: "ܒ",
+      sertoInitial: "ܒـ",
+      sertoMedial: "ـܒـ",
+      sertoFinal: "ـܒ",
+      joiningType: "dual",
+      exampleInitialSerto: "ܒܰܝܬܐ",
+      exampleMedialSerto: "ܐܰܒܪܐ",
+      exampleFinalSerto: "ܠܶܒ",
+      isBegadkefat: true,
+      begadkefatExamples: [],
+      pronunciationNoteNl: "",
+      examples: [],
+      audioUrl: "https://textbook.surayt.com/files/14210.mp3",
+      audioAltUrl: null,
+      audioVerified: true,
+    },
+    {
+      id: "alpha_03_g",
+      orderSyriac: 3,
+      orderLatin: 3,
+      nameLat: "Gomal",
+      latinChar: "g",
+      latinUpper: "G",
+      phoneticValue: "g",
+      sertoIsolated: "ܓ",
+      sertoInitial: "ܓـ",
+      sertoMedial: "ـܓـ",
+      sertoFinal: "ـܓ",
+      joiningType: "dual",
+      exampleInitialSerto: "ܓܰܒܪܐ",
+      exampleMedialSerto: "",
+      exampleFinalSerto: "",
+      isBegadkefat: true,
+      begadkefatExamples: [],
+      pronunciationNoteNl: "",
+      examples: [],
+      audioUrl: "https://textbook.surayt.com/files/14211.mp3",
+      audioAltUrl: null,
+      audioVerified: true,
+    },
+    {
+      id: "alpha_04_d",
+      orderSyriac: 4,
+      orderLatin: 4,
+      nameLat: "Dolaṯ",
+      latinChar: "d",
+      latinUpper: "D",
+      phoneticValue: "d",
+      sertoIsolated: "ܕ",
+      sertoInitial: "ܕ",
+      sertoMedial: "",
+      sertoFinal: "ـܕ",
+      joiningType: "right_only",
+      exampleInitialSerto: "ܕܰܗܒܐ",
+      exampleMedialSerto: "",
+      exampleFinalSerto: "",
+      isBegadkefat: true,
+      begadkefatExamples: [],
+      pronunciationNoteNl: "",
+      examples: [],
+      audioUrl: "https://textbook.surayt.com/files/14212.mp3",
+      audioAltUrl: null,
+      audioVerified: true,
+    },
+    {
+      id: "alpha_05_h",
+      orderSyriac: 5,
+      orderLatin: 5,
+      nameLat: "He",
+      latinChar: "h",
+      latinUpper: "H",
+      phoneticValue: "h",
+      sertoIsolated: "ܗ",
+      sertoInitial: "ܗ",
+      sertoMedial: "",
+      sertoFinal: "ـܗ",
+      joiningType: "right_only",
+      exampleInitialSerto: "",
+      exampleMedialSerto: "",
+      exampleFinalSerto: "",
+      isBegadkefat: false,
+      begadkefatExamples: [],
+      pronunciationNoteNl: "",
+      examples: [],
+      audioUrl: "https://textbook.surayt.com/files/14213.mp3",
+      audioAltUrl: null,
+      audioVerified: true,
+    },
+  ];
+}
+
+function makeSampleVowels(): AlphabetVowelItem[] {
+  return [
+    {
+      id: "v1",
+      orderIndex: 1,
+      system: "classical",
+      nameLat: "Pṯoḥo",
+      latinValue: "a",
+      symbolSerto: "ܰ",
+      position: "above",
+      isShort: false,
+      explanationNl: "Klassieke a.",
+      examples: [],
+      audioUrl: null,
+      audioAltUrl: null,
+      audioVerified: false,
+    },
+    {
+      id: "v2",
+      orderIndex: 2,
+      system: "classical",
+      nameLat: "Zqofo",
+      latinValue: "o",
+      symbolSerto: "ܳ",
+      position: "above",
+      isShort: false,
+      explanationNl: "Klassieke o.",
+      examples: [],
+      audioUrl: null,
+      audioAltUrl: null,
+      audioVerified: false,
+    },
+    {
+      id: "v3",
+      orderIndex: 3,
+      system: "classical",
+      nameLat: "Rboṣo",
+      latinValue: "e",
+      symbolSerto: "ܶ",
+      position: "above",
+      isShort: false,
+      explanationNl: "Klassieke e.",
+      examples: [],
+      audioUrl: null,
+      audioAltUrl: null,
+      audioVerified: false,
+    },
+    {
+      id: "v4",
+      orderIndex: 4,
+      system: "classical",
+      nameLat: "Ḥboṣo",
+      latinValue: "i",
+      symbolSerto: "ܺ",
+      position: "above",
+      isShort: false,
+      explanationNl: "Klassieke i.",
+      examples: [],
+      audioUrl: null,
+      audioAltUrl: null,
+      audioVerified: false,
+    },
+  ];
+}
+
+function makeDeterministicRng(seed = 42): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+}
+
+describe("buildAlphabetQuiz", () => {
+  test("builds 10 mixed questions with 4 unique options and a valid correctOptionId", () => {
+    const questions = buildAlphabetQuiz(makeSampleLetters(), makeSampleVowels(), {
+      count: 10,
+      silentMode: false,
+      rng: makeDeterministicRng(7),
+    });
+
+    expect(questions).toHaveLength(10);
+    const types = new Set(questions.map((q) => q.type));
+    expect(types.has("audio_to_serto")).toBe(true);
+    expect(types.has("serto_to_latin")).toBe(true);
+    expect(types.has("joining_to_letter")).toBe(true);
+    expect(types.has("vowel_to_sound")).toBe(true);
+
+    for (const q of questions) {
+      expect(q.options).toHaveLength(4);
+      const uniqueLabels = new Set(q.options.map((o) => o.label));
+      expect(uniqueLabels.size).toBe(4);
+      expect(q.options.some((o) => o.id === q.correctOptionId)).toBe(true);
+    }
+  });
+
+  test("omits audio_to_serto questions when silentMode is enabled", () => {
+    const questions = buildAlphabetQuiz(makeSampleLetters(), makeSampleVowels(), {
+      count: 8,
+      silentMode: true,
+      rng: makeDeterministicRng(11),
+    });
+
+    expect(questions).toHaveLength(8);
+    expect(questions.every((q) => q.type !== "audio_to_serto")).toBe(true);
+  });
+
+  test("returns empty array when fewer than 4 letters are available", () => {
+    expect(buildAlphabetQuiz(makeSampleLetters().slice(0, 2), makeSampleVowels())).toEqual([]);
+  });
+});
