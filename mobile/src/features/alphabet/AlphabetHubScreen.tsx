@@ -150,6 +150,7 @@ export default function AlphabetHubScreen() {
             <View style={styles.letterGrid}>
               {letters.map((letter) => {
                 const isRightOnly = letter.joiningType === "right_only";
+                const isExampleWordAudio = letter.audioKind === "example_word";
                 return (
                   <Pressable
                     key={letter.id}
@@ -181,10 +182,24 @@ export default function AlphabetHubScreen() {
                           );
                         }}
                         hitSlop={8}
-                        style={[styles.miniAudioBtn, { backgroundColor: theme.primarySoft }]}
-                        accessibilityLabel={`Beluister ${letter.nameLat}`}
+                        style={[
+                          styles.miniAudioBtn,
+                          {
+                            backgroundColor: isExampleWordAudio
+                              ? theme.terracottaSoft
+                              : theme.primarySoft,
+                          },
+                        ]}
+                        accessibilityLabel={
+                          isExampleWordAudio
+                            ? `Beluister voorbeeldwoord voor ${letter.nameLat}`
+                            : `Beluister letternaam ${letter.nameLat}`
+                        }
                       >
-                        <Volume2 size={13} color={theme.primary} />
+                        <Volume2
+                          size={13}
+                          color={isExampleWordAudio ? theme.terracotta : theme.primary}
+                        />
                       </Pressable>
                     </View>
 
@@ -224,6 +239,10 @@ export default function AlphabetHubScreen() {
                 </Text>
               </View>
             </View>
+            <Text style={[styles.audioLegendNote, { color: theme.textMuted }]}>
+              Rode luidspreker = letternaam · Oranje luidspreker = voorbeeldwoord (uitgebreide
+              Surayt-letter)
+            </Text>
           </>
         ) : (
           <VowelTabView vowels={vowels} />
@@ -400,5 +419,11 @@ const styles = StyleSheet.create({
   legendText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
+  },
+  audioLegendNote: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 11,
+    textAlign: "center",
+    marginTop: 8,
   },
 });

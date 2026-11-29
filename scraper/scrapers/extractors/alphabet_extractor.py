@@ -196,6 +196,8 @@ def extract_alphabet_bundle(
                     continue
                 lat_w = normalizer.normalize_latin(row[0]["text"])
                 nl_w = row[1]["text"].strip()
+                if nl_w.lower() == "grandfather":
+                    nl_w = "grootvader"
                 serto_w = normalizer.normalize_serto(row[2]["text"])[0]
                 if lat_w and serto_w:
                     examples.append(
@@ -214,23 +216,46 @@ def extract_alphabet_bundle(
                     "examples": examples,
                 }
 
+    # Clear Dutch variant labels for the 9 extended / Begadkefat Surayt letters
+    extended_variant_names: dict[str, str] = {
+        "v": "Beṯ (zacht: v)",
+        "ġ": "Gomal (zacht: ġ)",
+        "j": "Gomal-j (j)",
+        "ḏ": "Dolaḏ (zacht: ḏ)",
+        "ž": "Zay-ž (ž)",
+        "x": "Kof (zacht: x)",
+        "p": "Fe (hard: p)",
+        "č": "Šin-č (č)",
+        "ṯ": "Taw (zacht: ṯ)",
+    }
+
     # Assemble complete alphabet_letters list
     alphabet_letters: list[dict[str, Any]] = []
     for item in syriac_order_letters:
         serto_iso = item["serto_isolated"]
         lat_low = item["latin_char"].lower()
         base_serto = serto_iso[0] if serto_iso else ""
+        is_classical_exact = serto_iso in classical_by_serto
         classical = classical_by_serto.get(serto_iso) or classical_by_serto.get(base_serto)
         join_info = joining_by_latin.get(lat_low, {})
         phon_info = phonetic_by_latin.get(lat_low, {})
         begad = begadkefat_examples.get(base_serto, [])
 
-        # Combine audio candidates: classical spoken letter name first, then phonetic or Begadkefat example audio
+        # Combine audio candidates and record explicit audio_kind + example label
         audio_candidates: list[str] = []
-        if classical and serto_iso in classical_by_serto:
+        audio_kind = "letter_name"
+        audio_example_label = ""
+
+        if classical and is_classical_exact:
             audio_candidates.extend(classical.get("audio_candidates", []))
+            audio_kind = "letter_name"
         elif phon_info.get("examples"):
-            audio_candidates.extend(phon_info["examples"][0].get("audio_candidates", []))
+            first_ex = phon_info["examples"][0]
+            audio_candidates.extend(first_ex.get("audio_candidates", []))
+            audio_kind = "example_word"
+            ex_lat = first_ex.get("surayt_lat", "")
+            ex_nl = first_ex.get("translation_nl", "")
+            audio_example_label = f"{ex_lat} ({ex_nl})" if ex_nl else ex_lat
         elif begad:
             matching_begad = next(
                 (
@@ -241,16 +266,29 @@ def extract_alphabet_bundle(
                 begad[0],
             )
             audio_candidates.extend(matching_begad.get("audio_candidates", []))
+            audio_kind = "example_word"
+            ex_lat = matching_begad.get("surayt_lat", "")
+            ex_nl = matching_begad.get("translation_nl", "")
+            audio_example_label = f"{ex_lat} ({ex_nl})" if ex_nl else ex_lat
+
+        display_name = (
+            classical["name_lat"]
+            if (classical and is_classical_exact)
+            else extended_variant_names.get(lat_low, item["latin_upper"])
+        )
+        display_phonetic = (
+            classical["phonetic_value"] if (classical and is_classical_exact) else lat_low
+        )
 
         alphabet_letters.append(
             {
                 "id": _slug_letter_id(lat_low, item["order_syriac"]),
                 "order_syriac": item["order_syriac"],
                 "order_latin": latin_order_index.get(lat_low, item["order_syriac"]),
-                "name_lat": classical["name_lat"] if classical else item["latin_upper"],
+                "name_lat": display_name,
                 "latin_char": lat_low,
                 "latin_upper": item["latin_upper"],
-                "phonetic_value": classical["phonetic_value"] if classical else lat_low,
+                "phonetic_value": display_phonetic,
                 "serto_isolated": serto_iso,
                 "serto_initial": join_info.get("serto_initial", ""),
                 "serto_medial": join_info.get("serto_medial", ""),
@@ -266,6 +304,8 @@ def extract_alphabet_bundle(
                 "audio_candidates": audio_candidates,
                 "audio_url": audio_candidates[0] if audio_candidates else None,
                 "audio_alt_url": audio_candidates[1] if len(audio_candidates) > 1 else None,
+                "audio_kind": audio_kind,
+                "audio_example_label": audio_example_label,
             }
         )
 

@@ -129,7 +129,9 @@ CREATE TABLE IF NOT EXISTS alphabet_letters (
     examples_json TEXT NOT NULL DEFAULT '[]',
     audio_url TEXT,
     audio_alt_url TEXT,
-    audio_verified INTEGER NOT NULL DEFAULT 0
+    audio_verified INTEGER NOT NULL DEFAULT 0,
+    audio_kind TEXT NOT NULL DEFAULT 'letter_name',
+    audio_example_label TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS alphabet_vowels (
@@ -538,8 +540,8 @@ class SuraytDatabaseBuilder:
                     phonetic_value, serto_isolated, serto_initial, serto_medial, serto_final,
                     joining_type, example_initial_serto, example_medial_serto, example_final_serto,
                     is_begadkefat, begadkefat_json, pronunciation_note_nl, examples_json,
-                    audio_url, audio_alt_url, audio_verified
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    audio_url, audio_alt_url, audio_verified, audio_kind, audio_example_label
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     order_syriac = excluded.order_syriac,
                     order_latin = excluded.order_latin,
@@ -561,7 +563,9 @@ class SuraytDatabaseBuilder:
                     examples_json = excluded.examples_json,
                     audio_url = excluded.audio_url,
                     audio_alt_url = excluded.audio_alt_url,
-                    audio_verified = excluded.audio_verified
+                    audio_verified = excluded.audio_verified,
+                    audio_kind = excluded.audio_kind,
+                    audio_example_label = excluded.audio_example_label
                 """,
                 (
                     letter["id"],
@@ -586,6 +590,8 @@ class SuraytDatabaseBuilder:
                     letter.get("audio_url"),
                     letter.get("audio_alt_url"),
                     int(letter.get("audio_verified", 0)),
+                    letter.get("audio_kind", "letter_name"),
+                    letter.get("audio_example_label", ""),
                 ),
             )
 

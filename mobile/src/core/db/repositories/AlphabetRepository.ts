@@ -18,6 +18,8 @@ export interface AlphabetExampleItem {
   audioVerified: boolean;
 }
 
+export type AlphabetAudioKind = "letter_name" | "example_word";
+
 export interface AlphabetLetterItem {
   id: string;
   orderSyriac: number;
@@ -41,6 +43,8 @@ export interface AlphabetLetterItem {
   audioUrl: string | null;
   audioAltUrl: string | null;
   audioVerified: boolean;
+  audioKind: AlphabetAudioKind;
+  audioExampleLabel: string;
 }
 
 export type AlphabetVowelSystem = "classical" | "surayt" | "phonetic";
@@ -126,6 +130,8 @@ function mapLetterRow(row: AlphabetLetterRow): AlphabetLetterItem {
     audioUrl: row.audioUrl ?? null,
     audioAltUrl: row.audioAltUrl ?? null,
     audioVerified: row.audioVerified === 1,
+    audioKind: row.audioKind === "example_word" ? "example_word" : "letter_name",
+    audioExampleLabel: row.audioExampleLabel ?? "",
   };
 }
 

@@ -112,6 +112,8 @@ export const alphabetLetters = sqliteTable("alphabet_letters", {
   audioUrl: text("audio_url"),
   audioAltUrl: text("audio_alt_url"),
   audioVerified: integer("audio_verified").notNull().default(0),
+  audioKind: text("audio_kind").notNull().default("letter_name"),
+  audioExampleLabel: text("audio_example_label").notNull().default(""),
 });
 
 export const alphabetVowels = sqliteTable("alphabet_vowels", {

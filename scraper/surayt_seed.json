@@ -2,7 +2,7 @@
   "metadata": {
     "source": "https://textbook.surayt.com/nl/Online%20Course/",
     "schema_version": 2,
-    "scraped_at_utc": "2026-11-29T14:25:38.104632+00:00",
+    "scraped_at_utc": "2026-11-29T14:53:21.540232+00:00",
     "parts_scraped": [
       1,
       2,
@@ -105481,6 +105481,8 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14186.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -105522,16 +105524,18 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14187.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
       "id": "alpha_03_v",
       "order_syriac": 3,
       "order_latin": 26,
-      "name_lat": "Beṯ",
+      "name_lat": "Beṯ (zacht: v)",
       "latin_char": "v",
       "latin_upper": "V",
-      "phonetic_value": "b",
+      "phonetic_value": "v",
       "serto_isolated": "ܒ݂",
       "serto_initial": "ܒ݂ـ",
       "serto_medial": "ـܒ݂ـ",
@@ -105594,6 +105598,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/15946.mp3",
       "audio_alt_url": "https://textbook.surayt.com/files/15947.mp3",
+      "audio_kind": "example_word",
+      "audio_example_label": "villa (villa)",
       "audio_verified": 1
     },
     {
@@ -105635,16 +105641,18 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14188.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
       "id": "alpha_05_sym",
       "order_syriac": 5,
       "order_latin": 9,
-      "name_lat": "Gomal",
+      "name_lat": "Gomal (zacht: ġ)",
       "latin_char": "ġ",
       "latin_upper": "Ġ",
-      "phonetic_value": "g",
+      "phonetic_value": "ġ",
       "serto_isolated": "ܓܼ",
       "serto_initial": "ܓ݂ـ",
       "serto_medial": "ـܓ݂ـ",
@@ -105707,13 +105715,15 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/15890.mp3",
       "audio_alt_url": "https://textbook.surayt.com/files/15891.mp3",
+      "audio_kind": "example_word",
+      "audio_example_label": "ġalṭo (fout)",
       "audio_verified": 1
     },
     {
       "id": "alpha_06_j",
       "order_syriac": 6,
       "order_latin": 12,
-      "name_lat": "J",
+      "name_lat": "Gomal-j (j)",
       "latin_char": "j",
       "latin_upper": "J",
       "phonetic_value": "j",
@@ -105732,7 +105742,7 @@
         {
           "surayt_lat": "jëddo",
           "surayt_serto": "ܔܷܕܕܳܐ",
-          "translation_nl": "grandfather",
+          "translation_nl": "grootvader",
           "highlight_latin": null,
           "highlight_serto": null,
           "audio_url": "https://textbook.surayt.com/files/15902.mp3",
@@ -105762,6 +105772,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/15902.mp3",
       "audio_alt_url": "https://textbook.surayt.com/files/15903.mp3",
+      "audio_kind": "example_word",
+      "audio_example_label": "jëddo (grootvader)",
       "audio_verified": 1
     },
     {
@@ -105803,16 +105815,18 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14189.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
       "id": "alpha_08_sym",
       "order_syriac": 8,
       "order_latin": 6,
-      "name_lat": "Dolaḏ",
+      "name_lat": "Dolaḏ (zacht: ḏ)",
       "latin_char": "ḏ",
       "latin_upper": "Ḏ",
-      "phonetic_value": "d",
+      "phonetic_value": "ḏ",
       "serto_isolated": "ܕ݂",
       "serto_initial": "ܕ݂",
       "serto_medial": "",
@@ -105875,6 +105889,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/15884.mp3",
       "audio_alt_url": "https://textbook.surayt.com/files/15885.mp3",
+      "audio_kind": "example_word",
+      "audio_example_label": "aḏno (oor)",
       "audio_verified": 1
     },
     {
@@ -105899,6 +105915,8 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14190.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -105954,6 +105972,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/14191.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106009,16 +106029,18 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/14192.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
       "id": "alpha_12_sym",
       "order_syriac": 12,
       "order_latin": 31,
-      "name_lat": "Zay",
+      "name_lat": "Zay-ž (ž)",
       "latin_char": "ž",
       "latin_upper": "Ž",
-      "phonetic_value": "z",
+      "phonetic_value": "ž",
       "serto_isolated": "ܙ̰",
       "serto_initial": "ܙ̰",
       "serto_medial": "",
@@ -106064,6 +106086,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/15970.mp3",
       "audio_alt_url": "https://textbook.surayt.com/files/15971.mp3",
+      "audio_kind": "example_word",
+      "audio_example_label": "žäbaše (watermeloen)",
       "audio_verified": 1
     },
     {
@@ -106119,6 +106143,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/14193.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106174,6 +106200,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/14194.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106198,6 +106226,8 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14195.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106239,16 +106269,18 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14196.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
       "id": "alpha_17_x",
       "order_syriac": 17,
       "order_latin": 28,
-      "name_lat": "Kof",
+      "name_lat": "Kof (zacht: x)",
       "latin_char": "x",
       "latin_upper": "X",
-      "phonetic_value": "k",
+      "phonetic_value": "x",
       "serto_isolated": "ܟܼ",
       "serto_initial": "ܟ̣ــܟ̣ـ",
       "serto_medial": "ـܟ݂",
@@ -106311,6 +106343,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/15958.mp3",
       "audio_alt_url": "https://textbook.surayt.com/files/15959.mp3",
+      "audio_kind": "example_word",
+      "audio_example_label": "xabro (woord)",
       "audio_verified": 1
     },
     {
@@ -106335,6 +106369,8 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14197.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106359,6 +106395,8 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14198.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106383,6 +106421,8 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14199.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106438,6 +106478,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/14200.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106493,6 +106535,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/14201.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106534,16 +106578,18 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14202.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
       "id": "alpha_24_p",
       "order_syriac": 24,
       "order_latin": 17,
-      "name_lat": "Fe",
+      "name_lat": "Fe (hard: p)",
       "latin_char": "p",
       "latin_upper": "P",
-      "phonetic_value": "f",
+      "phonetic_value": "p",
       "serto_isolated": "ܦ݁",
       "serto_initial": "ܦ݁ــܦ݁ـ",
       "serto_medial": "ـܦ݁",
@@ -106575,6 +106621,8 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14225.mp3",
       "audio_alt_url": "https://textbook.surayt.com/files/14226.mp3",
+      "audio_kind": "example_word",
+      "audio_example_label": "pardayso (paradijs)",
       "audio_verified": 1
     },
     {
@@ -106630,6 +106678,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/14203.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106685,6 +106735,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/14204.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106740,6 +106792,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/14205.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
@@ -106795,16 +106849,18 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/14206.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
       "id": "alpha_29_sym",
       "order_syriac": 29,
       "order_latin": 4,
-      "name_lat": "Šin",
+      "name_lat": "Šin-č (č)",
       "latin_char": "č",
       "latin_upper": "Č",
-      "phonetic_value": "š",
+      "phonetic_value": "č",
       "serto_isolated": "ܫ̰",
       "serto_initial": "ܫ̰ـ",
       "serto_medial": "ـܫ̰ـ",
@@ -106850,6 +106906,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/15878.mp3",
       "audio_alt_url": "https://textbook.surayt.com/files/15879.mp3",
+      "audio_kind": "example_word",
+      "audio_example_label": "čanṭa (tas)",
       "audio_verified": 1
     },
     {
@@ -106891,16 +106949,18 @@
       "examples": [],
       "audio_url": "https://textbook.surayt.com/files/14207.mp3",
       "audio_alt_url": null,
+      "audio_kind": "letter_name",
+      "audio_example_label": "",
       "audio_verified": 1
     },
     {
       "id": "alpha_31_sym",
       "order_syriac": 31,
       "order_latin": 25,
-      "name_lat": "Taw",
+      "name_lat": "Taw (zacht: ṯ)",
       "latin_char": "ṯ",
       "latin_upper": "Ṯ",
-      "phonetic_value": "t",
+      "phonetic_value": "ṯ",
       "serto_isolated": "ܬܼ",
       "serto_initial": "ܬ݂ـܬ݂",
       "serto_medial": "",
@@ -106963,6 +107023,8 @@
       ],
       "audio_url": "https://textbook.surayt.com/files/15940.mp3",
       "audio_alt_url": "https://textbook.surayt.com/files/15941.mp3",
+      "audio_kind": "example_word",
+      "audio_example_label": "iqarṯo (familie)",
       "audio_verified": 1
     }
   ],

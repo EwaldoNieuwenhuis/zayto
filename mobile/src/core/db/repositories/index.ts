@@ -8,6 +8,7 @@ import { WordRepository } from "./WordRepository";
 export { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
 export {
   AlphabetRepository,
+  AlphabetAudioKind,
   AlphabetExampleItem,
   AlphabetLetterItem,
   AlphabetVowelItem,
