@@ -1,32 +1,34 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Award, Check, ClipboardCheck, Play } from "lucide-react-native";
+import { Award, Check, ClipboardCheck, Lock, Play } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
 import {
   examRepository,
-  ExamResultRow,
   lessonRepository,
   LessonWithProgress,
   wordRepository,
 } from "../../core/db/repositories";
 import { WordRow } from "../../db/schema";
-import {
-  getLessonRoundMeta,
-  getShortLessonTitle,
-  LEARNING_PHASES,
-} from "../../engine/learningPathMeta";
+import { getLessonRoundMeta, getShortLessonTitle } from "../../engine/learningPathMeta";
+import { LearningProgressSnapshot, resolveLearningProgress } from "../../engine/learningProgress";
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { ChapterActionModal } from "./components/ChapterActionModal";
+
+function readLearnPathSnapshot(): LearningProgressSnapshot {
+  const lessons = lessonRepository.getAllWithProgress();
+  const examResults = examRepository.getAllResults();
+  const activeSessions = examRepository.getActiveSessionSummaries();
+  return resolveLearningProgress(lessons, examResults, activeSessions);
+}
 
 export default function LearnPathScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const [lessons, setLessons] = useState<LessonWithProgress[]>([]);
-  const [examResults, setExamResults] = useState<Record<string, ExamResultRow>>({});
+  const [progress, setProgress] = useState<LearningProgressSnapshot>(() => readLearnPathSnapshot());
 
   const [selectedChapter, setSelectedChapter] = useState<LessonWithProgress | null>(null);
   const [wordListMode, setWordListMode] = useState(false);
@@ -34,24 +36,14 @@ export default function LearnPathScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      setLessons(lessonRepository.getAllWithProgress());
-      setExamResults(examRepository.getAllResults());
+      setProgress(readLearnPathSnapshot());
     }, [])
   );
 
-  const activeLesson = useMemo(() => {
-    if (lessons.length === 0) return null;
-    return lessons.find((l) => l.chapterState !== "passed") ?? lessons[lessons.length - 1];
-  }, [lessons]);
-
-  const completedCount = useMemo(
-    () => lessons.filter((l) => l.chapterState === "passed").length,
-    [lessons]
-  );
-
-  const openLesson = async (lessonId: string) => {
+  const openLesson = async (lessonId: string, query?: string) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push(`/lesson/${lessonId}` as any);
+    const suffix = query ? `?${query}` : "";
+    router.push(`/lesson/${lessonId}${suffix}` as any);
   };
 
   const openExam = async (examKey: string) => {
@@ -64,6 +56,13 @@ export default function LearnPathScreen() {
       Haptics.selectionAsync();
       setWordListMode(false);
       setSelectedChapter(lesson);
+      return;
+    }
+    if (lesson.chapterState === "needs_remediation") {
+      openLesson(
+        lesson.id,
+        `mode=remediation&examKey=${encodeURIComponent(`chapter_${lesson.id}`)}`
+      );
       return;
     }
     if (lesson.chapterState === "ready_for_exam") {
@@ -85,20 +84,22 @@ export default function LearnPathScreen() {
         <View style={styles.topHeader}>
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Leerpad</Text>
           <Text style={[styles.counterText, { color: theme.textMuted }]}>
-            {completedCount} / {lessons.length || 16}
+            {progress.passedChaptersCount} / {progress.totalChaptersCount || 16}
           </Text>
         </View>
 
-        {LEARNING_PHASES.map((phase) => {
-          const phaseLessons = lessons.filter(
-            (l) => l.orderIndex >= phase.minOrder && l.orderIndex <= phase.maxOrder
-          );
-          if (phaseLessons.length === 0) return null;
-
-          const phaseExamKey = `phase_${phase.id}`;
-          const phaseExam = examResults[phaseExamKey];
-          const phasePassed = Boolean(phaseExam?.passed);
-          const allChaptersPassed = phaseLessons.every((l) => l.chapterState === "passed");
+        {progress.phases.map((phaseSummary) => {
+          const {
+            phase,
+            lessons: phaseLessons,
+            phaseExamKey,
+            phaseExamPassed: phasePassed,
+            phaseExamNeedsRemediation,
+            phaseExamBestScore,
+            allChaptersPassed,
+          } = phaseSummary;
+          const isPhaseExamActive = progress.activePhaseExamKey === phaseExamKey;
+          const lastPhaseLessonId = phaseLessons[phaseLessons.length - 1]?.id ?? "";
 
           return (
             <View key={phase.id} style={styles.phaseSection}>
@@ -108,8 +109,10 @@ export default function LearnPathScreen() {
 
               {phaseLessons.map((lesson, idx) => {
                 const isPassed = lesson.chapterState === "passed";
-                const isReadyForExam = lesson.chapterState === "ready_for_exam";
-                const isCurrent = activeLesson?.id === lesson.id && !isPassed;
+                const isNeedsRemediation = lesson.chapterState === "needs_remediation";
+                const isReadyForExam =
+                  lesson.chapterState === "ready_for_exam" || isNeedsRemediation;
+                const isCurrent = progress.activeLessonId === lesson.id && !isPassed;
                 const isFirst = idx === 0;
                 const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
                 const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
@@ -143,10 +146,28 @@ export default function LearnPathScreen() {
                         </View>
                       ) : isCurrent ? (
                         <View
-                          style={[styles.nodeActiveRing, { backgroundColor: theme.primarySoft }]}
+                          style={[
+                            styles.nodeActiveRing,
+                            {
+                              backgroundColor: isNeedsRemediation
+                                ? theme.terracottaSoft
+                                : theme.primarySoft,
+                            },
+                          ]}
                         >
-                          <View style={[styles.nodeActiveDot, { backgroundColor: theme.primary }]}>
-                            {isReadyForExam ? (
+                          <View
+                            style={[
+                              styles.nodeActiveDot,
+                              {
+                                backgroundColor: isNeedsRemediation
+                                  ? theme.terracotta
+                                  : theme.primary,
+                              },
+                            ]}
+                          >
+                            {isNeedsRemediation ? (
+                              <Lock size={12} color="#FFFFFF" />
+                            ) : isReadyForExam ? (
                               <ClipboardCheck size={13} color="#FFFFFF" />
                             ) : (
                               <Text style={styles.nodeActiveNum}>{lesson.orderIndex}</Text>
@@ -159,7 +180,11 @@ export default function LearnPathScreen() {
                             styles.nodeSmall,
                             {
                               backgroundColor: theme.background,
-                              borderColor: isReadyForExam ? theme.primary : theme.border,
+                              borderColor: isNeedsRemediation
+                                ? theme.terracotta
+                                : isReadyForExam
+                                  ? theme.primary
+                                  : theme.border,
                             },
                           ]}
                         >
@@ -167,7 +192,11 @@ export default function LearnPathScreen() {
                             style={[
                               styles.nodeUpcomingNum,
                               {
-                                color: isReadyForExam ? theme.primary : theme.textMuted,
+                                color: isNeedsRemediation
+                                  ? theme.terracotta
+                                  : isReadyForExam
+                                    ? theme.primary
+                                    : theme.textMuted,
                               },
                             ]}
                           >
@@ -192,7 +221,9 @@ export default function LearnPathScreen() {
                           style={({ pressed }) => [
                             styles.activeBar,
                             {
-                              backgroundColor: theme.primary,
+                              backgroundColor: isNeedsRemediation
+                                ? theme.terracotta
+                                : theme.primary,
                               opacity: pressed ? 0.93 : 1,
                               transform: [{ scale: pressed ? 0.985 : 1 }],
                             },
@@ -200,15 +231,17 @@ export default function LearnPathScreen() {
                         >
                           <View style={styles.activeTextWrap}>
                             <Text style={styles.activeTitle} numberOfLines={1}>
-                              {isReadyForExam ? `Hoofdstuktoets · ${shortTitle}` : shortTitle}
+                              {isNeedsRemediation
+                                ? `Fouten oefenen · ${shortTitle}`
+                                : isReadyForExam
+                                  ? `Hoofdstuktoets · ${shortTitle}`
+                                  : shortTitle}
                             </Text>
                             <Text style={styles.activeSubtitle} numberOfLines={1}>
-                              {isReadyForExam ? (
-                                lesson.needsRemediation ? (
-                                  "Oefen eerst je fouten om opnieuw te starten"
-                                ) : (
-                                  "12 vragen · Bewijs je beheersing"
-                                )
+                              {isNeedsRemediation ? (
+                                "5 fouten oefenen voor herkansing"
+                              ) : isReadyForExam ? (
+                                "12 vragen · Bewijs je beheersing"
                               ) : (
                                 <>
                                   <Text style={styles.activeSubtitleSerto}>
@@ -219,7 +252,7 @@ export default function LearnPathScreen() {
                               )}
                             </Text>
 
-                            {!isReadyForExam && roundMeta.completedRounds > 0 && (
+                            {!isReadyForExam && lesson.learnedWords > 0 && (
                               <View style={styles.activeProgressRow}>
                                 <View style={styles.activeProgressTrack}>
                                   <View
@@ -230,14 +263,17 @@ export default function LearnPathScreen() {
                                   />
                                 </View>
                                 <Text style={styles.activeRoundMeta}>
-                                  {roundMeta.completedRounds}/{roundMeta.totalRounds}
+                                  Ronde {roundMeta.currentRound}/{roundMeta.totalRounds} ·{" "}
+                                  {lesson.learnedWords}/{lesson.totalWords}
                                 </Text>
                               </View>
                             )}
                           </View>
 
                           <View style={styles.playCircle}>
-                            {isReadyForExam ? (
+                            {isNeedsRemediation ? (
+                              <Lock size={18} color={theme.terracotta} />
+                            ) : isReadyForExam ? (
                               <ClipboardCheck size={19} color={theme.primary} />
                             ) : (
                               <Play size={18} color={theme.primary} fill={theme.primary} />
@@ -269,7 +305,10 @@ export default function LearnPathScreen() {
                               {lesson.bestExamScore}%
                             </Text>
                           )}
-                          {isReadyForExam && (
+                          {isNeedsRemediation && (
+                            <Text style={[styles.tag, { color: theme.terracotta }]}>Fouten</Text>
+                          )}
+                          {!isNeedsRemediation && isReadyForExam && (
                             <Text style={[styles.tag, { color: theme.primary }]}>Toets</Text>
                           )}
                           {!isPassed && !isReadyForExam && lesson.learnedWords > 0 && (
@@ -294,63 +333,119 @@ export default function LearnPathScreen() {
                       },
                     ]}
                   />
-                  <View
-                    style={[
-                      styles.nodeSmall,
-                      {
-                        backgroundColor: phasePassed
-                          ? theme.olive
-                          : allChaptersPassed
-                            ? theme.saffron
-                            : theme.background,
-                        borderColor: phasePassed
-                          ? theme.olive
-                          : allChaptersPassed
-                            ? theme.saffron
-                            : theme.border,
-                      },
-                    ]}
-                  >
-                    <Award
-                      size={13}
-                      color={phasePassed || allChaptersPassed ? "#FFFFFF" : theme.textMuted}
-                    />
-                  </View>
+                  {isPhaseExamActive ? (
+                    <View style={[styles.nodeActiveRing, { backgroundColor: theme.goldSoft }]}>
+                      <View style={[styles.nodeActiveDot, { backgroundColor: theme.saffron }]}>
+                        <Award size={13} color="#231F1C" />
+                      </View>
+                    </View>
+                  ) : (
+                    <View
+                      style={[
+                        styles.nodeSmall,
+                        {
+                          backgroundColor: phasePassed
+                            ? theme.olive
+                            : allChaptersPassed
+                              ? theme.saffron
+                              : theme.background,
+                          borderColor: phasePassed
+                            ? theme.olive
+                            : allChaptersPassed
+                              ? theme.saffron
+                              : theme.border,
+                        },
+                      ]}
+                    >
+                      <Award
+                        size={13}
+                        color={
+                          phasePassed ? "#FFFFFF" : allChaptersPassed ? "#231F1C" : theme.textMuted
+                        }
+                      />
+                    </View>
+                  )}
                   <View style={[styles.railHalf, { backgroundColor: "transparent" }]} />
                 </View>
 
                 <View style={styles.contentCol}>
-                  <Pressable
-                    onPress={() => openExam(phaseExamKey)}
-                    style={({ pressed }) => [styles.phaseExamRow, { opacity: pressed ? 0.65 : 1 }]}
-                  >
-                    <Text
-                      style={[
-                        styles.phaseExamTitle,
+                  {isPhaseExamActive ? (
+                    <Pressable
+                      onPress={() =>
+                        phaseExamNeedsRemediation && lastPhaseLessonId
+                          ? openLesson(
+                              lastPhaseLessonId,
+                              `mode=remediation&examKey=${encodeURIComponent(phaseExamKey)}`
+                            )
+                          : openExam(phaseExamKey)
+                      }
+                      style={({ pressed }) => [
+                        styles.activeBar,
                         {
-                          color: phasePassed
-                            ? theme.olive
-                            : allChaptersPassed
-                              ? theme.textPrimary
-                              : theme.textMuted,
+                          backgroundColor: theme.saffron,
+                          opacity: pressed ? 0.93 : 1,
+                          transform: [{ scale: pressed ? 0.985 : 1 }],
                         },
                       ]}
                     >
-                      Fasetoets {phase.id} · {phase.title}
-                    </Text>
+                      <View style={styles.activeTextWrap}>
+                        <Text style={[styles.activeTitle, { color: "#231F1C" }]} numberOfLines={1}>
+                          Fasetoets {phase.id} · {phase.title}
+                        </Text>
+                        <Text
+                          style={[styles.activeSubtitle, { color: "rgba(35, 31, 28, 0.8)" }]}
+                          numberOfLines={1}
+                        >
+                          {phaseExamNeedsRemediation
+                            ? "5 fouten oefenen voor herkansing"
+                            : "20 vragen · Rond deze fase af"}
+                        </Text>
+                      </View>
 
-                    {phasePassed ? (
-                      <Text style={[styles.tag, { color: theme.olive }]}>
-                        {phaseExam?.bestScore ?? 100}%
+                      <View style={[styles.playCircle, { backgroundColor: "#231F1C" }]}>
+                        {phaseExamNeedsRemediation ? (
+                          <Lock size={17} color="#FAF6F0" />
+                        ) : (
+                          <Award size={19} color="#FAF6F0" />
+                        )}
+                      </View>
+                    </Pressable>
+                  ) : (
+                    <Pressable
+                      onPress={() => openExam(phaseExamKey)}
+                      style={({ pressed }) => [
+                        styles.phaseExamRow,
+                        { opacity: pressed ? 0.65 : 1 },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.phaseExamTitle,
+                          {
+                            color: phasePassed
+                              ? theme.olive
+                              : allChaptersPassed
+                                ? theme.textPrimary
+                                : theme.textMuted,
+                          },
+                        ]}
+                      >
+                        Fasetoets {phase.id} · {phase.title}
                       </Text>
-                    ) : allChaptersPassed ? (
-                      <Text style={[styles.tag, { color: theme.primary }]}>Start</Text>
-                    ) : (
-                      <Text style={[styles.phaseMetaTag, { color: theme.textMuted }]}>
-                        20 vragen
-                      </Text>
-                    )}
-                  </Pressable>
+
+                      {phasePassed ? (
+                        <Text style={[styles.tag, { color: theme.olive }]}>
+                          {phaseExamBestScore ?? 100}%
+                        </Text>
+                      ) : allChaptersPassed ? (
+                        <Text style={[styles.tag, { color: theme.primary }]}>Start</Text>
+                      ) : (
+                        <Text style={[styles.phaseMetaTag, { color: theme.textMuted }]}>
+                          20 vragen
+                        </Text>
+                      )}
+                    </Pressable>
+                  )}
                 </View>
               </View>
             </View>

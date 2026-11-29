@@ -36,15 +36,7 @@ export default function ProgressScreen() {
   const totalXp = useAppStore((s) => s.totalXp);
 
   const [weekCells, setWeekCells] = useState<HeatmapDayCell[]>([]);
-  const [breakdown, setBreakdown] = useState<VocabularyBreakdown>({
-    total: 1345,
-    newCount: 1345,
-    learningCount: 0,
-    reviewCount: 0,
-    masteredCount: 0,
-    dueNowCount: 0,
-    avgFluencyMs: 0,
-  });
+  const [breakdown, setBreakdown] = useState<VocabularyBreakdown>(() => getVocabularyBreakdown());
   const [struggleWords, setStruggleWords] = useState<StruggleWordItem[]>([]);
 
   useFocusEffect(

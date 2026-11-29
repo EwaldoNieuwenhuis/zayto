@@ -1,4 +1,5 @@
 import {
+  ActiveExamSessionSummary,
   examRepository,
   ExamResultRow,
   PersistedExamSession,
@@ -6,7 +7,7 @@ import {
 } from "../../core/db/repositories";
 import { ExamType, WordRow } from "../schema";
 
-export type { ExamType, ExamResultRow, PersistedExamSession };
+export type { ExamType, ExamResultRow, PersistedExamSession, ActiveExamSessionSummary };
 
 export function getExamResult(examKey: string): ExamResultRow | null {
   return examRepository.getResult(examKey);
@@ -32,6 +33,10 @@ export function clearExamRemediation(examKey: string): void {
 
 export function getActiveExamSession(examKey: string): PersistedExamSession | null {
   return examRepository.getActiveSession(examKey);
+}
+
+export function getActiveExamSessionSummaries(): ActiveExamSessionSummary[] {
+  return examRepository.getActiveSessionSummaries();
 }
 
 export function saveActiveExamSession(session: PersistedExamSession): void {

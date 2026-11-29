@@ -9,6 +9,9 @@ import { DualScriptText } from "../../components/typography/DualScriptText";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { examRepository, lessonRepository } from "../../core/db/repositories";
+import { getShortLessonTitle } from "../../engine/learningPathMeta";
+import { resolveLearningProgress } from "../../engine/learningProgress";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { ExamGateView } from "./components/ExamGateView";
@@ -68,12 +71,48 @@ export default function ExamScreen() {
   }
 
   if (ctrl.evaluation) {
+    let nextActionLabel: string | undefined;
+    let onNextAction: (() => void) | undefined;
+
+    if (ctrl.evaluation.passed) {
+      const nextProgress = resolveLearningProgress(
+        lessonRepository.getAllWithProgress(),
+        examRepository.getAllResults(),
+        examRepository.getActiveSessionSummaries()
+      );
+      const next = nextProgress.primaryAction;
+      if (next?.kind === "phase_exam") {
+        nextActionLabel = next.needsRemediation
+          ? `Oefen fouten · Fasetoets ${next.phase.id}`
+          : `Start Fasetoets ${next.phase.id}`;
+        onNextAction = () =>
+          router.replace(
+            (next.needsRemediation
+              ? `/lesson/${next.remediationTargetLessonId}?mode=remediation&examKey=${encodeURIComponent(next.examKey)}`
+              : `/exam/${next.examKey}`) as any
+          );
+      } else if (next?.kind === "chapter_exam") {
+        const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
+        nextActionLabel = `Hoofdstuktoets · ${shortTitle}`;
+        onNextAction = () => router.replace(`/exam/${next.examKey}` as any);
+      } else if (next?.kind === "lesson") {
+        const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
+        nextActionLabel = `Volgende les · ${shortTitle}`;
+        onNextAction = () => router.replace(`/lesson/${next.lesson.id}` as any);
+      } else if (next?.kind === "completed") {
+        nextActionLabel = "Oefen flashcards";
+        onNextAction = () => router.replace("/(tabs)/review" as any);
+      }
+    }
+
     return (
       <ExamReportView
         examTitle={ctrl.examTitle}
         evaluation={ctrl.evaluation}
         abortReason={ctrl.abortReason}
         onStartRemediation={openRemediation}
+        nextActionLabel={nextActionLabel}
+        onNextAction={onNextAction}
         onBack={() => router.back()}
       />
     );
