@@ -87,7 +87,9 @@ export class RemediationQuizSession extends BaseQuizSession<LessonStep> {
 }
 
 export class ReviewQuizSession extends BaseQuizSession<LessonStep> {
-  constructor(dueCards: DueReviewCard[], distractorPool: WordRow[]) {
-    super(dueCards.map((card, idx) => buildReviewStepForCard(card, distractorPool, idx + 1)));
+  constructor(dueCards: DueReviewCard[], distractorPool: WordRow[], silentMode = false) {
+    super(
+      dueCards.map((card, idx) => buildReviewStepForCard(card, distractorPool, idx + 1, silentMode))
+    );
   }
 }

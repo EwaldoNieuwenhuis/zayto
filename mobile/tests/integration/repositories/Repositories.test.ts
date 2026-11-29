@@ -1,10 +1,11 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import {
+  AnalyticsRepository,
   ExamRepository,
   LessonRepository,
   WordRepository,
 } from "../../../src/core/db/repositories";
-import { lessons, srsCards, words } from "../../../src/db/schema";
+import { lessons, srsCards, srsReviewLogs, words } from "../../../src/db/schema";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
@@ -167,5 +168,81 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     // WordRepository dictionary search
     const found = wordRepo.searchDictionary("slomo");
     expect(found.map((w) => w.id)).toContain("w_slomo");
+  });
+
+  test("AnalyticsRepository excludes unseen 'new' cards from due queue and hydrates struggle cards", async () => {
+    const { db } = await createTestDrizzleDb();
+    const analyticsRepo = new AnalyticsRepository(db as any);
+
+    for (const w of SAMPLE_WORDS) {
+      db.insert(words).values(w).run();
+    }
+
+    const nowMs = 1_700_000_000_000;
+    // Card 0: unseen 'new' card with nextReviewAt = 0 -> must NEVER appear in due or learned queues
+    db.insert(srsCards)
+      .values({
+        itemId: SAMPLE_WORDS[0].id,
+        itemType: "word",
+        status: "new",
+        repetitions: 0,
+        lapses: 0,
+        totalReviews: 0,
+        totalCorrect: 0,
+        nextReviewAt: 0,
+      })
+      .run();
+
+    // Card 1: learned card, due now, with lapses and 1 passed pillar
+    db.insert(srsCards)
+      .values({
+        itemId: SAMPLE_WORDS[1].id,
+        itemType: "word",
+        status: "learning",
+        repetitions: 2,
+        lapses: 3,
+        totalReviews: 5,
+        totalCorrect: 2,
+        nextReviewAt: nowMs - 1000,
+      })
+      .run();
+
+    db.insert(srsReviewLogs)
+      .values({
+        itemId: SAMPLE_WORDS[1].id,
+        skillPillar: "vocabulary",
+        rating: 3,
+        isCorrect: 1,
+        responseTimeMs: 1200,
+        reviewedAt: nowMs - 5000,
+      })
+      .run();
+
+    // Card 2: learned card, NOT due yet (future nextReviewAt)
+    db.insert(srsCards)
+      .values({
+        itemId: SAMPLE_WORDS[2].id,
+        itemType: "word",
+        status: "review",
+        repetitions: 4,
+        lapses: 0,
+        totalReviews: 4,
+        totalCorrect: 4,
+        nextReviewAt: nowMs + 86_400_000,
+      })
+      .run();
+
+    const breakdown = analyticsRepo.getVocabularyBreakdown(nowMs);
+    const dueQueue = analyticsRepo.getDueReviewQueue(25, nowMs);
+    const learnedQueue = analyticsRepo.getLearnedPracticeQueue(25);
+    const struggleCards = analyticsRepo.getStruggleReviewCards(10);
+
+    expect(breakdown.dueNowCount).toBe(1);
+    expect(dueQueue.map((c) => c.word.id)).toEqual([SAMPLE_WORDS[1].id]);
+    expect(learnedQueue.map((c) => c.word.id)).toEqual([SAMPLE_WORDS[1].id, SAMPLE_WORDS[2].id]);
+    expect(struggleCards).toHaveLength(1);
+    expect(struggleCards[0].word.id).toBe(SAMPLE_WORDS[1].id);
+    expect(struggleCards[0].lapses).toBe(3);
+    expect(struggleCards[0].passedPillars).toEqual(["vocabulary"]);
   });
 });

@@ -228,7 +228,8 @@ export function buildLessonSteps(
 export function buildReviewStepForCard(
   card: DueReviewCard,
   distractorPool: WordRow[],
-  seq: number
+  seq: number,
+  silentMode = false
 ): LessonStep {
   const passed = new Set(card.passedPillars);
   const graphemes = splitSertoGraphemes(card.word.suraytSerto);
@@ -237,7 +238,7 @@ export function buildReviewStepForCard(
   let type: LessonStepType;
   if (card.repetitions === 0 && !passed.has("vocabulary")) {
     type = "surayt_to_nl";
-  } else if (!passed.has("listening") && card.word.audioUrl) {
+  } else if (!silentMode && !passed.has("listening") && card.word.audioUrl) {
     type = "audio_only";
   } else if (!passed.has("serto_reading")) {
     type = "serto_only_to_nl";
@@ -245,13 +246,19 @@ export function buildReviewStepForCard(
     type =
       graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type";
   } else {
-    // All 4 channels already passed once -> rotate based on repetition count
-    const cycle: LessonStepType[] = [
-      "audio_only",
-      "serto_only_to_nl",
-      graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type",
-      "nl_to_surayt_type",
-    ];
+    // All channels already passed once -> rotate based on repetition count
+    const cycle: LessonStepType[] = silentMode
+      ? [
+          "serto_only_to_nl",
+          graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type",
+          "nl_to_surayt_type",
+        ]
+      : [
+          "audio_only",
+          "serto_only_to_nl",
+          graphemes.length >= 2 && graphemes.length <= 9 ? "serto_tile_build" : "nl_to_surayt_type",
+          "nl_to_surayt_type",
+        ];
     type = cycle[card.repetitions % cycle.length];
   }
 

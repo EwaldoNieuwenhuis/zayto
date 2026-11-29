@@ -228,7 +228,7 @@ export default function ProgressScreen() {
         {/* 4. Struggle Words */}
         <StruggleWordsCard
           struggleWords={struggleWords}
-          onPracticeStruggles={() => router.push("/(tabs)/review?mode=struggle" as any)}
+          onPracticeStruggles={() => router.push("/review-session?mode=struggle" as any)}
         />
       </ScrollView>
     </SafeAreaView>
