@@ -5,13 +5,7 @@ import {
   LessonRepository,
   WordRepository,
 } from "../../../src/core/db/repositories";
-import {
-  lessons,
-  srsCards,
-  srsReviewLogs,
-  verbConjugations,
-  words,
-} from "../../../src/db/schema";
+import { lessons, srsCards, srsReviewLogs, verbConjugations, words } from "../../../src/db/schema";
 import {
   SeedWordRecord,
   SqliteParam,
@@ -322,7 +316,13 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
 
     // 5. Zero orphaned SRS cards: every srs_cards row joins to an existing words row
     const allCards = db.select().from(srsCards).all();
-    const allWordIds = new Set(db.select({ id: words.id }).from(words).all().map((w) => w.id));
+    const allWordIds = new Set(
+      db
+        .select({ id: words.id })
+        .from(words)
+        .all()
+        .map((w) => w.id)
+    );
     expect(allCards.length).toBe(4);
     for (const card of allCards) {
       expect(allWordIds.has(card.itemId)).toBe(true);

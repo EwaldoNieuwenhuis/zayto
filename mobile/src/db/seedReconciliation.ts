@@ -87,11 +87,7 @@ function isCardStudied(card: {
   repetitions: number | null;
   total_reviews: number | null;
 }): boolean {
-  return (
-    card.status !== "new" ||
-    (card.repetitions ?? 0) > 0 ||
-    (card.total_reviews ?? 0) > 0
-  );
+  return card.status !== "new" || (card.repetitions ?? 0) > 0 || (card.total_reviews ?? 0) > 0;
 }
 
 function mergeStudiedCards(
