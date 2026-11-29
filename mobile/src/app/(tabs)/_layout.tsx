@@ -45,15 +45,20 @@ export default function TabsLayout() {
       }}
       screenOptions={{
         headerShown: false,
-        tabBarShowLabel: false,
+        tabBarShowLabel: true,
         tabBarActiveTintColor: theme.primary,
         tabBarInactiveTintColor: theme.textMuted,
+        tabBarLabelStyle: {
+          fontFamily: "NotoSans-Bold",
+          fontSize: 10,
+          marginTop: 2,
+        },
         tabBarStyle: {
           backgroundColor: theme.surfaceElevated,
           borderTopColor: theme.border,
           borderTopWidth: 1,
-          height: 54 + bottomInset,
-          paddingTop: 8,
+          height: 62 + bottomInset,
+          paddingTop: 6,
           paddingBottom: bottomInset,
         },
       }}
@@ -65,7 +70,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: "Start",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
-              <Home size={23} color={color} strokeWidth={focused ? 2.4 : 2} />
+              <Home size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
             </TabIcon>
           ),
         }}
@@ -73,11 +78,11 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="learn"
         options={{
-          title: "Lessen",
-          tabBarAccessibilityLabel: "Lessen",
+          title: "Leerpad",
+          tabBarAccessibilityLabel: "Leerpad",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
-              <Compass size={23} color={color} strokeWidth={focused ? 2.4 : 2} />
+              <Compass size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
             </TabIcon>
           ),
         }}
@@ -89,7 +94,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: "Oefenen",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
-              <Layers size={23} color={color} strokeWidth={focused ? 2.4 : 2} />
+              <Layers size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
             </TabIcon>
           ),
         }}
@@ -97,11 +102,11 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="dictionary"
         options={{
-          title: "Woordenboek",
+          title: "Woorden",
           tabBarAccessibilityLabel: "Woordenboek",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
-              <Search size={23} color={color} strokeWidth={focused ? 2.4 : 2} />
+              <Search size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
             </TabIcon>
           ),
         }}
@@ -113,7 +118,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: "Voortgang",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
-              <BarChart3 size={23} color={color} strokeWidth={focused ? 2.4 : 2} />
+              <BarChart3 size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
             </TabIcon>
           ),
         }}

@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, lte } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lte, ne } from "drizzle-orm";
 import {
   dailyActivity,
   SkillPillar,
@@ -57,28 +57,14 @@ const REVIEW_STATUS_ORDER: Record<string, number> = {
   mastered: 4,
 };
 
+export function isCardDueForReview(status: string, nextReviewAt: number, nowMs: number): boolean {
+  return status !== "new" && nextReviewAt <= nowMs;
+}
+
 export class AnalyticsRepository extends BaseRepository {
-  getDueReviewQueue(limit = 25, nowMs = Date.now()): DueReviewCard[] {
-    const joined = this.db
-      .select({
-        word: words,
-        card: srsCards,
-      })
-      .from(srsCards)
-      .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(lte(srsCards.nextReviewAt, nowMs))
-      .all();
-
-    joined.sort((a, b) => {
-      const sA = REVIEW_STATUS_ORDER[a.card.status] ?? 4;
-      const sB = REVIEW_STATUS_ORDER[b.card.status] ?? 4;
-      if (sA !== sB) return sA - sB;
-      const lapseDiff = b.card.lapses - a.card.lapses;
-      if (lapseDiff !== 0) return lapseDiff;
-      return a.card.nextReviewAt - b.card.nextReviewAt;
-    });
-
-    const slice = joined.slice(0, limit);
+  private hydrateDueCards(
+    slice: { word: WordRow; card: typeof srsCards.$inferSelect }[]
+  ): DueReviewCard[] {
     if (!slice.length) return [];
 
     const itemIds = slice.map((s) => s.word.id);
@@ -110,6 +96,75 @@ export class AnalyticsRepository extends BaseRepository {
     }));
   }
 
+  getDueReviewQueue(limit = 10, nowMs = Date.now()): DueReviewCard[] {
+    const joined = this.db
+      .select({
+        word: words,
+        card: srsCards,
+      })
+      .from(srsCards)
+      .innerJoin(words, eq(words.id, srsCards.itemId))
+      .where(and(ne(srsCards.status, "new"), lte(srsCards.nextReviewAt, nowMs)))
+      .all();
+
+    joined.sort((a, b) => {
+      const sA = REVIEW_STATUS_ORDER[a.card.status] ?? 4;
+      const sB = REVIEW_STATUS_ORDER[b.card.status] ?? 4;
+      if (sA !== sB) return sA - sB;
+      const lapseDiff = b.card.lapses - a.card.lapses;
+      if (lapseDiff !== 0) return lapseDiff;
+      return a.card.nextReviewAt - b.card.nextReviewAt;
+    });
+
+    return this.hydrateDueCards(joined.slice(0, limit));
+  }
+
+  getLearnedPracticeQueue(limit = 10): DueReviewCard[] {
+    const joined = this.db
+      .select({
+        word: words,
+        card: srsCards,
+      })
+      .from(srsCards)
+      .innerJoin(words, eq(words.id, srsCards.itemId))
+      .where(ne(srsCards.status, "new"))
+      .all();
+
+    joined.sort((a, b) => {
+      const lapseDiff = b.card.lapses - a.card.lapses;
+      if (lapseDiff !== 0) return lapseDiff;
+      const reviewedA = a.card.lastReviewedAt ?? 0;
+      const reviewedB = b.card.lastReviewedAt ?? 0;
+      if (reviewedA !== reviewedB) return reviewedA - reviewedB;
+      return a.card.nextReviewAt - b.card.nextReviewAt;
+    });
+
+    return this.hydrateDueCards(joined.slice(0, limit));
+  }
+
+  getStruggleReviewCards(limit = 10): DueReviewCard[] {
+    const rows = this.db
+      .select({
+        word: words,
+        card: srsCards,
+      })
+      .from(srsCards)
+      .innerJoin(words, eq(words.id, srsCards.itemId))
+      .where(and(ne(srsCards.status, "new"), gt(srsCards.totalReviews, 0)))
+      .all()
+      .filter(({ card }) => card.lapses > 0 || card.totalCorrect < card.totalReviews);
+
+    rows.sort((a, b) => {
+      if (b.card.lapses !== a.card.lapses) return b.card.lapses - a.card.lapses;
+      const errA = (a.card.totalReviews - a.card.totalCorrect) / a.card.totalReviews;
+      const errB = (b.card.totalReviews - b.card.totalCorrect) / b.card.totalReviews;
+      if (errB !== errA) return errB - errA;
+      return b.card.avgResponseMs - a.card.avgResponseMs;
+    });
+
+    return this.hydrateDueCards(rows.slice(0, limit));
+  }
+
   getVocabularyBreakdown(nowMs = Date.now()): VocabularyBreakdown {
     const cards = this.db.select().from(srsCards).all();
     let newCount = 0;
@@ -126,7 +181,7 @@ export class AnalyticsRepository extends BaseRepository {
       else if (c.status === "review") reviewCount += 1;
       else if (c.status === "mastered") masteredCount += 1;
 
-      if (c.status !== "new" && c.nextReviewAt <= nowMs) {
+      if (isCardDueForReview(c.status, c.nextReviewAt, nowMs)) {
         dueNowCount += 1;
       }
       if (c.avgResponseMs > 0) {
