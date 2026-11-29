@@ -64,8 +64,25 @@ export default function LearnPathScreen() {
   );
 
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const lessonYMapRef = useRef<Record<string, number>>({});
+  const phaseYMapRef = useRef<Record<number, number>>({});
+  const lessonYMapRef = useRef<Record<string, { phaseId: number; y: number }>>({});
+  const pendingAutoScrollRef = useRef<{ lessonId: string; orderIndex: number } | null>(null);
   const hasAutoScrolledRef = useRef(false);
+
+  const tryPerformAutoScroll = useCallback(() => {
+    if (hasAutoScrolledRef.current) return;
+    const target = pendingAutoScrollRef.current;
+    if (!target || target.orderIndex <= 2) return;
+    const lessonLoc = lessonYMapRef.current[target.lessonId];
+    if (!lessonLoc) return;
+    const phaseY = phaseYMapRef.current[lessonLoc.phaseId];
+    if (typeof phaseY !== "number") return;
+    hasAutoScrolledRef.current = true;
+    scrollViewRef.current?.scrollTo({
+      y: Math.max(0, phaseY + lessonLoc.y - 120),
+      animated: true,
+    });
+  }, []);
 
   const allGrammar = useMemo(() => studyContentRepository.getAllGrammarSections(), []);
   const allCulture = useMemo(() => studyContentRepository.getAllCultureNotes(), []);
@@ -102,13 +119,15 @@ export default function LearnPathScreen() {
         const activeLesson = next.phases
           .flatMap((p) => p.lessons)
           .find((l) => l.id === next.activeLessonId);
-        const targetY = lessonYMapRef.current[next.activeLessonId];
-        if (activeLesson && activeLesson.orderIndex > 2 && typeof targetY === "number") {
-          hasAutoScrolledRef.current = true;
-          scrollViewRef.current?.scrollTo({ y: Math.max(0, targetY - 120), animated: true });
+        if (activeLesson && activeLesson.orderIndex > 2) {
+          pendingAutoScrollRef.current = {
+            lessonId: activeLesson.id,
+            orderIndex: activeLesson.orderIndex,
+          };
+          tryPerformAutoScroll();
         }
       }
-    }, [])
+    }, [tryPerformAutoScroll])
   );
 
   const openLesson = async (lessonId: string, query?: string) => {
@@ -234,7 +253,14 @@ export default function LearnPathScreen() {
           const lastPhaseLessonId = phaseLessons[phaseLessons.length - 1]?.id ?? "";
 
           return (
-            <View key={phase.id} style={styles.phaseSection}>
+            <View
+              key={phase.id}
+              style={styles.phaseSection}
+              onLayout={(e) => {
+                phaseYMapRef.current[phase.id] = e.nativeEvent.layout.y;
+                tryPerformAutoScroll();
+              }}
+            >
               {phase.id === 1 && (
                 <Text style={[styles.partHeader, { color: theme.primary }]}>
                   DEEL 1 · BASISCURSUS (A1–A2)
@@ -267,7 +293,11 @@ export default function LearnPathScreen() {
                     key={lesson.id}
                     style={styles.stopRow}
                     onLayout={(e) => {
-                      lessonYMapRef.current[lesson.id] = e.nativeEvent.layout.y;
+                      lessonYMapRef.current[lesson.id] = {
+                        phaseId: phase.id,
+                        y: e.nativeEvent.layout.y,
+                      };
+                      tryPerformAutoScroll();
                     }}
                   >
                     <View style={styles.railCol}>

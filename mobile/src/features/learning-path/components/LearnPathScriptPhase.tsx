@@ -87,6 +87,18 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
         </View>
 
         <View style={styles.headerActions}>
+          {summary.isSkipped && !summary.isCompleted && (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                onToggleSkipped(false);
+              }}
+              hitSlop={8}
+              style={styles.headerLinkBtn}
+            >
+              <Text style={[styles.headerLinkText, { color: theme.primary }]}>Hervatten</Text>
+            </Pressable>
+          )}
           {isCollapsedByDefault ? (
             <Pressable
               onPress={() => {
@@ -278,6 +290,7 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 12,
     paddingTop: 1,
   },
   headerLinkBtn: {
