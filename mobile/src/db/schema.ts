@@ -14,6 +14,8 @@ export const lessons = sqliteTable("lessons", {
   locationTheme: text("location_theme").notNull(),
   cefrLevel: text("cefr_level").notNull().default("A1"),
   orderIndex: integer("order_index").notNull(),
+  coursePart: integer("course_part").notNull().default(1),
+  sourceSection: text("source_section").notNull().default(""),
   descriptionNl: text("description_nl").notNull(),
 });
 
@@ -22,6 +24,7 @@ export const words = sqliteTable(
   {
     id: text("id").primaryKey().notNull(),
     lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
+    sourceSection: text("source_section"),
     suraytLat: text("surayt_lat").notNull(),
     suraytLatSearch: text("surayt_lat_search").notNull(),
     suraytSerto: text("surayt_serto").notNull(),
@@ -35,6 +38,8 @@ export const words = sqliteTable(
     translationEn: text("translation_en").notNull(),
     translationDe: text("translation_de").notNull(),
     audioUrl: text("audio_url"),
+    audioAltUrl: text("audio_alt_url"),
+    audioVerified: integer("audio_verified").notNull().default(0),
     audioLocal: text("audio_local"),
     cefrLevel: text("cefr_level").notNull().default("A1"),
     category: text("category").notNull().default("alledaags"),
@@ -68,6 +73,7 @@ export const verbConjugations = sqliteTable(
 export const sentences = sqliteTable("sentences", {
   id: text("id").primaryKey().notNull(),
   lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
+  sourceSection: text("source_section"),
   suraytLat: text("surayt_lat").notNull(),
   suraytSerto: text("surayt_serto").notNull(),
   suraytSertoUnvocalized: text("surayt_serto_unvocalized").notNull(),
@@ -77,8 +83,96 @@ export const sentences = sqliteTable("sentences", {
   cefrLevel: text("cefr_level").notNull().default("A1"),
   category: text("category").notNull(),
   audioUrl: text("audio_url"),
+  audioAltUrl: text("audio_alt_url"),
+  audioVerified: integer("audio_verified").notNull().default(0),
   audioLocal: text("audio_local"),
   wordTokensJson: text("word_tokens_json").notNull(),
+});
+
+export const alphabetLetters = sqliteTable("alphabet_letters", {
+  id: text("id").primaryKey().notNull(),
+  orderSyriac: integer("order_syriac").notNull(),
+  orderLatin: integer("order_latin").notNull(),
+  nameLat: text("name_lat").notNull(),
+  latinChar: text("latin_char").notNull(),
+  latinUpper: text("latin_upper").notNull(),
+  phoneticValue: text("phonetic_value").notNull(),
+  sertoIsolated: text("serto_isolated").notNull(),
+  sertoInitial: text("serto_initial").notNull().default(""),
+  sertoMedial: text("serto_medial").notNull().default(""),
+  sertoFinal: text("serto_final").notNull().default(""),
+  joiningType: text("joining_type").notNull().default("dual"),
+  exampleInitialSerto: text("example_initial_serto").notNull().default(""),
+  exampleMedialSerto: text("example_medial_serto").notNull().default(""),
+  exampleFinalSerto: text("example_final_serto").notNull().default(""),
+  isBegadkefat: integer("is_begadkefat").notNull().default(0),
+  begadkefatJson: text("begadkefat_json").notNull().default("[]"),
+  pronunciationNoteNl: text("pronunciation_note_nl").notNull().default(""),
+  examplesJson: text("examples_json").notNull().default("[]"),
+  audioUrl: text("audio_url"),
+  audioAltUrl: text("audio_alt_url"),
+  audioVerified: integer("audio_verified").notNull().default(0),
+});
+
+export const alphabetVowels = sqliteTable("alphabet_vowels", {
+  id: text("id").primaryKey().notNull(),
+  orderIndex: integer("order_index").notNull(),
+  system: text("system").notNull(),
+  nameLat: text("name_lat").notNull(),
+  latinValue: text("latin_value").notNull(),
+  symbolSerto: text("symbol_serto").notNull().default(""),
+  position: text("position").notNull().default("above"),
+  isShort: integer("is_short").notNull().default(0),
+  explanationNl: text("explanation_nl").notNull().default(""),
+  examplesJson: text("examples_json").notNull().default("[]"),
+  audioUrl: text("audio_url"),
+  audioAltUrl: text("audio_alt_url"),
+  audioVerified: integer("audio_verified").notNull().default(0),
+});
+
+export const grammarSections = sqliteTable("grammar_sections", {
+  id: text("id").primaryKey().notNull(),
+  lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
+  sourceSection: text("source_section").notNull(),
+  orderIndex: integer("order_index").notNull(),
+  titleNl: text("title_nl").notNull(),
+  titleSuraytLat: text("title_surayt_lat").notNull().default(""),
+  titleSuraytSerto: text("title_surayt_serto").notNull().default(""),
+  summaryNl: text("summary_nl").notNull().default(""),
+  blocksJson: text("blocks_json").notNull().default("{}"),
+});
+
+export const cultureNotes = sqliteTable("culture_notes", {
+  id: text("id").primaryKey().notNull(),
+  lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
+  sourceSection: text("source_section").notNull(),
+  category: text("category").notNull().default("culture"),
+  titleNl: text("title_nl").notNull(),
+  bodyNl: text("body_nl").notNull().default(""),
+  tablesJson: text("tables_json").notNull().default("[]"),
+  audioUrlsJson: text("audio_urls_json").notNull().default("[]"),
+  imagesJson: text("images_json").notNull().default("[]"),
+});
+
+export const readingTexts = sqliteTable("reading_texts", {
+  id: text("id").primaryKey().notNull(),
+  orderIndex: integer("order_index").notNull(),
+  sourceSection: text("source_section").notNull(),
+  titleSuraytLat: text("title_surayt_lat").notNull(),
+  titleSuraytSerto: text("title_surayt_serto").notNull().default(""),
+  titleNl: text("title_nl").notNull(),
+  paragraphsJson: text("paragraphs_json").notNull().default("[]"),
+  commentaryNl: text("commentary_nl").notNull().default(""),
+  exercisesJson: text("exercises_json").notNull().default("[]"),
+});
+
+export const lessonExercises = sqliteTable("lesson_exercises", {
+  id: text("id").primaryKey().notNull(),
+  lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
+  sourceSection: text("source_section").notNull(),
+  exerciseNumber: integer("exercise_number").notNull(),
+  instructionNl: text("instruction_nl").notNull(),
+  itemsJson: text("items_json").notNull().default("[]"),
 });
 
 export type SrsStatus = "new" | "learning" | "review" | "mastered";
@@ -165,6 +259,12 @@ export type LessonRow = typeof lessons.$inferSelect;
 export type WordRow = typeof words.$inferSelect;
 export type VerbConjugationRow = typeof verbConjugations.$inferSelect;
 export type SentenceRow = typeof sentences.$inferSelect;
+export type AlphabetLetterRow = typeof alphabetLetters.$inferSelect;
+export type AlphabetVowelRow = typeof alphabetVowels.$inferSelect;
+export type GrammarSectionRow = typeof grammarSections.$inferSelect;
+export type CultureNoteRow = typeof cultureNotes.$inferSelect;
+export type ReadingTextRow = typeof readingTexts.$inferSelect;
+export type LessonExerciseRow = typeof lessonExercises.$inferSelect;
 export type SrsCardRow = typeof srsCards.$inferSelect;
 export type ExamResultDbRow = typeof examResults.$inferSelect;
 export type ExamSessionDbRow = typeof examSessions.$inferSelect;

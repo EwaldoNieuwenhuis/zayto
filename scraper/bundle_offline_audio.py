@@ -28,15 +28,31 @@ def extract_unique_audio_map(seed_path: Path) -> dict[str, str]:
     data = json.loads(seed_path.read_text(encoding="utf-8"))
     url_map: dict[str, str] = {}
 
-    for section in ("words", "sentences"):
+    def _add_url(raw_url: str | None) -> None:
+        url = (raw_url or "").strip()
+        if not url:
+            return
+        filename = os.path.basename(urlparse(url).path)
+        if not filename.endswith(".mp3"):
+            return
+        url_map[filename] = url
+
+    for section in ("words", "sentences", "alphabet_letters", "alphabet_vowels"):
         for item in data.get(section, []):
-            url = (item.get("audio_url") or "").strip()
-            if not url:
-                continue
-            filename = os.path.basename(urlparse(url).path)
-            if not filename.endswith(".mp3"):
-                continue
-            url_map[filename] = url
+            _add_url(item.get("audio_url"))
+            for ex in item.get("examples", []):
+                _add_url(ex.get("audio_url"))
+            for ex in item.get("begadkefat_examples", []):
+                _add_url(ex.get("audio_url"))
+
+    for reading in data.get("reading_texts", []):
+        for para in reading.get("paragraphs", []):
+            _add_url(para.get("audio_url"))
+
+    for note in data.get("culture_notes", []):
+        _add_url(note.get("audio_url"))
+        for candidate in note.get("audio_candidates", []):
+            _add_url(candidate)
 
     return dict(sorted(url_map.items()))
 

@@ -37,6 +37,8 @@ function makeLesson(
     locationTheme: "Midyat",
     cefrLevel: orderIndex <= 8 ? "A1" : "A2",
     orderIndex,
+    coursePart: orderIndex <= 16 ? 1 : 2,
+    sourceSection: orderIndex <= 16 ? `1.${orderIndex}` : `2.${orderIndex - 16}`,
     descriptionNl: "Testles",
     totalWords,
     learnedWords,

@@ -59,3 +59,122 @@ def test_every_lesson_has_at_least_one_word(populated_test_db):
         """
     ).fetchall()
     assert empty_lessons == []
+
+
+@pytest.mark.integration
+def test_upsert_populates_schema_v2_tables_and_sets_user_version(
+    isolated_db_path, sample_seed_data
+):
+    v2_seed = {
+        **sample_seed_data,
+        "alphabet_letters": [
+            {
+                "id": "alpha_01_a",
+                "order_syriac": 1,
+                "order_latin": 1,
+                "name_lat": "Olaf",
+                "latin_char": "a",
+                "latin_upper": "A",
+                "phonetic_value": "a",
+                "serto_isolated": "ܐ",
+                "serto_initial": "ܐ",
+                "serto_medial": "",
+                "serto_final": "ـܐ",
+                "joining_type": "right_only",
+                "example_initial_serto": "ܐܰܒܐ",
+                "example_medial_serto": "",
+                "example_final_serto": "ܒܰܒܐ",
+                "is_begadkefat": False,
+                "begadkefat_examples": [],
+                "pronunciation_note_nl": "Eerste letter.",
+                "examples": [],
+                "audio_url": "https://textbook.surayt.com/files/14209.mp3",
+                "audio_alt_url": None,
+                "audio_verified": 1,
+            }
+        ],
+        "alphabet_vowels": [
+            {
+                "id": "vowel_classic_01",
+                "order_index": 1,
+                "system": "classical",
+                "name_lat": "Pṯoḥo",
+                "latin_value": "a",
+                "symbol_serto": "ܰ",
+                "position": "above",
+                "is_short": False,
+                "explanation_nl": "Klassieke a-klinker.",
+                "examples": [],
+                "audio_url": None,
+                "audio_verified": 0,
+            }
+        ],
+        "grammar_sections": [
+            {
+                "id": "gram_1_1_1",
+                "lesson_id": "lesson_01",
+                "source_section": "1.1.1",
+                "order_index": 1,
+                "title_nl": "Een taal, twee alfabetten",
+                "title_surayt_lat": "Olafbeṯ",
+                "title_surayt_serto": "ܐܳܠܰܦܒܶܝܬ݂",
+                "summary_nl": "Introductie.",
+                "blocks": {"paragraphs": ["Introductie."], "tables": []},
+            }
+        ],
+        "culture_notes": [
+            {
+                "id": "cult_1_8_4",
+                "lesson_id": "lesson_01",
+                "source_section": "1.8.4",
+                "title_nl": "Getallen",
+                "body_nl": "Tellen in het Surayt.",
+                "items": [{"surayt_lat": "ḥa", "translation_nl": "een"}],
+            }
+        ],
+        "reading_texts": [
+            {
+                "id": "read_3_1",
+                "order_index": 1,
+                "source_section": "3.1",
+                "title_surayt_lat": "Šarbo",
+                "title_surayt_serto": "ܫܰܪܒܐ",
+                "title_nl": "Verhaal 1",
+                "paragraphs": [{"text": "Šlomo."}],
+                "commentary_nl": "Toelichting.",
+                "exercises": [],
+            }
+        ],
+        "lesson_exercises": [
+            {
+                "id": "ex_1_1_5_01",
+                "lesson_id": "lesson_01",
+                "source_section": "1.1.5",
+                "exercise_number": 1,
+                "instruction_nl": "Lees de letters hardop.",
+                "items": [{"cells": ["Olaf", "ܐ"], "audio_candidates": []}],
+            }
+        ],
+    }
+
+    builder = SuraytDatabaseBuilder(db_path=isolated_db_path)
+    builder.upsert_sqlite_database(v2_seed, content_version=3)
+
+    import sqlite3
+
+    conn = sqlite3.connect(str(isolated_db_path))
+    try:
+        cur = conn.cursor()
+        assert cur.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert (
+            cur.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()[0]
+            == "3"
+        )
+        assert cur.execute("SELECT COUNT(*) FROM alphabet_letters").fetchone()[0] == 1
+        assert cur.execute("SELECT COUNT(*) FROM alphabet_vowels").fetchone()[0] == 1
+        assert cur.execute("SELECT COUNT(*) FROM grammar_sections").fetchone()[0] == 1
+        assert cur.execute("SELECT COUNT(*) FROM culture_notes").fetchone()[0] == 1
+        assert cur.execute("SELECT COUNT(*) FROM reading_texts").fetchone()[0] == 1
+        assert cur.execute("SELECT COUNT(*) FROM lesson_exercises").fetchone()[0] == 1
+    finally:
+        conn.close()

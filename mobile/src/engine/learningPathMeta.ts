@@ -20,7 +20,7 @@ export const LEARNING_PHASES: LearningPhase[] = [
     id: 2,
     title: "Dagelijks leven",
     cefrLabel: "A1",
-    promise: "Red je in alledaagse situaties: school, huis, markt en tijd.",
+    promise: "Red je in alledaagse situaties: school, huis, lichaam en tijd.",
     minOrder: 5,
     maxOrder: 8,
   },
@@ -40,6 +40,22 @@ export const LEARNING_PHASES: LearningPhase[] = [
     minOrder: 13,
     maxOrder: 16,
   },
+  {
+    id: 5,
+    title: "Reizen & Wereld",
+    cefrLabel: "B1",
+    promise: "Reis naar Tur Abdin, praat over klimaat, studie en de diaspora.",
+    minOrder: 17,
+    maxOrder: 20,
+  },
+  {
+    id: 6,
+    title: "Maatschappij",
+    cefrLabel: "B2",
+    promise: "Spreek vloeiend over verkeer, vrije tijd, eten en communicatie.",
+    minOrder: 21,
+    maxOrder: 24,
+  },
 ];
 
 export const SHORT_LESSON_TITLES: Record<number, string> = {
@@ -49,7 +65,7 @@ export const SHORT_LESSON_TITLES: Record<number, string> = {
   4: "Familie",
   5: "School",
   6: "Het Huis",
-  7: "De Markt",
+  7: "Het Lichaam",
   8: "De Klok",
   9: "Seizoenen",
   10: "Voedsel",
@@ -59,6 +75,14 @@ export const SHORT_LESSON_TITLES: Record<number, string> = {
   14: "Bij de Dokter",
   15: "Vrije Tijd",
   16: "Huwelijk",
+  17: "Reis Tur Abdin",
+  18: "Klimaat & Water",
+  19: "Naar Berlijn",
+  20: "Studie",
+  21: "Rijbewijs",
+  22: "Vrije Tijd II",
+  23: "Eten & Drinken",
+  24: "Communicatie",
 };
 
 export function getShortLessonTitle(orderIndex: number, fallbackTitleNl: string): string {

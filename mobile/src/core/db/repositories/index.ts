@@ -1,9 +1,29 @@
+import { AlphabetRepository } from "./AlphabetRepository";
 import { AnalyticsRepository } from "./AnalyticsRepository";
 import { ExamRepository } from "./ExamRepository";
 import { LessonRepository } from "./LessonRepository";
+import { StudyContentRepository } from "./StudyContentRepository";
 import { WordRepository } from "./WordRepository";
 
 export { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
+export {
+  AlphabetRepository,
+  AlphabetExampleItem,
+  AlphabetLetterItem,
+  AlphabetVowelItem,
+  AlphabetVowelSystem,
+} from "./AlphabetRepository";
+export {
+  StudyContentRepository,
+  StudyTableCell,
+  GrammarBlocksData,
+  GrammarSectionItem,
+  CultureNoteItem,
+  ReadingParagraphItem,
+  ExerciseRowItem,
+  LessonExerciseItem,
+  ReadingTextItem,
+} from "./StudyContentRepository";
 export {
   ExamRepository,
   ExamResultRow,
@@ -25,6 +45,8 @@ export {
   HeatmapDayCell,
 } from "./AnalyticsRepository";
 
+export const alphabetRepository = new AlphabetRepository();
+export const studyContentRepository = new StudyContentRepository();
 export const examRepository = new ExamRepository();
 export const wordRepository = new WordRepository();
 export const lessonRepository = new LessonRepository();

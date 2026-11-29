@@ -6,6 +6,7 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "stage:audio": "python ../scraper/bundle_offline_audio.py --seed ../scraper/surayt_seed.json --cache-dir ../scraper/audio_cache --out-dir android/app/src/main/assets/audio --manifest src/engine/bundledAudioManifest.json",
     "typecheck": "tsc --noEmit",
     "check:arch": "node scripts/check-architecture.mjs",
     "lint": "eslint src tests scripts",

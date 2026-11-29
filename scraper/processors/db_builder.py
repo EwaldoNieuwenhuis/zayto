@@ -13,7 +13,7 @@ if str(SCRAPER_DIR) not in sys.path:
 
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.audio_downloader import SuraytAudioDownloader  # noqa: E402
-from scrapers.slomo_surayt_scraper import SlomoSuraytScraper  # noqa: E402
+from scrapers.full_course_scraper import run_full_scrape  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -41,12 +41,15 @@ CREATE TABLE IF NOT EXISTS lessons (
     location_theme TEXT NOT NULL,
     cefr_level TEXT NOT NULL DEFAULT 'A1',
     order_index INTEGER NOT NULL,
+    course_part INTEGER NOT NULL DEFAULT 1,
+    source_section TEXT NOT NULL DEFAULT '',
     description_nl TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS words (
     id TEXT PRIMARY KEY NOT NULL,
     lesson_id TEXT REFERENCES lessons(id) ON DELETE SET NULL,
+    source_section TEXT,
     surayt_lat TEXT NOT NULL,
     surayt_lat_search TEXT NOT NULL,
     surayt_serto TEXT NOT NULL,
@@ -60,6 +63,8 @@ CREATE TABLE IF NOT EXISTS words (
     translation_en TEXT NOT NULL,
     translation_de TEXT NOT NULL,
     audio_url TEXT,
+    audio_alt_url TEXT,
+    audio_verified INTEGER NOT NULL DEFAULT 0,
     audio_local TEXT,
     cefr_level TEXT NOT NULL DEFAULT 'A1',
     category TEXT NOT NULL DEFAULT 'alledaags'
@@ -86,6 +91,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_conj_unique ON verb_conjugations(word_id, 
 CREATE TABLE IF NOT EXISTS sentences (
     id TEXT PRIMARY KEY NOT NULL,
     lesson_id TEXT REFERENCES lessons(id) ON DELETE SET NULL,
+    source_section TEXT,
     surayt_lat TEXT NOT NULL,
     surayt_serto TEXT NOT NULL,
     surayt_serto_unvocalized TEXT NOT NULL,
@@ -95,8 +101,96 @@ CREATE TABLE IF NOT EXISTS sentences (
     cefr_level TEXT NOT NULL DEFAULT 'A1',
     category TEXT NOT NULL,
     audio_url TEXT,
+    audio_alt_url TEXT,
+    audio_verified INTEGER NOT NULL DEFAULT 0,
     audio_local TEXT,
     word_tokens_json TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS alphabet_letters (
+    id TEXT PRIMARY KEY NOT NULL,
+    order_syriac INTEGER NOT NULL,
+    order_latin INTEGER NOT NULL,
+    name_lat TEXT NOT NULL,
+    latin_char TEXT NOT NULL,
+    latin_upper TEXT NOT NULL,
+    phonetic_value TEXT NOT NULL,
+    serto_isolated TEXT NOT NULL,
+    serto_initial TEXT NOT NULL DEFAULT '',
+    serto_medial TEXT NOT NULL DEFAULT '',
+    serto_final TEXT NOT NULL DEFAULT '',
+    joining_type TEXT NOT NULL DEFAULT 'dual',
+    example_initial_serto TEXT NOT NULL DEFAULT '',
+    example_medial_serto TEXT NOT NULL DEFAULT '',
+    example_final_serto TEXT NOT NULL DEFAULT '',
+    is_begadkefat INTEGER NOT NULL DEFAULT 0,
+    begadkefat_json TEXT NOT NULL DEFAULT '[]',
+    pronunciation_note_nl TEXT NOT NULL DEFAULT '',
+    examples_json TEXT NOT NULL DEFAULT '[]',
+    audio_url TEXT,
+    audio_alt_url TEXT,
+    audio_verified INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS alphabet_vowels (
+    id TEXT PRIMARY KEY NOT NULL,
+    order_index INTEGER NOT NULL,
+    system TEXT NOT NULL,
+    name_lat TEXT NOT NULL,
+    latin_value TEXT NOT NULL,
+    symbol_serto TEXT NOT NULL DEFAULT '',
+    position TEXT NOT NULL DEFAULT 'above',
+    is_short INTEGER NOT NULL DEFAULT 0,
+    explanation_nl TEXT NOT NULL DEFAULT '',
+    examples_json TEXT NOT NULL DEFAULT '[]',
+    audio_url TEXT,
+    audio_alt_url TEXT,
+    audio_verified INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS grammar_sections (
+    id TEXT PRIMARY KEY NOT NULL,
+    lesson_id TEXT REFERENCES lessons(id) ON DELETE SET NULL,
+    source_section TEXT NOT NULL,
+    order_index INTEGER NOT NULL,
+    title_nl TEXT NOT NULL,
+    title_surayt_lat TEXT NOT NULL DEFAULT '',
+    title_surayt_serto TEXT NOT NULL DEFAULT '',
+    summary_nl TEXT NOT NULL DEFAULT '',
+    blocks_json TEXT NOT NULL DEFAULT '{}'
+);
+
+CREATE TABLE IF NOT EXISTS culture_notes (
+    id TEXT PRIMARY KEY NOT NULL,
+    lesson_id TEXT REFERENCES lessons(id) ON DELETE SET NULL,
+    source_section TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'culture',
+    title_nl TEXT NOT NULL,
+    body_nl TEXT NOT NULL DEFAULT '',
+    tables_json TEXT NOT NULL DEFAULT '[]',
+    audio_urls_json TEXT NOT NULL DEFAULT '[]',
+    images_json TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE TABLE IF NOT EXISTS reading_texts (
+    id TEXT PRIMARY KEY NOT NULL,
+    order_index INTEGER NOT NULL,
+    source_section TEXT NOT NULL,
+    title_surayt_lat TEXT NOT NULL,
+    title_surayt_serto TEXT NOT NULL DEFAULT '',
+    title_nl TEXT NOT NULL,
+    paragraphs_json TEXT NOT NULL DEFAULT '[]',
+    commentary_nl TEXT NOT NULL DEFAULT '',
+    exercises_json TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE TABLE IF NOT EXISTS lesson_exercises (
+    id TEXT PRIMARY KEY NOT NULL,
+    lesson_id TEXT REFERENCES lessons(id) ON DELETE SET NULL,
+    source_section TEXT NOT NULL,
+    exercise_number INTEGER NOT NULL,
+    instruction_nl TEXT NOT NULL,
+    items_json TEXT NOT NULL DEFAULT '[]'
 );
 
 CREATE TABLE IF NOT EXISTS srs_cards (
@@ -267,8 +361,8 @@ class SuraytDatabaseBuilder:
                 """
                 INSERT INTO lessons (
                     id, slug, title_nl, title_surayt_lat, title_surayt_serto,
-                    location_theme, cefr_level, order_index, description_nl
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    location_theme, cefr_level, order_index, course_part, source_section, description_nl
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     slug = excluded.slug,
                     title_nl = excluded.title_nl,
@@ -277,6 +371,8 @@ class SuraytDatabaseBuilder:
                     location_theme = excluded.location_theme,
                     cefr_level = excluded.cefr_level,
                     order_index = excluded.order_index,
+                    course_part = excluded.course_part,
+                    source_section = excluded.source_section,
                     description_nl = excluded.description_nl
                 """,
                 (
@@ -288,6 +384,8 @@ class SuraytDatabaseBuilder:
                     lesson["location_theme"],
                     lesson["cefr_level"],
                     lesson["order_index"],
+                    lesson.get("course_part", 1),
+                    lesson.get("source_section", ""),
                     lesson["description_nl"],
                 ),
             )
@@ -302,13 +400,14 @@ class SuraytDatabaseBuilder:
             cursor.execute(
                 """
                 INSERT INTO words (
-                    id, lesson_id, surayt_lat, surayt_lat_search, surayt_serto,
+                    id, lesson_id, source_section, surayt_lat, surayt_lat_search, surayt_serto,
                     surayt_serto_unvocalized, root_radicals, part_of_speech, gender,
                     plural_lat, plural_serto, translation_nl, translation_en,
-                    translation_de, audio_url, audio_local, cefr_level, category
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    translation_de, audio_url, audio_alt_url, audio_verified, audio_local, cefr_level, category
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     lesson_id = excluded.lesson_id,
+                    source_section = COALESCE(excluded.source_section, words.source_section),
                     surayt_lat = excluded.surayt_lat,
                     surayt_lat_search = excluded.surayt_lat_search,
                     surayt_serto = excluded.surayt_serto,
@@ -322,6 +421,8 @@ class SuraytDatabaseBuilder:
                     translation_en = excluded.translation_en,
                     translation_de = excluded.translation_de,
                     audio_url = COALESCE(excluded.audio_url, words.audio_url),
+                    audio_alt_url = COALESCE(excluded.audio_alt_url, words.audio_alt_url),
+                    audio_verified = excluded.audio_verified,
                     audio_local = COALESCE(excluded.audio_local, words.audio_local),
                     cefr_level = excluded.cefr_level,
                     category = excluded.category
@@ -329,6 +430,7 @@ class SuraytDatabaseBuilder:
                 (
                     word["id"],
                     word.get("lesson_id"),
+                    word.get("source_section"),
                     surayt_lat,
                     search_key,
                     voc,
@@ -342,6 +444,8 @@ class SuraytDatabaseBuilder:
                     trans.get("en", ""),
                     trans.get("de", ""),
                     word.get("audio_url"),
+                    word.get("audio_alt_url"),
+                    int(word.get("audio_verified", 0)),
                     word.get("audio_local"),
                     word.get("cefr_level", "A1"),
                     word.get("category", "alledaags"),
@@ -384,12 +488,13 @@ class SuraytDatabaseBuilder:
             cursor.execute(
                 """
                 INSERT INTO sentences (
-                    id, lesson_id, surayt_lat, surayt_serto, surayt_serto_unvocalized,
+                    id, lesson_id, source_section, surayt_lat, surayt_serto, surayt_serto_unvocalized,
                     translation_nl, translation_en, translation_de, cefr_level,
-                    category, audio_url, audio_local, word_tokens_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    category, audio_url, audio_alt_url, audio_verified, audio_local, word_tokens_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     lesson_id = excluded.lesson_id,
+                    source_section = COALESCE(excluded.source_section, sentences.source_section),
                     surayt_lat = excluded.surayt_lat,
                     surayt_serto = excluded.surayt_serto,
                     surayt_serto_unvocalized = excluded.surayt_serto_unvocalized,
@@ -399,12 +504,15 @@ class SuraytDatabaseBuilder:
                     cefr_level = excluded.cefr_level,
                     category = excluded.category,
                     audio_url = COALESCE(excluded.audio_url, sentences.audio_url),
+                    audio_alt_url = COALESCE(excluded.audio_alt_url, sentences.audio_alt_url),
+                    audio_verified = excluded.audio_verified,
                     audio_local = COALESCE(excluded.audio_local, sentences.audio_local),
                     word_tokens_json = excluded.word_tokens_json
                 """,
                 (
                     sent["id"],
                     sent.get("lesson_id"),
+                    sent.get("source_section"),
                     surayt_lat,
                     voc,
                     unvoc,
@@ -414,10 +522,231 @@ class SuraytDatabaseBuilder:
                     sent.get("cefr_level", "A1"),
                     sent.get("category", "alledaags"),
                     sent.get("audio_url"),
+                    sent.get("audio_alt_url"),
+                    int(sent.get("audio_verified", 0)),
                     sent.get("audio_local"),
                     json.dumps(sent.get("word_tokens", []), ensure_ascii=False),
                 ),
             )
+
+        # 4. UPSERT Alphabet Letters
+        for letter in data.get("alphabet_letters", []):
+            cursor.execute(
+                """
+                INSERT INTO alphabet_letters (
+                    id, order_syriac, order_latin, name_lat, latin_char, latin_upper,
+                    phonetic_value, serto_isolated, serto_initial, serto_medial, serto_final,
+                    joining_type, example_initial_serto, example_medial_serto, example_final_serto,
+                    is_begadkefat, begadkefat_json, pronunciation_note_nl, examples_json,
+                    audio_url, audio_alt_url, audio_verified
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    order_syriac = excluded.order_syriac,
+                    order_latin = excluded.order_latin,
+                    name_lat = excluded.name_lat,
+                    latin_char = excluded.latin_char,
+                    latin_upper = excluded.latin_upper,
+                    phonetic_value = excluded.phonetic_value,
+                    serto_isolated = excluded.serto_isolated,
+                    serto_initial = excluded.serto_initial,
+                    serto_medial = excluded.serto_medial,
+                    serto_final = excluded.serto_final,
+                    joining_type = excluded.joining_type,
+                    example_initial_serto = excluded.example_initial_serto,
+                    example_medial_serto = excluded.example_medial_serto,
+                    example_final_serto = excluded.example_final_serto,
+                    is_begadkefat = excluded.is_begadkefat,
+                    begadkefat_json = excluded.begadkefat_json,
+                    pronunciation_note_nl = excluded.pronunciation_note_nl,
+                    examples_json = excluded.examples_json,
+                    audio_url = excluded.audio_url,
+                    audio_alt_url = excluded.audio_alt_url,
+                    audio_verified = excluded.audio_verified
+                """,
+                (
+                    letter["id"],
+                    letter["order_syriac"],
+                    letter["order_latin"],
+                    letter["name_lat"],
+                    letter["latin_char"],
+                    letter["latin_upper"],
+                    letter["phonetic_value"],
+                    letter["serto_isolated"],
+                    letter.get("serto_initial", ""),
+                    letter.get("serto_medial", ""),
+                    letter.get("serto_final", ""),
+                    letter.get("joining_type", "dual"),
+                    letter.get("example_initial_serto", ""),
+                    letter.get("example_medial_serto", ""),
+                    letter.get("example_final_serto", ""),
+                    1 if letter.get("is_begadkefat") else 0,
+                    json.dumps(letter.get("begadkefat_examples", []), ensure_ascii=False),
+                    letter.get("pronunciation_note_nl", ""),
+                    json.dumps(letter.get("examples", []), ensure_ascii=False),
+                    letter.get("audio_url"),
+                    letter.get("audio_alt_url"),
+                    int(letter.get("audio_verified", 0)),
+                ),
+            )
+
+        # 5. UPSERT Alphabet Vowels
+        for vowel in data.get("alphabet_vowels", []):
+            cursor.execute(
+                """
+                INSERT INTO alphabet_vowels (
+                    id, order_index, system, name_lat, latin_value, symbol_serto,
+                    position, is_short, explanation_nl, examples_json,
+                    audio_url, audio_alt_url, audio_verified
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    order_index = excluded.order_index,
+                    system = excluded.system,
+                    name_lat = excluded.name_lat,
+                    latin_value = excluded.latin_value,
+                    symbol_serto = excluded.symbol_serto,
+                    position = excluded.position,
+                    is_short = excluded.is_short,
+                    explanation_nl = excluded.explanation_nl,
+                    examples_json = excluded.examples_json,
+                    audio_url = excluded.audio_url,
+                    audio_alt_url = excluded.audio_alt_url,
+                    audio_verified = excluded.audio_verified
+                """,
+                (
+                    vowel["id"],
+                    vowel["order_index"],
+                    vowel["system"],
+                    vowel["name_lat"],
+                    vowel["latin_value"],
+                    vowel.get("symbol_serto", ""),
+                    vowel.get("position", "above"),
+                    1 if vowel.get("is_short") else 0,
+                    vowel.get("explanation_nl", ""),
+                    json.dumps(vowel.get("examples", []), ensure_ascii=False),
+                    vowel.get("audio_url"),
+                    vowel.get("audio_alt_url"),
+                    int(vowel.get("audio_verified", 0)),
+                ),
+            )
+
+        # 6. UPSERT Grammar Sections
+        for gram in data.get("grammar_sections", []):
+            cursor.execute(
+                """
+                INSERT INTO grammar_sections (
+                    id, lesson_id, source_section, order_index, title_nl,
+                    title_surayt_lat, title_surayt_serto, summary_nl, blocks_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    lesson_id = excluded.lesson_id,
+                    source_section = excluded.source_section,
+                    order_index = excluded.order_index,
+                    title_nl = excluded.title_nl,
+                    title_surayt_lat = excluded.title_surayt_lat,
+                    title_surayt_serto = excluded.title_surayt_serto,
+                    summary_nl = excluded.summary_nl,
+                    blocks_json = excluded.blocks_json
+                """,
+                (
+                    gram["id"],
+                    gram.get("lesson_id"),
+                    gram["source_section"],
+                    gram["order_index"],
+                    gram["title_nl"],
+                    gram.get("title_surayt_lat", ""),
+                    gram.get("title_surayt_serto", ""),
+                    gram.get("summary_nl", ""),
+                    json.dumps(gram.get("blocks", {}), ensure_ascii=False),
+                ),
+            )
+
+        # 7. UPSERT Culture Notes (incl. Numbers & Clock)
+        for cult in data.get("culture_notes", []):
+            cursor.execute(
+                """
+                INSERT INTO culture_notes (
+                    id, lesson_id, source_section, category, title_nl,
+                    body_nl, tables_json, audio_urls_json, images_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    lesson_id = excluded.lesson_id,
+                    source_section = excluded.source_section,
+                    category = excluded.category,
+                    title_nl = excluded.title_nl,
+                    body_nl = excluded.body_nl,
+                    tables_json = excluded.tables_json,
+                    audio_urls_json = excluded.audio_urls_json,
+                    images_json = excluded.images_json
+                """,
+                (
+                    cult["id"],
+                    cult.get("lesson_id"),
+                    cult["source_section"],
+                    cult.get("category", "culture"),
+                    cult["title_nl"],
+                    cult.get("body_nl", ""),
+                    json.dumps(cult.get("tables", []), ensure_ascii=False),
+                    json.dumps(cult.get("audio_candidates", []), ensure_ascii=False),
+                    json.dumps(cult.get("images", []), ensure_ascii=False),
+                ),
+            )
+
+        # 8. UPSERT Reading Texts (Part 3 Qëryono)
+        for read_item in data.get("reading_texts", []):
+            cursor.execute(
+                """
+                INSERT INTO reading_texts (
+                    id, order_index, source_section, title_surayt_lat, title_surayt_serto,
+                    title_nl, paragraphs_json, commentary_nl, exercises_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    order_index = excluded.order_index,
+                    source_section = excluded.source_section,
+                    title_surayt_lat = excluded.title_surayt_lat,
+                    title_surayt_serto = excluded.title_surayt_serto,
+                    title_nl = excluded.title_nl,
+                    paragraphs_json = excluded.paragraphs_json,
+                    commentary_nl = excluded.commentary_nl,
+                    exercises_json = excluded.exercises_json
+                """,
+                (
+                    read_item["id"],
+                    read_item["order_index"],
+                    read_item["source_section"],
+                    read_item["title_surayt_lat"],
+                    read_item.get("title_surayt_serto", ""),
+                    read_item["title_nl"],
+                    json.dumps(read_item.get("paragraphs", []), ensure_ascii=False),
+                    read_item.get("commentary_nl", ""),
+                    json.dumps(read_item.get("exercises", []), ensure_ascii=False),
+                ),
+            )
+
+        # 9. UPSERT Lesson Exercises
+        for ex in data.get("lesson_exercises", []):
+            cursor.execute(
+                """
+                INSERT INTO lesson_exercises (
+                    id, lesson_id, source_section, exercise_number, instruction_nl, items_json
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    lesson_id = excluded.lesson_id,
+                    source_section = excluded.source_section,
+                    exercise_number = excluded.exercise_number,
+                    instruction_nl = excluded.instruction_nl,
+                    items_json = excluded.items_json
+                """,
+                (
+                    ex["id"],
+                    ex.get("lesson_id"),
+                    ex["source_section"],
+                    ex["exercise_number"],
+                    ex["instruction_nl"],
+                    json.dumps(ex.get("items", []), ensure_ascii=False),
+                ),
+            )
+
+        cursor.execute("PRAGMA user_version = 2;")
 
         conn.commit()
         conn.close()
@@ -449,14 +778,13 @@ async def main() -> None:
     seed_data = json.loads(SEED_JSON_PATH.read_text(encoding="utf-8"))
 
     if args.scrape:
-        logger.info("Starting live scrape of Šlomo Surayt (textbook.surayt.com)...")
-        scraper = SlomoSuraytScraper()
-        scraped_data = await scraper.scrape_full_course(max_units=args.max_units)
-        seed_data = builder.merge_scraped_into_seed(seed_data, scraped_data, clean=True)
-        # Save merged data directly to surayt_seed.json
-        SEED_JSON_PATH.write_text(
-            json.dumps(seed_data, indent=2, ensure_ascii=False),
-            encoding="utf-8",
+        logger.info(
+            "Starting live 5-part Dutch scrape of Šlomo Surayt (textbook.surayt.com/nl/)..."
+        )
+        seed_data = await run_full_scrape(
+            parts={1, 2, 3, 4, 5},
+            verify_audio=True,
+            seed_out=SEED_JSON_PATH,
         )
 
     if args.download_audio:
