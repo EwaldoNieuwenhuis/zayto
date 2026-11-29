@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
-import { BookText, Search, Volume2 } from "lucide-react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import { BookOpen, BookText, Languages, Search, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { DualScriptText } from "../../components/typography/DualScriptText";
 import { studyContentRepository, wordRepository } from "../../core/db/repositories";
@@ -18,6 +18,7 @@ import { VerbConjugationModal } from "./components/VerbConjugationModal";
  */
 export default function DictionaryScreen() {
   const theme = useSuryoyeTheme();
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [onlyVerbs, setOnlyVerbs] = useState(false);
   const [results, setResults] = useState<WordRow[]>(() => wordRepository.searchDictionary(""));
@@ -57,8 +58,74 @@ export default function DictionaryScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <View style={styles.header}>
-        <Text style={[styles.kicker, { color: theme.textSecondary }]}>OFFLINE SURAYT LEXICON</Text>
+        <Text style={[styles.kicker, { color: theme.textSecondary }]}>
+          OFFLINE SURAYT NASLAGWERK
+        </Text>
         <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Woordenboek</Text>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.refModeRow}
+        >
+          <View
+            style={[styles.refChip, { backgroundColor: theme.primary, borderColor: theme.primary }]}
+          >
+            <Search size={13} color="#FFFFFF" />
+            <Text style={[styles.refChipText, { color: "#FFFFFF" }]}>Woorden</Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              router.push("/alphabet" as any);
+            }}
+            style={({ pressed }) => [
+              styles.refChip,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <Languages size={13} color={theme.primary} />
+            <Text style={[styles.refChipText, { color: theme.textPrimary }]}>Alfabet</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              router.push("/reading" as any);
+            }}
+            style={({ pressed }) => [
+              styles.refChip,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <BookOpen size={13} color={theme.primary} />
+            <Text style={[styles.refChipText, { color: theme.textPrimary }]}>Verhalen</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              router.push("/reading?tab=surcofo" as any);
+            }}
+            style={({ pressed }) => [
+              styles.refChip,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <BookText size={13} color={theme.primary} />
+            <Text style={[styles.refChipText, { color: theme.textPrimary }]}>Surcofo</Text>
+          </Pressable>
+        </ScrollView>
 
         <View
           style={[
@@ -180,6 +247,26 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   screenTitle: { fontSize: 24, fontFamily: SURAYT_FONTS.latinBold, marginVertical: 6 },
+  refModeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
+  refChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  refChipText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+  },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",

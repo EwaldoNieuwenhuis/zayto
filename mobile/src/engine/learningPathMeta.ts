@@ -59,8 +59,8 @@ export const LEARNING_PHASES: LearningPhase[] = [
 ];
 
 export const SHORT_LESSON_TITLES: Record<number, string> = {
-  1: "Alfabet I",
-  2: "Klanken",
+  1: "Eerste Woorden",
+  2: "Klankwoorden",
   3: "Begroetingen",
   4: "Familie",
   5: "School",

@@ -1,9 +1,10 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
   Award,
+  BookOpen,
   BookText,
   Check,
   ChevronRight,
@@ -26,6 +27,13 @@ import { getLessonRoundMeta, getShortLessonTitle } from "../../engine/learningPa
 import { LearningProgressSnapshot, resolveLearningProgress } from "../../engine/learningProgress";
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { ChapterActionModal } from "./components/ChapterActionModal";
+import { LearnPathCurriculumTail } from "./components/LearnPathCurriculumTail";
+import { LearnPathScriptPhase } from "./components/LearnPathScriptPhase";
+import {
+  resolveScriptPhaseSummary,
+  ScriptLessonId,
+  ScriptPhaseSummary,
+} from "../alphabet/engine/scriptCurriculum";
 
 function readLearnPathSnapshot(): LearningProgressSnapshot {
   const lessons = lessonRepository.getAllWithProgress();
@@ -42,22 +50,84 @@ export default function LearnPathScreen() {
   const [selectedChapter, setSelectedChapter] = useState<LessonWithProgress | null>(null);
   const [wordListMode, setWordListMode] = useState(false);
   const [chapterWords, setChapterWords] = useState<WordRow[]>([]);
+  const [alphabetQuizBest, setAlphabetQuizBest] = useState<number | null>(() =>
+    studyContentRepository.getAlphabetQuizBestScore()
+  );
+  const [completedReadingIds, setCompletedReadingIds] = useState<Set<string>>(() =>
+    studyContentRepository.getCompletedReadingIds()
+  );
+  const [scriptSummary, setScriptSummary] = useState<ScriptPhaseSummary>(() =>
+    resolveScriptPhaseSummary(
+      studyContentRepository.getScriptLessonProgress(),
+      studyContentRepository.isScriptPhaseSkipped()
+    )
+  );
+
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const phaseYMapRef = useRef<Record<number, number>>({});
+  const lessonYMapRef = useRef<Record<string, { phaseId: number; y: number }>>({});
+  const pendingAutoScrollRef = useRef<{ lessonId: string; orderIndex: number } | null>(null);
+  const hasAutoScrolledRef = useRef(false);
+
+  const tryPerformAutoScroll = useCallback(() => {
+    if (hasAutoScrolledRef.current) return;
+    const target = pendingAutoScrollRef.current;
+    if (!target || target.orderIndex <= 2) return;
+    const lessonLoc = lessonYMapRef.current[target.lessonId];
+    if (!lessonLoc) return;
+    const phaseY = phaseYMapRef.current[lessonLoc.phaseId];
+    if (typeof phaseY !== "number") return;
+    hasAutoScrolledRef.current = true;
+    scrollViewRef.current?.scrollTo({
+      y: Math.max(0, phaseY + lessonLoc.y - 120),
+      animated: true,
+    });
+  }, []);
+
+  const allGrammar = useMemo(() => studyContentRepository.getAllGrammarSections(), []);
+  const allCulture = useMemo(() => studyContentRepository.getAllCultureNotes(), []);
+  const readings = useMemo(() => studyContentRepository.getAllReadingTexts(), []);
+  const surcofoCount = useMemo(
+    () => allGrammar.filter((g) => g.sourceSection.startsWith("4.")).length,
+    [allGrammar]
+  );
 
   const lessonIdsWithNotes = useMemo(() => {
     const ids = new Set<string>();
-    for (const g of studyContentRepository.getAllGrammarSections()) {
+    for (const g of allGrammar) {
       if (g.lessonId) ids.add(g.lessonId);
     }
-    for (const c of studyContentRepository.getAllCultureNotes()) {
+    for (const c of allCulture) {
       if (c.lessonId) ids.add(c.lessonId);
     }
     return ids;
-  }, []);
+  }, [allGrammar, allCulture]);
 
   useFocusEffect(
     useCallback(() => {
-      setProgress(readLearnPathSnapshot());
-    }, [])
+      const next = readLearnPathSnapshot();
+      setProgress(next);
+      setAlphabetQuizBest(studyContentRepository.getAlphabetQuizBestScore());
+      setCompletedReadingIds(studyContentRepository.getCompletedReadingIds());
+      setScriptSummary(
+        resolveScriptPhaseSummary(
+          studyContentRepository.getScriptLessonProgress(),
+          studyContentRepository.isScriptPhaseSkipped()
+        )
+      );
+      if (next.activeLessonId && !hasAutoScrolledRef.current) {
+        const activeLesson = next.phases
+          .flatMap((p) => p.lessons)
+          .find((l) => l.id === next.activeLessonId);
+        if (activeLesson && activeLesson.orderIndex > 2) {
+          pendingAutoScrollRef.current = {
+            lessonId: activeLesson.id,
+            orderIndex: activeLesson.orderIndex,
+          };
+          tryPerformAutoScroll();
+        }
+      }
+    }, [tryPerformAutoScroll])
   );
 
   const openLesson = async (lessonId: string, query?: string) => {
@@ -123,6 +193,18 @@ export default function LearnPathScreen() {
     openExam(phaseExamKey);
   };
 
+  const handleOpenScriptLesson = async (lessonId: ScriptLessonId) => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push(`/alphabet/lesson/${lessonId}` as any);
+  };
+
+  const handleToggleScriptSkipped = (skipped: boolean) => {
+    studyContentRepository.setScriptPhaseSkipped(skipped);
+    setScriptSummary(
+      resolveScriptPhaseSummary(studyContentRepository.getScriptLessonProgress(), skipped)
+    );
+  };
+
   const closeModal = () => {
     setSelectedChapter(null);
     setWordListMode(false);
@@ -131,71 +213,28 @@ export default function LearnPathScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        ref={scrollViewRef}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.topHeader}>
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Leerpad</Text>
-          <Text style={[styles.counterText, { color: theme.textMuted }]}>
-            {progress.passedChaptersCount} / {progress.totalChaptersCount || 24}
+          <Text style={[styles.counterSub, { color: theme.textSecondary }]}>
+            {progress.passedChaptersCount} van {progress.totalChaptersCount || 24} hoofdstukken
+            behaald
           </Text>
         </View>
 
-        <Pressable
-          onPress={() => {
+        <LearnPathScriptPhase
+          summary={scriptSummary}
+          onOpenScriptLesson={handleOpenScriptLesson}
+          onOpenAlphabetHub={() => {
             Haptics.selectionAsync();
             router.push("/alphabet" as any);
           }}
-          style={({ pressed }) => [
-            styles.alphabetBanner,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              opacity: pressed ? 0.85 : 1,
-            },
-          ]}
-        >
-          <View style={[styles.alphabetGlyphBox, { backgroundColor: theme.primarySoft }]}>
-            <Text style={[styles.alphabetGlyph, { color: theme.primary }]}>
-              {padSertoText("ܐܒ")}
-            </Text>
-          </View>
-          <View style={styles.alphabetMeta}>
-            <Text style={[styles.alphabetTitle, { color: theme.textPrimary }]}>
-              Alfabet & Zow&apos;e (Olafbeṯ)
-            </Text>
-            <Text style={[styles.alphabetSub, { color: theme.textSecondary }]}>
-              31 letters · 20 klinkers · vormen, audio & oefenen
-            </Text>
-          </View>
-          <ChevronRight size={20} color={theme.textMuted} />
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            Haptics.selectionAsync();
-            router.push("/reading" as any);
-          }}
-          style={({ pressed }) => [
-            styles.alphabetBanner,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.border,
-              opacity: pressed ? 0.85 : 1,
-            },
-          ]}
-        >
-          <View style={[styles.alphabetGlyphBox, { backgroundColor: theme.oliveSoft }]}>
-            <BookText size={22} color={theme.olive} />
-          </View>
-          <View style={styles.alphabetMeta}>
-            <Text style={[styles.alphabetTitle, { color: theme.textPrimary }]}>
-              Bibliotheek (Qëryono & Surcofo)
-            </Text>
-            <Text style={[styles.alphabetSub, { color: theme.textSecondary }]}>
-              10 verhalen met audio · werkwoord- & grammaticagids
-            </Text>
-          </View>
-          <ChevronRight size={20} color={theme.textMuted} />
-        </Pressable>
+          onToggleSkipped={handleToggleScriptSkipped}
+        />
 
         {progress.phases.map((phaseSummary) => {
           const {
@@ -214,7 +253,14 @@ export default function LearnPathScreen() {
           const lastPhaseLessonId = phaseLessons[phaseLessons.length - 1]?.id ?? "";
 
           return (
-            <View key={phase.id} style={styles.phaseSection}>
+            <View
+              key={phase.id}
+              style={styles.phaseSection}
+              onLayout={(e) => {
+                phaseYMapRef.current[phase.id] = e.nativeEvent.layout.y;
+                tryPerformAutoScroll();
+              }}
+            >
               {phase.id === 1 && (
                 <Text style={[styles.partHeader, { color: theme.primary }]}>
                   DEEL 1 · BASISCURSUS (A1–A2)
@@ -243,7 +289,17 @@ export default function LearnPathScreen() {
                 const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
 
                 return (
-                  <View key={lesson.id} style={styles.stopRow}>
+                  <View
+                    key={lesson.id}
+                    style={styles.stopRow}
+                    onLayout={(e) => {
+                      lessonYMapRef.current[lesson.id] = {
+                        phaseId: phase.id,
+                        y: e.nativeEvent.layout.y,
+                      };
+                      tryPerformAutoScroll();
+                    }}
+                  >
                     <View style={styles.railCol}>
                       <View
                         style={[
@@ -347,17 +403,22 @@ export default function LearnPathScreen() {
 
                     <View style={styles.contentCol}>
                       {isCurrent ? (
-                        <View>
+                        <View
+                          style={[
+                            styles.activeCardShell,
+                            {
+                              backgroundColor: isNeedsRemediation
+                                ? theme.terracotta
+                                : theme.primary,
+                            },
+                          ]}
+                        >
                           <Pressable
                             onPress={() => handleTapChapter(lesson)}
                             style={({ pressed }) => [
-                              styles.activeBar,
+                              styles.activeBarInner,
                               {
-                                backgroundColor: isNeedsRemediation
-                                  ? theme.terracotta
-                                  : theme.primary,
-                                opacity: pressed ? 0.93 : 1,
-                                transform: [{ scale: pressed ? 0.985 : 1 }],
+                                opacity: pressed ? 0.9 : 1,
                               },
                             ]}
                           >
@@ -412,29 +473,41 @@ export default function LearnPathScreen() {
                               )}
                             </View>
                           </Pressable>
-                          {lessonIdsWithNotes.has(lesson.id) && (
+
+                          {lesson.orderIndex === 1 ||
+                          lesson.orderIndex === 2 ||
+                          lessonIdsWithNotes.has(lesson.id) ? (
                             <Pressable
                               onPress={() => {
                                 Haptics.selectionAsync();
-                                router.push(`/chapter-notes/${lesson.id}` as any);
+                                if (lesson.orderIndex === 1) {
+                                  router.push("/alphabet?tab=letters" as any);
+                                } else if (lesson.orderIndex === 2) {
+                                  router.push("/alphabet?tab=vowels" as any);
+                                } else {
+                                  router.push(`/chapter-notes/${lesson.id}` as any);
+                                }
                               }}
                               style={({ pressed }) => [
-                                styles.activeNotesChip,
-                                {
-                                  backgroundColor: theme.surfaceElevated,
-                                  borderColor: theme.border,
-                                  opacity: pressed ? 0.78 : 1,
-                                },
+                                styles.activeCardFooter,
+                                { opacity: pressed ? 0.78 : 1 },
                               ]}
                             >
-                              <BookText size={13} color={theme.terracotta} />
-                              <Text
-                                style={[styles.activeNotesText, { color: theme.textSecondary }]}
-                              >
-                                Grammatica & Cultuur bekijken
+                              {lesson.orderIndex <= 2 ? (
+                                <BookOpen size={14} color="rgba(255,255,255,0.92)" />
+                              ) : (
+                                <BookText size={14} color="rgba(255,255,255,0.92)" />
+                              )}
+                              <Text style={styles.activeCardFooterText} numberOfLines={1}>
+                                {lesson.orderIndex === 1
+                                  ? `31 Letters & verbindingsvormen${alphabetQuizBest !== null ? ` · Quiz ${alphabetQuizBest}%` : ""}`
+                                  : lesson.orderIndex === 2
+                                    ? `20 Klinkers & Zow'e bekijken${alphabetQuizBest !== null ? ` · Quiz ${alphabetQuizBest}%` : ""}`
+                                    : "Grammatica & Cultuur bekijken"}
                               </Text>
+                              <ChevronRight size={14} color="rgba(255,255,255,0.8)" />
                             </Pressable>
-                          )}
+                          ) : null}
                         </View>
                       ) : (
                         <Pressable
@@ -541,7 +614,8 @@ export default function LearnPathScreen() {
                         )
                       }
                       style={({ pressed }) => [
-                        styles.activeBar,
+                        styles.activeCardShell,
+                        styles.activeBarInner,
                         {
                           backgroundColor: theme.saffron,
                           opacity: pressed ? 0.93 : 1,
@@ -623,6 +697,15 @@ export default function LearnPathScreen() {
             </View>
           );
         })}
+
+        <LearnPathCurriculumTail
+          readings={readings}
+          completedReadingIds={completedReadingIds}
+          surcofoCount={surcofoCount}
+          onOpenReading={(readingId) => router.push(`/reading/${readingId}` as any)}
+          onOpenAllReadings={() => router.push("/reading" as any)}
+          onOpenSurcofo={() => router.push("/reading?tab=surcofo" as any)}
+        />
       </ScrollView>
 
       <ChapterActionModal
@@ -630,6 +713,18 @@ export default function LearnPathScreen() {
         wordListMode={wordListMode}
         chapterWords={chapterWords}
         hasStudyNotes={selectedChapter ? lessonIdsWithNotes.has(selectedChapter.id) : false}
+        alphabetActionLabel={
+          selectedChapter?.orderIndex === 1
+            ? "31 Letters & verbindingsvormen"
+            : selectedChapter?.orderIndex === 2
+              ? "20 Klinkers & Zow'e"
+              : null
+        }
+        alphabetActionSub={
+          alphabetQuizBest !== null
+            ? `Alfabet-overzicht & audio · Beste quiz: ${alphabetQuizBest}%`
+            : "Interactief alfabet-overzicht, vormen & audio"
+        }
         onClose={closeModal}
         onRefresh={(id) => {
           closeModal();
@@ -650,6 +745,12 @@ export default function LearnPathScreen() {
           Haptics.selectionAsync();
           router.push(`/chapter-notes/${id}` as any);
         }}
+        onOpenAlphabet={() => {
+          const targetTab = selectedChapter?.orderIndex === 2 ? "vowels" : "letters";
+          closeModal();
+          Haptics.selectionAsync();
+          router.push(`/alphabet?tab=${targetTab}` as any);
+        }}
       />
     </SafeAreaView>
   );
@@ -666,13 +767,10 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   topHeader: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    marginBottom: 18,
+    marginBottom: 16,
   },
   screenTitle: { fontFamily: "NotoSans-Bold", fontSize: 24 },
-  counterText: { fontFamily: "NotoSans-Bold", fontSize: 13 },
+  counterSub: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 2 },
   phaseSection: { marginBottom: 20 },
   phaseLabel: {
     fontFamily: "NotoSans-Bold",
@@ -709,15 +807,34 @@ const styles = StyleSheet.create({
   },
   nodeActiveNum: { fontFamily: "NotoSans-Bold", fontSize: 11, color: "#FFFFFF" },
   contentCol: { flex: 1, justifyContent: "center", paddingVertical: 5 },
-  activeBar: {
+  activeCardShell: {
+    borderRadius: 18,
+    marginVertical: 4,
+    elevation: 3,
+    overflow: "hidden",
+  },
+  activeBarInner: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderRadius: 18,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    marginVertical: 4,
-    elevation: 3,
+  },
+  activeCardFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255, 255, 255, 0.25)",
+    backgroundColor: "rgba(0, 0, 0, 0.12)",
+  },
+  activeCardFooterText: {
+    flex: 1,
+    fontFamily: "NotoSans-Bold",
+    fontSize: 12,
+    color: "rgba(255, 255, 255, 0.94)",
   },
   activeTextWrap: { flex: 1, paddingRight: 12 },
   activeTitle: { fontFamily: "NotoSans-Bold", fontSize: 17, color: "#FFFFFF" },
@@ -770,64 +887,11 @@ const styles = StyleSheet.create({
   phaseExamTitle: { fontFamily: "NotoSans-Bold", fontSize: 14, flex: 1 },
   phaseLockedMeta: { flexDirection: "row", alignItems: "center", gap: 4, marginLeft: 8 },
   phaseMetaTag: { fontFamily: "NotoSans-Regular", fontSize: 12 },
-  alphabetBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 18,
-    borderWidth: 1,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    marginBottom: 18,
-    gap: 12,
-  },
-  alphabetGlyphBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  alphabetGlyph: {
-    fontFamily: "NotoSansSyriacWestern-Regular",
-    fontSize: 26,
-    lineHeight: 40,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  alphabetMeta: {
-    flex: 1,
-  },
-  alphabetTitle: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 15,
-  },
-  alphabetSub: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 12,
-    marginTop: 2,
-  },
   partHeader: {
     fontFamily: "NotoSans-Bold",
     fontSize: 11,
     letterSpacing: 1.2,
     marginTop: 4,
     marginBottom: 8,
-  },
-  activeNotesChip: {
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    marginTop: 4,
-    marginBottom: 4,
-  },
-  activeNotesText: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 11,
   },
 });

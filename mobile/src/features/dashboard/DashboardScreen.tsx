@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { BookOpen, CheckCircle2, Flame, Layers } from "lucide-react-native";
+import { ArrowRight, BookOpen, CheckCircle2, Flame, Layers } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
@@ -46,13 +46,19 @@ export default function DashboardScreen() {
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
 
-  const { progress, breakdown, wordOfTheDay } = useDashboardSnapshot();
+  const { progress, breakdown, wordOfTheDay, scriptPhase } = useDashboardSnapshot();
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
 
   const dailyGoalReached = todayXp >= dailyGoalXp;
   const dueCount = breakdown.dueNowCount;
   const totalWordsLabel = breakdown.total > 0 ? breakdown.total.toLocaleString("nl-NL") : "—";
+  const showScriptKickoff =
+    progress.passedChaptersCount === 0 &&
+    breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount === 0 &&
+    !scriptPhase.isCompleted &&
+    !scriptPhase.isSkipped &&
+    Boolean(scriptPhase.activeLesson);
 
   const openLesson = async (lessonId: string, query?: string) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -135,6 +141,40 @@ export default function DashboardScreen() {
 
         {/* 2. Compact Course Progress Strip (Phase, chapters & exam milestone) */}
         <CourseProgressStrip progress={progress} onPress={openLearnPath} />
+
+        {/* 2b. Optional Script Kickoff Card for Brand-New Learners */}
+        {showScriptKickoff && scriptPhase.activeLesson && (
+          <Pressable
+            onPress={async () => {
+              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push(`/alphabet/lesson/${scriptPhase.activeLesson?.id}` as any);
+            }}
+            style={({ pressed }) => [
+              styles.scriptKickoffCard,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.primary,
+                opacity: pressed ? 0.9 : 1,
+              },
+            ]}
+          >
+            <View style={styles.scriptKickoffText}>
+              <Text style={[styles.scriptKickoffKicker, { color: theme.primary }]}>
+                AANBEVOLEN START · HET SCHRIFT ({scriptPhase.completedCount}/
+                {scriptPhase.totalCount})
+              </Text>
+              <Text style={[styles.scriptKickoffTitle, { color: theme.textPrimary }]}>
+                {scriptPhase.activeLesson.titleNl}
+              </Text>
+              <Text style={[styles.scriptKickoffSub, { color: theme.textSecondary }]}>
+                {scriptPhase.activeLesson.subtitleNl}
+              </Text>
+            </View>
+            <View style={[styles.scriptKickoffArrow, { backgroundColor: theme.primarySoft }]}>
+              <ArrowRight size={18} color={theme.primary} />
+            </View>
+          </Pressable>
+        )}
 
         {/* 3. Adaptive Primary Action Hero Card */}
         {progress.primaryAction && (
@@ -289,5 +329,37 @@ const styles = StyleSheet.create({
     fontFamily: "NotoSans-Regular",
     fontSize: 12,
     marginTop: 2,
+  },
+  scriptKickoffCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 16,
+    borderWidth: 1.5,
+    padding: 14,
+    marginBottom: 12,
+    gap: 12,
+  },
+  scriptKickoffText: { flex: 1 },
+  scriptKickoffKicker: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 10,
+    letterSpacing: 0.9,
+  },
+  scriptKickoffTitle: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 16,
+    marginTop: 2,
+  },
+  scriptKickoffSub: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 12,
+    marginTop: 2,
+  },
+  scriptKickoffArrow: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

@@ -257,6 +257,15 @@ export const examSessions = sqliteTable("exam_sessions", {
   status: text("status").$type<ExamSessionStatus>().notNull().default("in_progress"),
 });
 
+export type StudyMilestoneStatus = "in_progress" | "completed";
+
+export const studyMilestones = sqliteTable("study_milestones", {
+  key: text("key").primaryKey().notNull(),
+  status: text("status").$type<StudyMilestoneStatus>().notNull().default("completed"),
+  bestScore: integer("best_score"),
+  completedAt: integer("completed_at").notNull(),
+});
+
 export type LessonRow = typeof lessons.$inferSelect;
 export type WordRow = typeof words.$inferSelect;
 export type VerbConjugationRow = typeof verbConjugations.$inferSelect;
@@ -270,3 +279,4 @@ export type LessonExerciseRow = typeof lessonExercises.$inferSelect;
 export type SrsCardRow = typeof srsCards.$inferSelect;
 export type ExamResultDbRow = typeof examResults.$inferSelect;
 export type ExamSessionDbRow = typeof examSessions.$inferSelect;
+export type StudyMilestoneRow = typeof studyMilestones.$inferSelect;

@@ -24,6 +24,7 @@ export {
   ExerciseRowItem,
   LessonExerciseItem,
   ReadingTextItem,
+  ScriptLessonProgressEntry,
 } from "./StudyContentRepository";
 export {
   ExamRepository,

@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, like } from "drizzle-orm";
 import {
   cultureNotes,
   CultureNoteRow,
@@ -8,10 +8,17 @@ import {
   LessonExerciseRow,
   readingTexts,
   ReadingTextRow,
+  studyMilestones,
+  StudyMilestoneStatus,
   verbConjugations,
   VerbConjugationRow,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+
+export interface ScriptLessonProgressEntry {
+  status: StudyMilestoneStatus;
+  bestScore: number;
+}
 
 export interface StudyTableCell {
   text: string;
@@ -288,5 +295,171 @@ export class StudyContentRepository extends BaseRepository {
   public getWordIdsWithConjugations(): Set<string> {
     const rows = this.db.select({ wordId: verbConjugations.wordId }).from(verbConjugations).all();
     return new Set(rows.map((r) => r.wordId));
+  }
+
+  public recordAlphabetQuizScore(scorePct: number): number {
+    const clamped = Math.max(0, Math.min(100, Math.round(scorePct)));
+    const existing = this.db
+      .select()
+      .from(studyMilestones)
+      .where(eq(studyMilestones.key, "alphabet_quiz"))
+      .get();
+    const nextBest = Math.max(existing?.bestScore ?? 0, clamped);
+    const nowMs = Date.now();
+    this.db
+      .insert(studyMilestones)
+      .values({
+        key: "alphabet_quiz",
+        status: "completed",
+        bestScore: nextBest,
+        completedAt: nowMs,
+      })
+      .onConflictDoUpdate({
+        target: studyMilestones.key,
+        set: {
+          status: "completed",
+          bestScore: nextBest,
+          completedAt: nowMs,
+        },
+      })
+      .run();
+    return nextBest;
+  }
+
+  public getAlphabetQuizBestScore(): number | null {
+    const row = this.db
+      .select({ bestScore: studyMilestones.bestScore })
+      .from(studyMilestones)
+      .where(eq(studyMilestones.key, "alphabet_quiz"))
+      .get();
+    return row?.bestScore ?? null;
+  }
+
+  public toggleReadingCompleted(readingId: string): boolean {
+    const key = `reading_${readingId}`;
+    const existing = this.db
+      .select()
+      .from(studyMilestones)
+      .where(eq(studyMilestones.key, key))
+      .get();
+    if (existing) {
+      this.db.delete(studyMilestones).where(eq(studyMilestones.key, key)).run();
+      return false;
+    }
+    this.db
+      .insert(studyMilestones)
+      .values({
+        key,
+        status: "completed",
+        bestScore: 100,
+        completedAt: Date.now(),
+      })
+      .run();
+    return true;
+  }
+
+  public getCompletedReadingIds(): Set<string> {
+    const rows = this.db
+      .select({ key: studyMilestones.key })
+      .from(studyMilestones)
+      .where(like(studyMilestones.key, "reading_%"))
+      .all();
+    return new Set(rows.map((r) => r.key.replace(/^reading_/, "")));
+  }
+
+  public recordScriptLessonCompletion(
+    lessonId: string,
+    scorePct: number,
+    passThresholdPct = 80
+  ): { passed: boolean; bestScore: number } {
+    const key = `script_lesson_${lessonId}`;
+    const clamped = Math.max(0, Math.min(100, Math.round(scorePct)));
+    const existing = this.db
+      .select()
+      .from(studyMilestones)
+      .where(eq(studyMilestones.key, key))
+      .get();
+
+    const nextBest = Math.max(existing?.bestScore ?? 0, clamped);
+    const alreadyCompleted = existing?.status === "completed";
+    const passed = alreadyCompleted || clamped >= passThresholdPct;
+    const nextStatus: StudyMilestoneStatus = passed ? "completed" : "in_progress";
+    const nowMs = Date.now();
+
+    this.db
+      .insert(studyMilestones)
+      .values({
+        key,
+        status: nextStatus,
+        bestScore: nextBest,
+        completedAt: nowMs,
+      })
+      .onConflictDoUpdate({
+        target: studyMilestones.key,
+        set: {
+          status: nextStatus,
+          bestScore: nextBest,
+          completedAt: nowMs,
+        },
+      })
+      .run();
+
+    return { passed, bestScore: nextBest };
+  }
+
+  public getScriptLessonProgress(): Record<string, ScriptLessonProgressEntry> {
+    const rows = this.db
+      .select({
+        key: studyMilestones.key,
+        status: studyMilestones.status,
+        bestScore: studyMilestones.bestScore,
+      })
+      .from(studyMilestones)
+      .where(like(studyMilestones.key, "script_lesson_%"))
+      .all();
+
+    const result: Record<string, ScriptLessonProgressEntry> = {};
+    for (const row of rows) {
+      const lessonId = row.key.replace(/^script_lesson_/, "");
+      result[lessonId] = {
+        status: row.status,
+        bestScore: row.bestScore ?? 0,
+      };
+    }
+    return result;
+  }
+
+  public isScriptPhaseSkipped(): boolean {
+    const row = this.db
+      .select({ key: studyMilestones.key })
+      .from(studyMilestones)
+      .where(eq(studyMilestones.key, "script_phase_skipped"))
+      .get();
+    return Boolean(row);
+  }
+
+  public setScriptPhaseSkipped(skipped: boolean): void {
+    const key = "script_phase_skipped";
+    if (!skipped) {
+      this.db.delete(studyMilestones).where(eq(studyMilestones.key, key)).run();
+      return;
+    }
+    const nowMs = Date.now();
+    this.db
+      .insert(studyMilestones)
+      .values({
+        key,
+        status: "completed",
+        bestScore: 100,
+        completedAt: nowMs,
+      })
+      .onConflictDoUpdate({
+        target: studyMilestones.key,
+        set: {
+          status: "completed",
+          completedAt: nowMs,
+        },
+      })
+      .run();
   }
 }
