@@ -14,7 +14,8 @@ interface StudyTableCardProps {
 
 /**
  * Renders a scraped Surayt grammar or culture table (including Numbers 1.8.4 and Clock 1.8.5)
- * with Android-safe Serto typography and tap-to-play audio on rows containing recordings.
+ * with Android-safe Serto typography and independent per-cell tap-to-play audio so distinct
+ * columns (e.g. Masculine vs. Feminine numbers) each play their own exact MP3 recording.
  */
 export const StudyTableCard: React.FC<StudyTableCardProps> = ({ table, tableKey }) => {
   const theme = useSuryoyeTheme();
@@ -29,13 +30,12 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({ table, tableKey 
       ]}
     >
       {nonEmptyRows.map((row, rowIdx) => {
-        const rowAudios = row.flatMap((c) => c.audios);
-        const primaryAudio = rowAudios[0] ?? null;
-        const altAudio = rowAudios[1] ?? null;
-        const isHeader = rowIdx === 0 && nonEmptyRows.length > 1 && rowAudios.length === 0;
+        const hasAnyAudio = row.some((c) => c.audios.length > 0);
+        const isHeader = rowIdx === 0 && nonEmptyRows.length > 1 && !hasAnyAudio;
 
-        const rowContent = (
+        return (
           <View
+            key={`${tableKey}_r${rowIdx}`}
             style={[
               styles.row,
               isHeader && { backgroundColor: theme.surface },
@@ -45,52 +45,58 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({ table, tableKey 
               },
             ]}
           >
-            <View style={styles.cellsWrap}>
-              {row.map((cell, cellIdx) => {
-                if (!cell.text.trim()) return null;
-                const isSerto = containsSyriacScript(cell.text);
+            {row.map((cell, cellIdx) => {
+              if (!cell.text.trim()) return null;
+              const isSerto = containsSyriacScript(cell.text);
+              const primaryAudio = cell.audios[0] ?? null;
+              const altAudio = cell.audios[1] ?? null;
+              const cellKey = `${tableKey}_r${rowIdx}_c${cellIdx}`;
+
+              const textNode = (
+                <Text
+                  style={[
+                    isSerto ? styles.cellSerto : isHeader ? styles.cellHeader : styles.cellLatin,
+                    { color: isHeader ? theme.textSecondary : theme.textPrimary },
+                  ]}
+                >
+                  {isSerto ? padSertoText(cell.text) : cell.text}
+                </Text>
+              );
+
+              if (!primaryAudio) {
                 return (
-                  <View key={`${tableKey}_r${rowIdx}_c${cellIdx}`} style={styles.cell}>
-                    <Text
-                      style={[
-                        isSerto
-                          ? styles.cellSerto
-                          : isHeader
-                            ? styles.cellHeader
-                            : styles.cellLatin,
-                        { color: isHeader ? theme.textSecondary : theme.textPrimary },
-                      ]}
-                    >
-                      {isSerto ? padSertoText(cell.text) : cell.text}
-                    </Text>
+                  <View key={cellKey} style={styles.cell}>
+                    {textNode}
                   </View>
                 );
-              })}
-            </View>
+              }
 
-            {primaryAudio && (
-              <View style={[styles.audioBadge, { backgroundColor: theme.primarySoft }]}>
-                <Volume2 size={14} color={theme.primary} />
-              </View>
-            )}
+              return (
+                <Pressable
+                  key={cellKey}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    suraytAudio.playPronunciation(cellKey, primaryAudio, 1.0, altAudio);
+                  }}
+                  style={({ pressed }) => [
+                    styles.cell,
+                    styles.audioCell,
+                    {
+                      backgroundColor: theme.surface,
+                      borderColor: theme.border,
+                      opacity: pressed ? 0.75 : 1,
+                    },
+                  ]}
+                  accessibilityLabel={`Beluister ${cell.text}`}
+                >
+                  <View style={styles.audioCellTextWrap}>{textNode}</View>
+                  <View style={[styles.audioBadge, { backgroundColor: theme.primarySoft }]}>
+                    <Volume2 size={13} color={theme.primary} />
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
-        );
-
-        if (!primaryAudio) {
-          return <View key={`${tableKey}_r${rowIdx}`}>{rowContent}</View>;
-        }
-
-        return (
-          <Pressable
-            key={`${tableKey}_r${rowIdx}`}
-            onPress={() => {
-              Haptics.selectionAsync();
-              suraytAudio.playPronunciation(`${tableKey}_r${rowIdx}`, primaryAudio, 1.0, altAudio);
-            }}
-            style={({ pressed }) => ({ opacity: pressed ? 0.78 : 1 })}
-          >
-            {rowContent}
-          </Pressable>
         );
       })}
     </View>
@@ -106,22 +112,29 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    gap: 8,
-  },
-  cellsWrap: {
-    flex: 1,
-    flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     gap: 8,
   },
   cell: {
     flexGrow: 1,
     flexShrink: 1,
     minWidth: 72,
+  },
+  audioCell: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    gap: 6,
+  },
+  audioCellTextWrap: {
+    flex: 1,
   },
   cellHeader: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -142,9 +155,9 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   audioBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },

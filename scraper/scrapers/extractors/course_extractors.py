@@ -12,6 +12,7 @@ from typing import Any
 from processors.unicode_normalizer import SuraytUnicodeNormalizer
 from scrapers.dom_helpers import (
     SYRIAC_CHAR_RE,
+    extract_audio_bindings,
     extract_audio_urls,
     extract_clean_inline_text,
     parse_dutch_vocab_lemma,
@@ -49,6 +50,7 @@ def _extract_tables_and_paras(html: str) -> tuple[list[str], list[list[list[dict
                     {
                         "text": extract_clean_inline_text(td),
                         "audios": extract_audio_urls(td),
+                        "bindings": extract_audio_bindings(td),
                         "imgs": [img.get("src") for img in td.find_all("img") if img.get("src")],
                     }
                 )
@@ -100,12 +102,20 @@ def extract_vocab_page(
                 else None
             )
 
-            # Collect audio candidates from both Latin cell and Serto cell (often 2 distinct takes)
+            # Collect ONLY the primary lemma binding (bindings[0]) from Latin and Serto cells,
+            # never mixing plural or example-phrase bindings[1:] into the singular lemma audio.
             candidates: list[str] = []
-            for cell in (row[0], row[-1], *row[1:-1]):
-                for u in cell["audios"]:
-                    if u not in candidates:
-                        candidates.append(u)
+            lat_bindings = row[0].get("bindings", [])
+            serto_bindings = row[-1].get("bindings", [])
+            if lat_bindings:
+                candidates.append(lat_bindings[0]["url"])
+            if serto_bindings and serto_bindings[0]["url"] not in candidates:
+                candidates.append(serto_bindings[0]["url"])
+            if not candidates:
+                for cell in row[1:-1]:
+                    mid_bindings = cell.get("bindings", [])
+                    if mid_bindings and mid_bindings[0]["url"] not in candidates:
+                        candidates.append(mid_bindings[0]["url"])
 
             word_id = make_word_id(unit_num, surayt_lat)
             part_of_speech = "verb" if "," in surayt_lat and parsed["gender"] is None else "noun"
@@ -195,9 +205,9 @@ def extract_dialogue_page(
                     lat_raw = l_row[0]["text"]
                     nl_raw = l_row[1]["text"] if len(l_row) >= 2 else ""
                     cands: list[str] = []
-                    for u in l_row[0]["audios"] + s_row[0]["audios"]:
-                        if u not in cands:
-                            cands.append(u)
+                    for b in l_row[0].get("bindings", []) + s_row[0].get("bindings", []):
+                        if b["url"] not in cands:
+                            cands.append(b["url"])
                     if lat_raw and SYRIAC_CHAR_RE.search(serto_raw):
                         sentences.append(_build_sent(lat_raw, serto_raw, nl_raw, cands))
                 idx += 2
@@ -216,9 +226,9 @@ def extract_dialogue_page(
                 ):
                     cands = []
                     for cell in row:
-                        for u in cell["audios"]:
-                            if u not in cands:
-                                cands.append(u)
+                        for b in cell.get("bindings", []):
+                            if b["url"] not in cands:
+                                cands.append(b["url"])
                     sentences.append(_build_sent(left_text, right_text, mid_text, cands))
         idx += 1
 

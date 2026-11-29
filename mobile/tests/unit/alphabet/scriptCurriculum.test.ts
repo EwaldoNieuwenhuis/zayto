@@ -36,7 +36,7 @@ function buildMockLetters(): AlphabetLetterItem[] {
       audioUrl: isExtended ? null : `https://textbook.surayt.com/files/${14200 + order}.mp3`,
       audioAltUrl: null,
       audioVerified: !isExtended,
-      audioKind: isExtended ? "example_word" : "letter_name",
+      audioKind: isExtended ? "none" : "letter_name",
       audioExampleLabel: "",
     };
   });

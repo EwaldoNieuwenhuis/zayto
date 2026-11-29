@@ -131,6 +131,57 @@ def extract_audio_urls(node: Tag | None, base_url: str = BASE_URL) -> list[str]:
     return found
 
 
+def extract_audio_bindings(node: Tag | None, base_url: str = BASE_URL) -> list[dict[str, str]]:
+    """
+    Extracts ordered (text, url) bindings for every audio-bearing element inside a DOM node.
+    Merges split inline anchors sharing the same MP3 URL (e.g. 'fri'+'š'+'i' -> 16400.mp3)
+    and drops stray punctuation-only links (e.g. '?' -> 16260.mp3) when real word bindings exist.
+    """
+    if node is None:
+        return []
+
+    raw_bindings: list[dict[str, str]] = []
+    for el in node.select(
+        "audio source[src], audio[src], a[href*='.mp3'], [data-audio], [data-src], [onclick]"
+    ):
+        raw_val: str | None = None
+        for attr in ("src", "href", "data-audio", "data-src", "onclick"):
+            val = el.get(attr)
+            if val and ".mp3" in str(val).lower():
+                raw_val = str(val)
+                break
+        url = normalize_audio_url(raw_val, base_url)
+        if not url:
+            continue
+        text = extract_clean_inline_text(el)
+        if raw_bindings and raw_bindings[-1]["url"] == url:
+            # Merge split anchors pointing to the exact same MP3 recording
+            if text:
+                raw_bindings[-1]["text"] = (raw_bindings[-1]["text"] + text).strip()
+            continue
+        raw_bindings.append({"text": text, "url": url})
+
+    if not raw_bindings:
+        return []
+
+    def _has_lexical_chars(txt: str) -> bool:
+        return bool(
+            SYRIAC_CHAR_RE.search(txt) or re.search(r"[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF]", txt)
+        )
+
+    lexical = [b for b in raw_bindings if _has_lexical_chars(b["text"])]
+    chosen = lexical if lexical else raw_bindings
+
+    # Deduplicate by URL while preserving exact DOM order
+    deduped: list[dict[str, str]] = []
+    seen_urls: set[str] = set()
+    for b in chosen:
+        if b["url"] not in seen_urls:
+            seen_urls.add(b["url"])
+            deduped.append(b)
+    return deduped
+
+
 def strip_navigation_and_get_main(html: str) -> Tag:
     """Returns the main content container of a textbook.surayt.com page with nav stripped."""
     soup = BeautifulSoup(html, "lxml")

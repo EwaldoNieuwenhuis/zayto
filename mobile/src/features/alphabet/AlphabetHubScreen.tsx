@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, ArrowUpDown, Play, Volume2 } from "lucide-react-native";
+import { ArrowLeft, ArrowUpDown, Info, Play, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import {
   AlphabetLetterItem,
@@ -165,7 +165,8 @@ export default function AlphabetHubScreen() {
             <View style={styles.letterGrid}>
               {letters.map((letter) => {
                 const isRightOnly = letter.joiningType === "right_only";
-                const isExampleWordAudio = letter.audioKind === "example_word";
+                const hasLetterAudio =
+                  letter.audioKind === "letter_name" && Boolean(letter.audioUrl);
                 return (
                   <Pressable
                     key={letter.id}
@@ -186,36 +187,28 @@ export default function AlphabetHubScreen() {
                       <Text style={[styles.latinChar, { color: theme.primary }]}>
                         {letter.latinChar}
                       </Text>
-                      <Pressable
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          suraytAudio.playPronunciation(
-                            letter.id,
-                            letter.audioUrl,
-                            1.0,
-                            letter.audioAltUrl
-                          );
-                        }}
-                        hitSlop={8}
-                        style={[
-                          styles.miniAudioBtn,
-                          {
-                            backgroundColor: isExampleWordAudio
-                              ? theme.terracottaSoft
-                              : theme.primarySoft,
-                          },
-                        ]}
-                        accessibilityLabel={
-                          isExampleWordAudio
-                            ? `Beluister voorbeeldwoord voor ${letter.nameLat}`
-                            : `Beluister letternaam ${letter.nameLat}`
-                        }
-                      >
-                        <Volume2
-                          size={13}
-                          color={isExampleWordAudio ? theme.terracotta : theme.primary}
-                        />
-                      </Pressable>
+                      {hasLetterAudio ? (
+                        <Pressable
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            suraytAudio.playPronunciation(
+                              letter.id,
+                              letter.audioUrl,
+                              1.0,
+                              letter.audioAltUrl
+                            );
+                          }}
+                          hitSlop={8}
+                          style={[styles.miniAudioBtn, { backgroundColor: theme.primarySoft }]}
+                          accessibilityLabel={`Beluister letternaam ${letter.nameLat}`}
+                        >
+                          <Volume2 size={13} color={theme.primary} />
+                        </Pressable>
+                      ) : (
+                        <View style={[styles.miniAudioBtn, { backgroundColor: theme.surface }]}>
+                          <Info size={12} color={theme.textMuted} />
+                        </View>
+                      )}
                     </View>
 
                     <Text style={[styles.cardSerto, { color: theme.textPrimary }]}>
@@ -255,8 +248,8 @@ export default function AlphabetHubScreen() {
               </View>
             </View>
             <Text style={[styles.audioLegendNote, { color: theme.textMuted }]}>
-              Rode luidspreker = letternaam · Oranje luidspreker = voorbeeldwoord (uitgebreide
-              Surayt-letter)
+              Luidspreker = gesproken letternaam (22 klassieke letters) · i = voorbeeldwoorden in
+              detailweergave
             </Text>
           </>
         ) : (
