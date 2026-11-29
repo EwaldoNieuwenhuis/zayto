@@ -1,6 +1,7 @@
 import * as SQLite from "expo-sqlite";
 import { drizzle, ExpoSQLiteDatabase } from "drizzle-orm/expo-sqlite";
 import * as schema from "./schema";
+import { syncAndReconcileWords } from "./seedReconciliation";
 
 const DB_NAME = "surayt.db";
 
@@ -278,60 +279,7 @@ async function syncBundledContentIfNeeded(): Promise<void> {
           );
         }
 
-        for (const w of seedWords) {
-          db.runSync(
-            `INSERT INTO words (id, lesson_id, source_section, surayt_lat, surayt_lat_search, surayt_serto, surayt_serto_unvocalized, root_radicals, part_of_speech, gender, plural_lat, plural_serto, translation_nl, translation_en, translation_de, audio_url, audio_alt_url, audio_verified, audio_local, cefr_level, category)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT(id) DO UPDATE SET
-               lesson_id = excluded.lesson_id,
-               source_section = COALESCE(excluded.source_section, words.source_section),
-               surayt_lat = excluded.surayt_lat,
-               surayt_lat_search = excluded.surayt_lat_search,
-               surayt_serto = excluded.surayt_serto,
-               surayt_serto_unvocalized = excluded.surayt_serto_unvocalized,
-               root_radicals = COALESCE(excluded.root_radicals, words.root_radicals),
-               part_of_speech = excluded.part_of_speech,
-               gender = COALESCE(excluded.gender, words.gender),
-               plural_lat = COALESCE(excluded.plural_lat, words.plural_lat),
-               plural_serto = COALESCE(excluded.plural_serto, words.plural_serto),
-               translation_nl = excluded.translation_nl,
-               translation_en = excluded.translation_en,
-               translation_de = excluded.translation_de,
-               audio_url = COALESCE(excluded.audio_url, words.audio_url),
-               audio_alt_url = COALESCE(excluded.audio_alt_url, words.audio_alt_url),
-               audio_verified = excluded.audio_verified,
-               audio_local = COALESCE(excluded.audio_local, words.audio_local),
-               cefr_level = excluded.cefr_level,
-               category = excluded.category`,
-            [
-              w.id,
-              w.lesson_id,
-              w.source_section ?? null,
-              w.surayt_lat,
-              w.surayt_lat_search,
-              w.surayt_serto,
-              w.surayt_serto_unvocalized,
-              w.root_radicals,
-              w.part_of_speech,
-              w.gender,
-              w.plural_lat,
-              w.plural_serto,
-              w.translation_nl,
-              w.translation_en,
-              w.translation_de,
-              w.audio_url,
-              w.audio_alt_url ?? null,
-              w.audio_verified ?? 0,
-              w.audio_local,
-              w.cefr_level,
-              w.category,
-            ]
-          );
-          db.runSync(
-            `INSERT OR IGNORE INTO srs_cards (item_id, item_type, status, next_review_at) VALUES (?, 'word', 'new', 0)`,
-            [w.id]
-          );
-        }
+        syncAndReconcileWords(db, seedWords);
 
         for (const c of seedConjugations) {
           db.runSync(
