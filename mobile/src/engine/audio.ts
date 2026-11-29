@@ -34,12 +34,65 @@ class SuraytAudioManager {
   }
 
   /**
-   * Plays pronunciation audio for a word or sentence with subtle haptic feedback.
+   * Resolves a playable URI from bundled Android APK assets, local offline cache, or remote URL.
+   */
+  private async resolveSourceUri(
+    cacheKey: string,
+    remoteAudioUrl?: string | null
+  ): Promise<string | null> {
+    if (!remoteAudioUrl) {
+      return null;
+    }
+
+    // 1. Prefer bundled Android APK asset for instant 100% offline playback
+    const bundledUri = resolveBundledAudioUri(remoteAudioUrl, Platform.OS);
+    if (bundledUri) {
+      return bundledUri;
+    }
+
+    // 2. Fallback on mobile: use local offline cache via Expo FileSystem File API
+    if (Platform.OS !== "web" && this.cacheDir) {
+      const cachedFile = new File(this.cacheDir, `${cacheKey}.mp3`);
+      const cachedSize = cachedFile.exists ? (cachedFile.info().size ?? 0) : 0;
+      if (cachedFile.exists && cachedSize > 1024) {
+        return cachedFile.uri;
+      }
+      if (remoteAudioUrl.startsWith("http")) {
+        try {
+          if (cachedFile.exists) {
+            cachedFile.delete();
+          }
+          const downloaded = await File.downloadFileAsync(remoteAudioUrl, cachedFile, {
+            idempotent: true,
+          });
+          const newSize = downloaded.exists ? (downloaded.info().size ?? 0) : 0;
+          if (newSize > 1024) {
+            return downloaded.uri;
+          }
+          if (downloaded.exists) {
+            downloaded.delete();
+          }
+          return null;
+        } catch {
+          return remoteAudioUrl;
+        }
+      }
+      return null;
+    }
+
+    // 3. On web: stream directly from the remote URL
+    return remoteAudioUrl.startsWith("http") ? remoteAudioUrl : null;
+  }
+
+  /**
+   * Plays pronunciation audio for a word, letter, or sentence with subtle haptic feedback.
+   * Automatically falls back to fallbackAudioUrl (audioAltUrl) if the primary source is unavailable.
    */
   public async playPronunciation(
     itemId: string,
     remoteAudioUrl?: string | null,
-    playbackRate = 1.0
+    playbackRate = 1.0,
+    fallbackAudioUrl?: string | null
   ): Promise<boolean> {
     try {
       await this.ensureConfigured();
@@ -61,37 +114,9 @@ class SuraytAudioManager {
         this.currentPlayer = null;
       }
 
-      // 1. Prefer bundled Android APK asset for instant 100% offline playback
-      let sourceUri: string | null = resolveBundledAudioUri(remoteAudioUrl, Platform.OS);
-
-      // 2. Fallback on mobile: use local offline cache via Expo FileSystem File API
-      if (!sourceUri && Platform.OS !== "web" && this.cacheDir) {
-        const cachedFile = new File(this.cacheDir, `${itemId}.mp3`);
-        const cachedSize = cachedFile.exists ? (cachedFile.info().size ?? 0) : 0;
-        if (cachedFile.exists && cachedSize > 1024) {
-          sourceUri = cachedFile.uri;
-        } else if (remoteAudioUrl && remoteAudioUrl.startsWith("http")) {
-          try {
-            if (cachedFile.exists) {
-              cachedFile.delete();
-            }
-            const downloaded = await File.downloadFileAsync(remoteAudioUrl, cachedFile, {
-              idempotent: true,
-            });
-            const newSize = downloaded.exists ? (downloaded.info().size ?? 0) : 0;
-            if (newSize > 1024) {
-              sourceUri = downloaded.uri;
-            } else {
-              if (downloaded.exists) downloaded.delete();
-              sourceUri = remoteAudioUrl;
-            }
-          } catch {
-            sourceUri = remoteAudioUrl;
-          }
-        }
-      } else if (!sourceUri && remoteAudioUrl && remoteAudioUrl.startsWith("http")) {
-        // On web: stream directly from the remote URL
-        sourceUri = remoteAudioUrl;
+      let sourceUri = await this.resolveSourceUri(itemId, remoteAudioUrl);
+      if (!sourceUri && fallbackAudioUrl && fallbackAudioUrl !== remoteAudioUrl) {
+        sourceUri = await this.resolveSourceUri(`${itemId}_alt`, fallbackAudioUrl);
       }
 
       if (!sourceUri) {

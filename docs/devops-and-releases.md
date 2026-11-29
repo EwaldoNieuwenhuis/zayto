@@ -96,8 +96,8 @@ Add these under **Settings -> Secrets and variables -> Actions**:
 
 Standalone Android APK/AAB builds are **100% offline out of the box** (airplane-mode ready, no Expo Go or Metro):
 - **App bundle & fonts:** Full React Native JS bundle + Noto Sans & Noto Sans Syriac Western (Serto) fonts.
-- **Database:** `mobile/assets/database/surayt.db` (16 lessons, 1,329 words, 183 sentences) imported via `expo-sqlite`.
-- **Pronunciation Audio (1,468 MP3s, ~34 MB):** Staged dynamically during CI via `scraper/bundle_offline_audio.py` (cached by `hashFiles('scraper/surayt_seed.json')`, 0 MB of MP3s committed in Git) into `mobile/android/app/src/main/assets/audio/` with a generated `bundledAudioManifest.json`. `suraytAudio` plays `asset:///audio/<filename>.mp3` directly on Android standalone builds and seamlessly falls back to remote URLs in Expo Go / web.
+- **Database:** `mobile/assets/database/surayt.db` (24 lessons across Part 1 & Part 2, 3,732 words, 1,222 verb conjugations, 147 sentences, 31 alphabet letters, 20 vowels, 37 grammar sections, 24 culture notes, 10 Qëryono reading texts, 201 exercises) imported via `expo-sqlite` (`PRAGMA user_version = 2`, `content_version = 3`).
+- **Pronunciation Audio (2,655 verified MP3s, ~114 MB):** Staged dynamically during CI via `scraper/bundle_offline_audio.py` (cached by `hashFiles('scraper/surayt_seed.json')`, 0 MB of MP3s committed in Git) into `mobile/android/app/src/main/assets/audio/` with a generated `bundledAudioManifest.json`. `suraytAudio` plays `asset:///audio/<filename>.mp3` directly on Android standalone builds and seamlessly falls back to remote URLs (and `audioAltUrl`) in Expo Go / web.
 
 ---
 
