@@ -1,8 +1,16 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Award, Check, ChevronRight, ClipboardCheck, Lock, Play } from "lucide-react-native";
+import {
+  Award,
+  BookText,
+  Check,
+  ChevronRight,
+  ClipboardCheck,
+  Lock,
+  Play,
+} from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
@@ -10,6 +18,7 @@ import {
   examRepository,
   lessonRepository,
   LessonWithProgress,
+  studyContentRepository,
   wordRepository,
 } from "../../core/db/repositories";
 import { WordRow } from "../../db/schema";
@@ -33,6 +42,17 @@ export default function LearnPathScreen() {
   const [selectedChapter, setSelectedChapter] = useState<LessonWithProgress | null>(null);
   const [wordListMode, setWordListMode] = useState(false);
   const [chapterWords, setChapterWords] = useState<WordRow[]>([]);
+
+  const lessonIdsWithNotes = useMemo(() => {
+    const ids = new Set<string>();
+    for (const g of studyContentRepository.getAllGrammarSections()) {
+      if (g.lessonId) ids.add(g.lessonId);
+    }
+    for (const c of studyContentRepository.getAllCultureNotes()) {
+      if (c.lessonId) ids.add(c.lessonId);
+    }
+    return ids;
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -167,6 +187,16 @@ export default function LearnPathScreen() {
 
           return (
             <View key={phase.id} style={styles.phaseSection}>
+              {phase.id === 1 && (
+                <Text style={[styles.partHeader, { color: theme.primary }]}>
+                  DEEL 1 · BASISCURSUS (A1–A2)
+                </Text>
+              )}
+              {phase.id === 5 && (
+                <Text style={[styles.partHeader, { color: theme.primary }]}>
+                  DEEL 2 · VERDIEPING (B1–B2)
+                </Text>
+              )}
               <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
                 FASE {phase.id} · {phase.title.toUpperCase()}
                 {!isPhaseUnlocked ? " · VERGRENDELD" : ""}
@@ -289,70 +319,95 @@ export default function LearnPathScreen() {
 
                     <View style={styles.contentCol}>
                       {isCurrent ? (
-                        <Pressable
-                          onPress={() => handleTapChapter(lesson)}
-                          style={({ pressed }) => [
-                            styles.activeBar,
-                            {
-                              backgroundColor: isNeedsRemediation
-                                ? theme.terracotta
-                                : theme.primary,
-                              opacity: pressed ? 0.93 : 1,
-                              transform: [{ scale: pressed ? 0.985 : 1 }],
-                            },
-                          ]}
-                        >
-                          <View style={styles.activeTextWrap}>
-                            <Text style={styles.activeTitle} numberOfLines={1}>
-                              {isNeedsRemediation
-                                ? `Fouten oefenen · ${shortTitle}`
-                                : isReadyForExam
-                                  ? `Hoofdstuktoets · ${shortTitle}`
-                                  : shortTitle}
-                            </Text>
-                            <Text style={styles.activeSubtitle} numberOfLines={1}>
-                              {isNeedsRemediation ? (
-                                "5 fouten oefenen voor herkansing"
-                              ) : isReadyForExam ? (
-                                "12 vragen · Bewijs je beheersing"
-                              ) : (
-                                <>
-                                  <Text style={styles.activeSubtitleSerto}>
-                                    {padSertoText(cleanSertoDisplay(lesson.titleSuraytSerto))}
+                        <View>
+                          <Pressable
+                            onPress={() => handleTapChapter(lesson)}
+                            style={({ pressed }) => [
+                              styles.activeBar,
+                              {
+                                backgroundColor: isNeedsRemediation
+                                  ? theme.terracotta
+                                  : theme.primary,
+                                opacity: pressed ? 0.93 : 1,
+                                transform: [{ scale: pressed ? 0.985 : 1 }],
+                              },
+                            ]}
+                          >
+                            <View style={styles.activeTextWrap}>
+                              <Text style={styles.activeTitle} numberOfLines={1}>
+                                {isNeedsRemediation
+                                  ? `Fouten oefenen · ${shortTitle}`
+                                  : isReadyForExam
+                                    ? `Hoofdstuktoets · ${shortTitle}`
+                                    : shortTitle}
+                              </Text>
+                              <Text style={styles.activeSubtitle} numberOfLines={1}>
+                                {isNeedsRemediation ? (
+                                  "5 fouten oefenen voor herkansing"
+                                ) : isReadyForExam ? (
+                                  "12 vragen · Bewijs je beheersing"
+                                ) : (
+                                  <>
+                                    <Text style={styles.activeSubtitleSerto}>
+                                      {padSertoText(cleanSertoDisplay(lesson.titleSuraytSerto))}
+                                    </Text>
+                                    {` · ${lesson.titleSuraytLat}`}
+                                  </>
+                                )}
+                              </Text>
+
+                              {!isReadyForExam && lesson.learnedWords > 0 && (
+                                <View style={styles.activeProgressRow}>
+                                  <View style={styles.activeProgressTrack}>
+                                    <View
+                                      style={[
+                                        styles.activeProgressFill,
+                                        { width: `${lesson.progressPercent}%` },
+                                      ]}
+                                    />
+                                  </View>
+                                  <Text style={styles.activeRoundMeta}>
+                                    Ronde {roundMeta.currentRound}/{roundMeta.totalRounds} ·{" "}
+                                    {lesson.learnedWords}/{lesson.totalWords}
                                   </Text>
-                                  {` · ${lesson.titleSuraytLat}`}
-                                </>
-                              )}
-                            </Text>
-
-                            {!isReadyForExam && lesson.learnedWords > 0 && (
-                              <View style={styles.activeProgressRow}>
-                                <View style={styles.activeProgressTrack}>
-                                  <View
-                                    style={[
-                                      styles.activeProgressFill,
-                                      { width: `${lesson.progressPercent}%` },
-                                    ]}
-                                  />
                                 </View>
-                                <Text style={styles.activeRoundMeta}>
-                                  Ronde {roundMeta.currentRound}/{roundMeta.totalRounds} ·{" "}
-                                  {lesson.learnedWords}/{lesson.totalWords}
-                                </Text>
-                              </View>
-                            )}
-                          </View>
+                              )}
+                            </View>
 
-                          <View style={styles.playCircle}>
-                            {isNeedsRemediation ? (
-                              <Lock size={18} color={theme.terracotta} />
-                            ) : isReadyForExam ? (
-                              <ClipboardCheck size={19} color={theme.primary} />
-                            ) : (
-                              <Play size={18} color={theme.primary} fill={theme.primary} />
-                            )}
-                          </View>
-                        </Pressable>
+                            <View style={styles.playCircle}>
+                              {isNeedsRemediation ? (
+                                <Lock size={18} color={theme.terracotta} />
+                              ) : isReadyForExam ? (
+                                <ClipboardCheck size={19} color={theme.primary} />
+                              ) : (
+                                <Play size={18} color={theme.primary} fill={theme.primary} />
+                              )}
+                            </View>
+                          </Pressable>
+                          {lessonIdsWithNotes.has(lesson.id) && (
+                            <Pressable
+                              onPress={() => {
+                                Haptics.selectionAsync();
+                                router.push(`/chapter-notes/${lesson.id}` as any);
+                              }}
+                              style={({ pressed }) => [
+                                styles.activeNotesChip,
+                                {
+                                  backgroundColor: theme.surfaceElevated,
+                                  borderColor: theme.border,
+                                  opacity: pressed ? 0.78 : 1,
+                                },
+                              ]}
+                            >
+                              <BookText size={13} color={theme.terracotta} />
+                              <Text
+                                style={[styles.activeNotesText, { color: theme.textSecondary }]}
+                              >
+                                Grammatica & Cultuur bekijken
+                              </Text>
+                            </Pressable>
+                          )}
+                        </View>
                       ) : (
                         <Pressable
                           onPress={() => handleTapChapter(lesson)}
@@ -546,6 +601,7 @@ export default function LearnPathScreen() {
         chapter={selectedChapter}
         wordListMode={wordListMode}
         chapterWords={chapterWords}
+        hasStudyNotes={selectedChapter ? lessonIdsWithNotes.has(selectedChapter.id) : false}
         onClose={closeModal}
         onRefresh={(id) => {
           closeModal();
@@ -560,6 +616,11 @@ export default function LearnPathScreen() {
           Haptics.selectionAsync();
           setChapterWords(wordRepository.getForLesson(selectedChapter.id));
           setWordListMode(true);
+        }}
+        onOpenStudyNotes={(id) => {
+          closeModal();
+          Haptics.selectionAsync();
+          router.push(`/chapter-notes/${id}` as any);
         }}
       />
     </SafeAreaView>
@@ -717,5 +778,28 @@ const styles = StyleSheet.create({
     fontFamily: "NotoSans-Regular",
     fontSize: 12,
     marginTop: 2,
+  },
+  partHeader: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 11,
+    letterSpacing: 1.2,
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  activeNotesChip: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  activeNotesText: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 11,
   },
 });
