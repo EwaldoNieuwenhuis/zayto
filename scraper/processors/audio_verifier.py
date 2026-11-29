@@ -96,11 +96,13 @@ def pick_best_audible_pair(
     acoustic_by_url: dict[str, dict[str, Any]],
 ) -> tuple[str | None, str | None, str]:
     """
-    Scores candidate MP3 URLs and returns (primary_url, alt_url, status).
-    Strongly prefers AUDIBLE over QUIET, and rejects SILENT/BROKEN completely.
+    Selects (primary_url, alt_url, status) strictly preserving DOM candidate order.
+    Prefers AUDIBLE over QUIET and rejects SILENT/BROKEN without biasing toward longer recordings.
     """
-    scored: list[tuple[int, float, str, str]] = []
+    audible: list[str] = []
+    quiet: list[str] = []
     seen: set[str] = set()
+
     for url in candidates:
         if not url or url in seen:
             continue
@@ -109,23 +111,20 @@ def pick_best_audible_pair(
         if not info:
             continue
         st = info.get("status", "BROKEN")
-        if st not in ("AUDIBLE", "QUIET"):
-            continue
-        rank = 2 if st == "AUDIBLE" else 1
-        # Higher speech_sec and closer-to-zero (louder, non-clipped) max_volume_db wins
-        quality = (
-            float(info.get("max_volume_db", -40.0))
-            + min(2.0, float(info.get("speech_sec", 0.0))) * 5.0
-        )
-        scored.append((rank, quality, url, st))
+        if st == "AUDIBLE":
+            audible.append(url)
+        elif st == "QUIET":
+            quiet.append(url)
 
-    if not scored:
+    ordered: list[tuple[str, str]] = [(u, "AUDIBLE") for u in audible] + [
+        (u, "QUIET") for u in quiet
+    ]
+    if not ordered:
         return None, None, "MISSING"
 
-    scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
-    primary = scored[0][2]
-    alt = scored[1][2] if len(scored) > 1 else None
-    return primary, alt, scored[0][3]
+    primary, status = ordered[0]
+    alt = ordered[1][0] if len(ordered) > 1 else None
+    return primary, alt, status
 
 
 class AudioVerifier:

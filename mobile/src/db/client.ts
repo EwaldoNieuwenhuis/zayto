@@ -297,10 +297,10 @@ async function syncBundledContentIfNeeded(): Promise<void> {
                translation_nl = excluded.translation_nl,
                translation_en = excluded.translation_en,
                translation_de = excluded.translation_de,
-               audio_url = COALESCE(excluded.audio_url, words.audio_url),
-               audio_alt_url = COALESCE(excluded.audio_alt_url, words.audio_alt_url),
+               audio_url = excluded.audio_url,
+               audio_alt_url = excluded.audio_alt_url,
                audio_verified = excluded.audio_verified,
-               audio_local = COALESCE(excluded.audio_local, words.audio_local),
+               audio_local = excluded.audio_local,
                cefr_level = excluded.cefr_level,
                category = excluded.category`,
             [
@@ -332,6 +332,14 @@ async function syncBundledContentIfNeeded(): Promise<void> {
             [w.id]
           );
         }
+
+        // Remove legacy audio-less glossary rows (lesson_id IS NULL) and their untouched 'new' SRS cards
+        db.runSync(
+          `DELETE FROM srs_cards
+           WHERE item_type = 'word' AND status = 'new' AND repetitions = 0
+             AND item_id IN (SELECT id FROM words WHERE lesson_id IS NULL OR audio_verified = 0)`
+        );
+        db.runSync(`DELETE FROM words WHERE lesson_id IS NULL OR audio_verified = 0`);
 
         for (const c of seedConjugations) {
           db.runSync(

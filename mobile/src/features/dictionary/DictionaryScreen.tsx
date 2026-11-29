@@ -38,8 +38,9 @@ export default function DictionaryScreen() {
   );
 
   const displayedResults = useMemo(() => {
-    if (!onlyVerbs) return results;
-    return results.filter((w) => conjugatedWordIds.has(w.id));
+    const withAudio = results.filter((w) => Boolean(w.audioUrl));
+    if (!onlyVerbs) return withAudio;
+    return withAudio.filter((w) => conjugatedWordIds.has(w.id));
   }, [results, onlyVerbs, conjugatedWordIds]);
 
   const handlePlayAudio = (word: WordRow) => {

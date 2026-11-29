@@ -369,51 +369,14 @@ def _apply_verified_audio(
     acoustic_by_url: dict[str, dict[str, Any]],
 ) -> dict[str, int]:
     """
-    Applies acoustic verification results across words, sentences, alphabet letters/vowels,
-    and cross-matches missing/silent audio by normalized Latin & unvocalized Serto.
+    Applies strict acoustic verification results across words, sentences, alphabet letters/vowels,
+    and reading paragraphs using ONLY directly DOM-bound candidates (never cross-matching).
+    Filters out words lacking genuine verified-audible audio.
     """
-    # Build global verified-audible cross-match index from all words and alphabet examples
-    lat_audio_index: dict[str, list[str]] = {}
-    serto_audio_index: dict[str, list[str]] = {}
 
-    def _register_candidates(lat: str, serto: str, cands: list[str]) -> None:
-        p, alt, _ = pick_best_audible_pair(cands, acoustic_by_url)
-        if not p:
-            return
-        good = [u for u in (p, alt) if u]
-        lat_key = lat.strip().lower()
-        if lat_key:
-            lat_audio_index.setdefault(lat_key, []).extend(good)
-        serto_key = serto.strip()
-        if serto_key:
-            serto_audio_index.setdefault(serto_key, []).extend(good)
-
-    for w in payload.get("words", []):
-        _register_candidates(
-            w.get("surayt_lat", ""),
-            w.get("surayt_serto_unvocalized", ""),
-            w.get("audio_candidates", []),
-        )
-    for letter in payload.get("alphabet_letters", []):
-        for ex in letter.get("examples", []) + letter.get("begadkefat_examples", []):
-            _register_candidates(
-                ex.get("surayt_lat", ""),
-                ex.get("surayt_serto", ""),
-                ex.get("audio_candidates", []),
-            )
-
-    def _resolve_item(
-        item: dict[str, Any],
-        lat_field: str = "surayt_lat",
-        serto_field: str = "surayt_serto_unvocalized",
-    ) -> str:
+    def _resolve_item(item: dict[str, Any]) -> str:
         cands = list(item.get("audio_candidates", []))
         primary, alt, status = pick_best_audible_pair(cands, acoustic_by_url)
-        if not primary:
-            lat_key = (item.get(lat_field) or "").strip().lower()
-            serto_key = (item.get(serto_field) or "").strip()
-            fallback = lat_audio_index.get(lat_key, []) + serto_audio_index.get(serto_key, [])
-            primary, alt, status = pick_best_audible_pair(fallback, acoustic_by_url)
         item["audio_url"] = primary
         item["audio_alt_url"] = alt
         item["audio_verified"] = 1 if status == "AUDIBLE" else 0
@@ -424,20 +387,23 @@ def _apply_verified_audio(
     stats = {
         "words_audible": 0,
         "words_total": 0,
+        "words_dropped_no_audio": 0,
         "sents_audible": 0,
         "sents_total": 0,
         "alpha_audible": 0,
     }
 
+    verified_words: list[dict[str, Any]] = []
     for w in payload.get("words", []):
-        stats["words_total"] += 1
         st = _resolve_item(w)
-        if w["audio_url"]:
+        if w["audio_url"] and w["audio_verified"] == 1:
             w["audio_local"] = f"audio/words/{w['id']}.mp3"
-        else:
-            w["audio_local"] = None
-        if st in ("AUDIBLE", "QUIET"):
+            verified_words.append(w)
             stats["words_audible"] += 1
+        else:
+            stats["words_dropped_no_audio"] += 1
+    payload["words"] = verified_words
+    stats["words_total"] = len(verified_words)
 
     for s in payload.get("sentences", []):
         stats["sents_total"] += 1
@@ -450,22 +416,22 @@ def _apply_verified_audio(
             stats["sents_audible"] += 1
 
     for letter in payload.get("alphabet_letters", []):
-        st = _resolve_item(letter, lat_field="name_lat", serto_field="serto_isolated")
+        st = _resolve_item(letter)
         if st in ("AUDIBLE", "QUIET"):
             stats["alpha_audible"] += 1
         for ex in letter.get("examples", []):
-            _resolve_item(ex, lat_field="surayt_lat", serto_field="surayt_serto")
+            _resolve_item(ex)
         for ex in letter.get("begadkefat_examples", []):
-            _resolve_item(ex, lat_field="surayt_lat", serto_field="surayt_serto")
+            _resolve_item(ex)
 
     for vowel in payload.get("alphabet_vowels", []):
-        _resolve_item(vowel, lat_field="name_lat", serto_field="symbol_serto")
+        _resolve_item(vowel)
         for ex in vowel.get("examples", []):
-            _resolve_item(ex, lat_field="surayt_lat", serto_field="surayt_serto")
+            _resolve_item(ex)
 
     for r in payload.get("reading_texts", []):
         for p in r.get("paragraphs", []):
-            _resolve_item(p, lat_field="latin", serto_field="serto")
+            _resolve_item(p)
 
     return stats
 
@@ -597,21 +563,9 @@ async def run_full_scrape(
             )
 
         elif entry.kind in ("glossary_part1", "glossary_full"):
-            # Extract glossary words not already in any chapter (lesson_id = None, searchable in dictionary)
-            gloss_words = extract_vocab_page(
-                html,
-                99 if entry.kind == "glossary_full" else 98,
-                None,
-                entry.section,
-                "B1",
-                "woordenlijst",
-                normalizer,
-            )
-            existing_lat_keys = {w["surayt_lat"].lower().strip() for w in words_by_id.values()}
-            for gw in gloss_words:
-                if gw["surayt_lat"].lower().strip() not in existing_lat_keys:
-                    existing_lat_keys.add(gw["surayt_lat"].lower().strip())
-                    words_by_id[gw["id"]] = gw
+            # Glossary pages (1.17 & 5) contain 0 audio recordings on textbook.surayt.com;
+            # intentionally omitted so 100% of app vocabulary has genuine verified audio.
+            continue
 
     # 4. Attach Surcofo verb conjugations to matching words in words_by_id
     attached_conj_words = 0

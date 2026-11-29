@@ -18,7 +18,7 @@ export interface AlphabetExampleItem {
   audioVerified: boolean;
 }
 
-export type AlphabetAudioKind = "letter_name" | "example_word";
+export type AlphabetAudioKind = "letter_name" | "none";
 
 export interface AlphabetLetterItem {
   id: string;
@@ -130,7 +130,7 @@ function mapLetterRow(row: AlphabetLetterRow): AlphabetLetterItem {
     audioUrl: row.audioUrl ?? null,
     audioAltUrl: row.audioAltUrl ?? null,
     audioVerified: row.audioVerified === 1,
-    audioKind: row.audioKind === "example_word" ? "example_word" : "letter_name",
+    audioKind: row.audioKind === "letter_name" && Boolean(row.audioUrl) ? "letter_name" : "none",
     audioExampleLabel: row.audioExampleLabel ?? "",
   };
 }

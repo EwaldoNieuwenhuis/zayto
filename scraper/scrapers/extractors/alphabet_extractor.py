@@ -241,35 +241,15 @@ def extract_alphabet_bundle(
         phon_info = phonetic_by_latin.get(lat_low, {})
         begad = begadkefat_examples.get(base_serto, [])
 
-        # Combine audio candidates and record explicit audio_kind + example label
+        # Only attach genuine spoken letter-name recordings (the 22 classical letters from 1.1.2).
+        # Never attach example words (such as 'villa' for 'v' or 'pardayso' for 'p') as letter audio.
         audio_candidates: list[str] = []
-        audio_kind = "letter_name"
+        audio_kind = "none"
         audio_example_label = ""
 
         if classical and is_classical_exact:
             audio_candidates.extend(classical.get("audio_candidates", []))
             audio_kind = "letter_name"
-        elif phon_info.get("examples"):
-            first_ex = phon_info["examples"][0]
-            audio_candidates.extend(first_ex.get("audio_candidates", []))
-            audio_kind = "example_word"
-            ex_lat = first_ex.get("surayt_lat", "")
-            ex_nl = first_ex.get("translation_nl", "")
-            audio_example_label = f"{ex_lat} ({ex_nl})" if ex_nl else ex_lat
-        elif begad:
-            matching_begad = next(
-                (
-                    b
-                    for b in begad
-                    if lat_low in b.get("surayt_lat", "").lower() and b.get("audio_candidates")
-                ),
-                begad[0],
-            )
-            audio_candidates.extend(matching_begad.get("audio_candidates", []))
-            audio_kind = "example_word"
-            ex_lat = matching_begad.get("surayt_lat", "")
-            ex_nl = matching_begad.get("translation_nl", "")
-            audio_example_label = f"{ex_lat} ({ex_nl})" if ex_nl else ex_lat
 
         display_name = (
             classical["name_lat"]
@@ -412,7 +392,6 @@ def extract_alphabet_bundle(
                         )
             if examples:
                 vowel_order += 1
-                first_audios = examples[0].get("audio_candidates", [])
                 alphabet_vowels.append(
                     {
                         "id": f"vowel_phon_{vowel_order:02d}",
@@ -426,8 +405,8 @@ def extract_alphabet_bundle(
                         "explanation_nl": header_note
                         or "Fonetische klinkeruitspraak in het Surayt.",
                         "examples": examples,
-                        "audio_candidates": first_audios,
-                        "audio_url": first_audios[0] if first_audios else None,
+                        "audio_candidates": [],
+                        "audio_url": None,
                     }
                 )
 
