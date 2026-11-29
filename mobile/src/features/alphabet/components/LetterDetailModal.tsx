@@ -145,23 +145,41 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({ letter, on
               </View>
 
               {Boolean(letter.audioUrl || letter.audioAltUrl) && (
-                <Pressable
-                  onPress={() =>
-                    suraytAudio.playPronunciation(
-                      letter.id,
-                      letter.audioUrl,
-                      1.0,
-                      letter.audioAltUrl
-                    )
-                  }
-                  style={({ pressed }) => [
-                    styles.listenButton,
-                    { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-                  ]}
-                >
-                  <Volume2 size={18} color="#FFFFFF" />
-                  <Text style={styles.listenButtonText}>Beluister uitspraak</Text>
-                </Pressable>
+                <>
+                  <Pressable
+                    onPress={() =>
+                      suraytAudio.playPronunciation(
+                        letter.id,
+                        letter.audioUrl,
+                        1.0,
+                        letter.audioAltUrl
+                      )
+                    }
+                    style={({ pressed }) => [
+                      styles.listenButton,
+                      {
+                        backgroundColor:
+                          letter.audioKind === "example_word" ? theme.terracotta : theme.primary,
+                        opacity: pressed ? 0.85 : 1,
+                      },
+                    ]}
+                  >
+                    <Volume2 size={18} color="#FFFFFF" />
+                    <Text style={styles.listenButtonText}>
+                      {letter.audioKind === "example_word"
+                        ? letter.audioExampleLabel
+                          ? `Voorbeeldwoord: ${letter.audioExampleLabel}`
+                          : "Beluister voorbeeldwoord"
+                        : "Beluister letternaam"}
+                    </Text>
+                  </Pressable>
+                  {letter.audioKind === "example_word" && (
+                    <Text style={[styles.audioKindHint, { color: theme.textMuted }]}>
+                      Uitgebreide Surayt-letter zonder losse letternaam-opname; het voorbeeldwoord
+                      laat de klank horen.
+                    </Text>
+                  )}
+                </>
               )}
             </View>
 
@@ -333,6 +351,14 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 14,
     color: "#FFFFFF",
+  },
+  audioKindHint: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: "center",
+    marginTop: 8,
+    paddingHorizontal: 8,
   },
   sectionTitle: {
     fontFamily: SURAYT_FONTS.latinBold,

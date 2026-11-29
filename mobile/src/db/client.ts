@@ -103,7 +103,9 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
       examples_json TEXT NOT NULL DEFAULT '[]',
       audio_url TEXT,
       audio_alt_url TEXT,
-      audio_verified INTEGER NOT NULL DEFAULT 0
+      audio_verified INTEGER NOT NULL DEFAULT 0,
+      audio_kind TEXT NOT NULL DEFAULT 'letter_name',
+      audio_example_label TEXT NOT NULL DEFAULT ''
     );
     CREATE TABLE IF NOT EXISTS alphabet_vowels (
       id TEXT PRIMARY KEY NOT NULL,
@@ -172,6 +174,8 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
     "ALTER TABLE sentences ADD COLUMN source_section TEXT;",
     "ALTER TABLE sentences ADD COLUMN audio_alt_url TEXT;",
     "ALTER TABLE sentences ADD COLUMN audio_verified INTEGER NOT NULL DEFAULT 0;",
+    "ALTER TABLE alphabet_letters ADD COLUMN audio_kind TEXT NOT NULL DEFAULT 'letter_name';",
+    "ALTER TABLE alphabet_letters ADD COLUMN audio_example_label TEXT NOT NULL DEFAULT '';",
   ];
   for (const ddl of additiveColumns) {
     try {
@@ -383,8 +387,8 @@ async function syncBundledContentIfNeeded(): Promise<void> {
 
         for (const a of seedAlphabetLetters) {
           db.runSync(
-            `INSERT INTO alphabet_letters (id, order_syriac, order_latin, name_lat, latin_char, latin_upper, phonetic_value, serto_isolated, serto_initial, serto_medial, serto_final, joining_type, example_initial_serto, example_medial_serto, example_final_serto, is_begadkefat, begadkefat_json, pronunciation_note_nl, examples_json, audio_url, audio_alt_url, audio_verified)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO alphabet_letters (id, order_syriac, order_latin, name_lat, latin_char, latin_upper, phonetic_value, serto_isolated, serto_initial, serto_medial, serto_final, joining_type, example_initial_serto, example_medial_serto, example_final_serto, is_begadkefat, begadkefat_json, pronunciation_note_nl, examples_json, audio_url, audio_alt_url, audio_verified, audio_kind, audio_example_label)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
              ON CONFLICT(id) DO UPDATE SET
                order_syriac = excluded.order_syriac,
                order_latin = excluded.order_latin,
@@ -406,7 +410,9 @@ async function syncBundledContentIfNeeded(): Promise<void> {
                examples_json = excluded.examples_json,
                audio_url = excluded.audio_url,
                audio_alt_url = excluded.audio_alt_url,
-               audio_verified = excluded.audio_verified`,
+               audio_verified = excluded.audio_verified,
+               audio_kind = excluded.audio_kind,
+               audio_example_label = excluded.audio_example_label`,
             [
               a.id,
               a.order_syriac,
@@ -430,6 +436,8 @@ async function syncBundledContentIfNeeded(): Promise<void> {
               a.audio_url,
               a.audio_alt_url,
               a.audio_verified,
+              a.audio_kind ?? "letter_name",
+              a.audio_example_label ?? "",
             ]
           );
         }

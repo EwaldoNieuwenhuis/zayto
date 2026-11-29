@@ -26,6 +26,8 @@ function makeSampleLetters(): AlphabetLetterItem[] {
       audioUrl: "https://textbook.surayt.com/files/14209.mp3",
       audioAltUrl: null,
       audioVerified: true,
+      audioKind: "letter_name",
+      audioExampleLabel: "",
     },
     {
       id: "alpha_02_b",
@@ -50,30 +52,34 @@ function makeSampleLetters(): AlphabetLetterItem[] {
       audioUrl: "https://textbook.surayt.com/files/14210.mp3",
       audioAltUrl: null,
       audioVerified: true,
+      audioKind: "letter_name",
+      audioExampleLabel: "",
     },
     {
-      id: "alpha_03_g",
+      id: "alpha_03_v",
       orderSyriac: 3,
-      orderLatin: 3,
-      nameLat: "Gomal",
-      latinChar: "g",
-      latinUpper: "G",
-      phoneticValue: "g",
-      sertoIsolated: "ܓ",
-      sertoInitial: "ܓـ",
-      sertoMedial: "ـܓـ",
-      sertoFinal: "ـܓ",
+      orderLatin: 26,
+      nameLat: "Beṯ (zacht: v)",
+      latinChar: "v",
+      latinUpper: "V",
+      phoneticValue: "v",
+      sertoIsolated: "ܒ݂",
+      sertoInitial: "ܒ݂ـ",
+      sertoMedial: "ـܒ݂ـ",
+      sertoFinal: "ـܒ݂",
       joiningType: "dual",
-      exampleInitialSerto: "ܓܰܒܪܐ",
+      exampleInitialSerto: "",
       exampleMedialSerto: "",
       exampleFinalSerto: "",
       isBegadkefat: true,
       begadkefatExamples: [],
       pronunciationNoteNl: "",
       examples: [],
-      audioUrl: "https://textbook.surayt.com/files/14211.mp3",
+      audioUrl: "https://textbook.surayt.com/files/15946.mp3",
       audioAltUrl: null,
       audioVerified: true,
+      audioKind: "example_word",
+      audioExampleLabel: "villa (villa)",
     },
     {
       id: "alpha_04_d",
@@ -98,6 +104,8 @@ function makeSampleLetters(): AlphabetLetterItem[] {
       audioUrl: "https://textbook.surayt.com/files/14212.mp3",
       audioAltUrl: null,
       audioVerified: true,
+      audioKind: "letter_name",
+      audioExampleLabel: "",
     },
     {
       id: "alpha_05_h",
@@ -122,6 +130,8 @@ function makeSampleLetters(): AlphabetLetterItem[] {
       audioUrl: "https://textbook.surayt.com/files/14213.mp3",
       audioAltUrl: null,
       audioVerified: true,
+      audioKind: "letter_name",
+      audioExampleLabel: "",
     },
   ];
 }
@@ -219,6 +229,9 @@ describe("buildAlphabetQuiz", () => {
       const uniqueLabels = new Set(q.options.map((o) => o.label));
       expect(uniqueLabels.size).toBe(4);
       expect(q.options.some((o) => o.id === q.correctOptionId)).toBe(true);
+      if (q.type === "audio_to_serto") {
+        expect(q.correctOptionId).not.toBe("alpha_03_v");
+      }
     }
   });
 

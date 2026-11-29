@@ -63,7 +63,8 @@ function buildAudioToSertoQuestion(
   rng: () => number,
   idx: number
 ): AlphabetQuizQuestion | null {
-  if (!target.audioUrl) return null;
+  // Only ask "which letter do you hear?" for letters with genuine spoken letter-name recordings
+  if (!target.audioUrl || target.audioKind !== "letter_name") return null;
   const distractors = pickDistinctDistractors(
     allLetters,
     target.sertoIsolated,
@@ -238,6 +239,10 @@ export function buildAlphabetQuiz(
   if (letters.length < 4) return [];
 
   const shuffledLetters = shuffleWithRng(letters, rng);
+  const spokenLetterNames = shuffleWithRng(
+    letters.filter((l) => l.audioKind === "letter_name" && Boolean(l.audioUrl)),
+    rng
+  );
   const symbolVowels = shuffleWithRng(
     vowels.filter((v) => Boolean(v.symbolSerto && v.latinValue)),
     rng
@@ -245,6 +250,7 @@ export function buildAlphabetQuiz(
 
   const questions: AlphabetQuizQuestion[] = [];
   let letterIdx = 0;
+  let audioLetterIdx = 0;
   let vowelIdx = 0;
 
   const pattern: AlphabetQuestionType[] = silentMode
@@ -256,9 +262,10 @@ export function buildAlphabetQuiz(
     const letter = shuffledLetters[letterIdx % shuffledLetters.length];
     let q: AlphabetQuizQuestion | null = null;
 
-    if (desiredType === "audio_to_serto") {
-      letterIdx += 1;
-      q = buildAudioToSertoQuestion(letter, letters, rng, questions.length);
+    if (desiredType === "audio_to_serto" && spokenLetterNames.length > 0) {
+      const audioLetter = spokenLetterNames[audioLetterIdx % spokenLetterNames.length];
+      audioLetterIdx += 1;
+      q = buildAudioToSertoQuestion(audioLetter, letters, rng, questions.length);
     } else if (desiredType === "serto_to_latin") {
       letterIdx += 1;
       q = buildSertoToLatinQuestion(letter, letters, rng, questions.length);

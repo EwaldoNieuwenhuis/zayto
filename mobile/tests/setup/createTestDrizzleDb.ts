@@ -98,7 +98,9 @@ CREATE TABLE IF NOT EXISTS alphabet_letters (
   examples_json TEXT NOT NULL DEFAULT '[]',
   audio_url TEXT,
   audio_alt_url TEXT,
-  audio_verified INTEGER NOT NULL DEFAULT 0
+  audio_verified INTEGER NOT NULL DEFAULT 0,
+  audio_kind TEXT NOT NULL DEFAULT 'letter_name',
+  audio_example_label TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS alphabet_vowels (
