@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   ArrowLeft,
   BookOpen,
   BookText,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -30,8 +31,20 @@ type LibraryTab = "readings" | "surcofo";
 export default function ReadingLibraryScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<LibraryTab>("readings");
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
+  const [activeTab, setActiveTab] = useState<LibraryTab>(() =>
+    tab === "surcofo" ? "surcofo" : "readings"
+  );
   const [expandedSurcofoId, setExpandedSurcofoId] = useState<string | null>(null);
+  const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
+    studyContentRepository.getCompletedReadingIds()
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      setCompletedIds(studyContentRepository.getCompletedReadingIds());
+    }, [])
+  );
 
   const readings = useMemo<ReadingTextItem[]>(
     () => studyContentRepository.getAllReadingTexts(),
@@ -118,6 +131,7 @@ export default function ReadingLibraryScreen() {
               const audioCount = story.paragraphs.filter((p) =>
                 Boolean(p.audioUrl || p.audioAltUrl)
               ).length;
+              const isCompleted = completedIds.has(story.id);
               return (
                 <Pressable
                   key={story.id}
@@ -129,15 +143,24 @@ export default function ReadingLibraryScreen() {
                     styles.storyCard,
                     {
                       backgroundColor: theme.surfaceElevated,
-                      borderColor: theme.border,
+                      borderColor: isCompleted ? theme.olive : theme.border,
                       opacity: pressed ? 0.84 : 1,
                     },
                   ]}
                 >
-                  <View style={[styles.orderBadge, { backgroundColor: theme.primarySoft }]}>
-                    <Text style={[styles.orderBadgeText, { color: theme.primary }]}>
-                      {story.sourceSection}
-                    </Text>
+                  <View
+                    style={[
+                      styles.orderBadge,
+                      { backgroundColor: isCompleted ? theme.oliveSoft : theme.primarySoft },
+                    ]}
+                  >
+                    {isCompleted ? (
+                      <CheckCircle2 size={20} color={theme.olive} />
+                    ) : (
+                      <Text style={[styles.orderBadgeText, { color: theme.primary }]}>
+                        {story.sourceSection}
+                      </Text>
+                    )}
                   </View>
                   <View style={styles.storyMeta}>
                     {Boolean(story.titleSuraytSerto) && (
@@ -162,6 +185,9 @@ export default function ReadingLibraryScreen() {
                             {audioCount} audio
                           </Text>
                         </View>
+                      )}
+                      {isCompleted && (
+                        <Text style={[styles.metaChip, { color: theme.olive }]}>Gelezen</Text>
                       )}
                     </View>
                   </View>

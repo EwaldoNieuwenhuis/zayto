@@ -4,6 +4,7 @@ import {
   analyticsRepository,
   examRepository,
   lessonRepository,
+  studyContentRepository,
   VocabularyBreakdown,
   wordRepository,
 } from "../../../core/db/repositories";
@@ -13,11 +14,16 @@ import {
   resolveLearningProgress,
 } from "../../../engine/learningProgress";
 import { syncUserStatsFromDb } from "../../../engine/tracker";
+import {
+  resolveScriptPhaseSummary,
+  ScriptPhaseSummary,
+} from "../../alphabet/engine/scriptCurriculum";
 
 export interface DashboardSnapshot {
   progress: LearningProgressSnapshot;
   breakdown: VocabularyBreakdown;
   wordOfTheDay: WordRow | null;
+  scriptPhase: ScriptPhaseSummary;
 }
 
 function readDashboardSnapshot(nowMs = Date.now()): DashboardSnapshot {
@@ -27,11 +33,16 @@ function readDashboardSnapshot(nowMs = Date.now()): DashboardSnapshot {
   const progress = resolveLearningProgress(lessons, examResults, activeSessions, nowMs);
   const breakdown = analyticsRepository.getVocabularyBreakdown(nowMs);
   const wordOfTheDay = wordRepository.getWordOfTheDay();
+  const scriptPhase = resolveScriptPhaseSummary(
+    studyContentRepository.getScriptLessonProgress(),
+    studyContentRepository.isScriptPhaseSkipped()
+  );
 
   return {
     progress,
     breakdown,
     wordOfTheDay,
+    scriptPhase,
   };
 }
 

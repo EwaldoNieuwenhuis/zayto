@@ -14,11 +14,14 @@ interface ChapterActionModalProps {
   wordListMode: boolean;
   chapterWords: WordRow[];
   hasStudyNotes?: boolean;
+  alphabetActionLabel?: string | null;
+  alphabetActionSub?: string | null;
   onClose: () => void;
   onRefresh: (lessonId: string) => void;
   onRetakeExam: (lessonId: string) => void;
   onOpenWordList: () => void;
   onOpenStudyNotes?: (lessonId: string) => void;
+  onOpenAlphabet?: () => void;
 }
 
 export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
@@ -26,11 +29,14 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
   wordListMode,
   chapterWords,
   hasStudyNotes = false,
+  alphabetActionLabel = null,
+  alphabetActionSub = null,
   onClose,
   onRefresh,
   onRetakeExam,
   onOpenWordList,
   onOpenStudyNotes,
+  onOpenAlphabet,
 }) => {
   const theme = useSuryoyeTheme();
 
@@ -128,6 +134,30 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                   </Text>
                 </View>
               </Pressable>
+
+              {alphabetActionLabel && onOpenAlphabet && (
+                <Pressable
+                  onPress={onOpenAlphabet}
+                  style={({ pressed }) => [
+                    styles.sheetAction,
+                    {
+                      backgroundColor: theme.surface,
+                      borderColor: theme.border,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <BookOpen size={20} color={theme.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.sheetActionTitle, { color: theme.textPrimary }]}>
+                      {alphabetActionLabel}
+                    </Text>
+                    <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
+                      {alphabetActionSub ?? "Letters, verbindingsvormen, klinkers & audio"}
+                    </Text>
+                  </View>
+                </Pressable>
+              )}
 
               {hasStudyNotes && onOpenStudyNotes && (
                 <Pressable

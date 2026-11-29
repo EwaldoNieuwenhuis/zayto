@@ -515,4 +515,54 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(contentRepo.getVerbConjugationsByWordId(SAMPLE_WORDS[0].id)).toHaveLength(1);
     expect(contentRepo.getWordIdsWithConjugations().has(SAMPLE_WORDS[0].id)).toBe(true);
   });
+
+  test("StudyContentRepository persists alphabet quiz best score and reading milestones", async () => {
+    const { db } = await createTestDrizzleDb();
+    const contentRepo = new StudyContentRepository(db as any);
+
+    expect(contentRepo.getAlphabetQuizBestScore()).toBeNull();
+    expect(contentRepo.recordAlphabetQuizScore(70)).toBe(70);
+    expect(contentRepo.recordAlphabetQuizScore(90)).toBe(90);
+    // Lower subsequent score preserves the historical highest score
+    expect(contentRepo.recordAlphabetQuizScore(80)).toBe(90);
+    expect(contentRepo.getAlphabetQuizBestScore()).toBe(90);
+
+    expect(contentRepo.getCompletedReadingIds().size).toBe(0);
+    expect(contentRepo.toggleReadingCompleted("read_3_1")).toBe(true);
+    expect(contentRepo.toggleReadingCompleted("read_3_2")).toBe(true);
+    expect(Array.from(contentRepo.getCompletedReadingIds()).sort()).toEqual([
+      "read_3_1",
+      "read_3_2",
+    ]);
+
+    // Toggling an already completed reading marks it unread
+    expect(contentRepo.toggleReadingCompleted("read_3_1")).toBe(false);
+    expect(Array.from(contentRepo.getCompletedReadingIds())).toEqual(["read_3_2"]);
+
+    // Script lesson milestones: < 80% stays in_progress, >= 80% completes and preserves bestScore
+    const failRun = contentRepo.recordScriptLessonCompletion("script_01_letters_a", 65);
+    expect(failRun).toEqual({ passed: false, bestScore: 65 });
+    expect(contentRepo.getScriptLessonProgress()["script_01_letters_a"]).toEqual({
+      status: "in_progress",
+      bestScore: 65,
+    });
+
+    const passRun = contentRepo.recordScriptLessonCompletion("script_01_letters_a", 92);
+    expect(passRun).toEqual({ passed: true, bestScore: 92 });
+
+    // Lower voluntary retake preserves completed status and historical bestScore
+    const lowerRetake = contentRepo.recordScriptLessonCompletion("script_01_letters_a", 70);
+    expect(lowerRetake).toEqual({ passed: true, bestScore: 92 });
+    expect(contentRepo.getScriptLessonProgress()["script_01_letters_a"]).toEqual({
+      status: "completed",
+      bestScore: 92,
+    });
+
+    // Skip flag persistence
+    expect(contentRepo.isScriptPhaseSkipped()).toBe(false);
+    contentRepo.setScriptPhaseSkipped(true);
+    expect(contentRepo.isScriptPhaseSkipped()).toBe(true);
+    contentRepo.setScriptPhaseSkipped(false);
+    expect(contentRepo.isScriptPhaseSkipped()).toBe(false);
+  });
 });

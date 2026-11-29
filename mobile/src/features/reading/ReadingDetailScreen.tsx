@@ -2,7 +2,14 @@ import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, ChevronDown, ChevronUp, Volume2 } from "lucide-react-native";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Circle,
+  Volume2,
+} from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { ReadingTextItem, studyContentRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
@@ -28,6 +35,20 @@ export default function ReadingDetailScreen() {
   const [scriptMode, setScriptMode] = useState<ScriptMode>("both");
   const [showCommentary, setShowCommentary] = useState(false);
   const [showExercises, setShowExercises] = useState(false);
+  const [isCompleted, setIsCompleted] = useState<boolean>(() =>
+    id ? studyContentRepository.getCompletedReadingIds().has(id) : false
+  );
+
+  const handleToggleCompleted = () => {
+    if (!story) return;
+    const next = studyContentRepository.toggleReadingCompleted(story.id);
+    setIsCompleted(next);
+    if (next) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } else {
+      Haptics.selectionAsync();
+    }
+  };
 
   if (!story) {
     return (
@@ -256,6 +277,27 @@ export default function ReadingDetailScreen() {
             )}
           </View>
         )}
+
+        <Pressable
+          onPress={handleToggleCompleted}
+          style={({ pressed }) => [
+            styles.completeBtn,
+            {
+              backgroundColor: isCompleted ? theme.oliveSoft : theme.primary,
+              borderColor: isCompleted ? theme.olive : theme.primary,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
+          {isCompleted ? (
+            <CheckCircle2 size={18} color={theme.olive} />
+          ) : (
+            <Circle size={18} color="#FFFFFF" />
+          )}
+          <Text style={[styles.completeBtnText, { color: isCompleted ? theme.olive : "#FFFFFF" }]}>
+            {isCompleted ? "Verhaal gelezen (tik om te wijzigen)" : "Markeer verhaal als gelezen"}
+          </Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -389,4 +431,19 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 15 },
   backPill: { borderRadius: 12, paddingHorizontal: 20, paddingVertical: 10 },
   backPillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
+  completeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    marginTop: 6,
+  },
+  completeBtnText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 14,
+  },
 });

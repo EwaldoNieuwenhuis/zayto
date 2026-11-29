@@ -12,7 +12,7 @@ import {
   XCircle,
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { alphabetRepository } from "../../core/db/repositories";
+import { alphabetRepository, studyContentRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { recordLessonCompletion } from "../../engine/tracker";
 import { useAppStore } from "../../store/useAppStore";
@@ -71,8 +71,14 @@ export default function AlphabetPracticeScreen() {
 
   const handleNext = () => {
     if (currentIndex + 1 >= questions.length) {
+      const accuracyPct = Math.round((correctCount / questions.length) * 100);
       const earnedXp = Math.max(5, correctCount * 2);
       setIsFinished(true);
+      try {
+        studyContentRepository.recordAlphabetQuizScore(accuracyPct);
+      } catch (err) {
+        console.warn("Failed to record alphabet quiz milestone:", err);
+      }
       recordLessonCompletion(earnedXp).catch((err) => {
         console.warn("Failed to record alphabet practice XP:", err);
       });

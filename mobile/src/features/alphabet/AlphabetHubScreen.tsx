@@ -1,13 +1,14 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, ArrowUpDown, Play, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import {
   AlphabetLetterItem,
   alphabetRepository,
   AlphabetVowelItem,
+  studyContentRepository,
 } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -25,10 +26,22 @@ type SortOrder = "syriac" | "latin";
 export default function AlphabetHubScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
 
-  const [activeTab, setActiveTab] = useState<HubTab>("letters");
+  const [activeTab, setActiveTab] = useState<HubTab>(() =>
+    tab === "vowels" ? "vowels" : "letters"
+  );
   const [sortOrder, setSortOrder] = useState<SortOrder>("syriac");
   const [selectedLetter, setSelectedLetter] = useState<AlphabetLetterItem | null>(null);
+  const [bestQuizScore, setBestQuizScore] = useState<number | null>(() =>
+    studyContentRepository.getAlphabetQuizBestScore()
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      setBestQuizScore(studyContentRepository.getAlphabetQuizBestScore());
+    }, [])
+  );
 
   const letters = useMemo<AlphabetLetterItem[]>(
     () => alphabetRepository.getAllLetters(sortOrder),
@@ -71,7 +84,9 @@ export default function AlphabetHubScreen() {
           ]}
         >
           <Play size={13} color="#FFFFFF" fill="#FFFFFF" />
-          <Text style={styles.practicePillText}>Oefenen</Text>
+          <Text style={styles.practicePillText}>
+            {bestQuizScore !== null ? `Oefenen · ${bestQuizScore}%` : "Oefenen"}
+          </Text>
         </Pressable>
       </View>
 

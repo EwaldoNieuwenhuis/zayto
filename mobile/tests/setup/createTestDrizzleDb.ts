@@ -222,6 +222,13 @@ CREATE TABLE IF NOT EXISTS exam_sessions (
   time_limit_sec INTEGER NOT NULL,
   status TEXT NOT NULL DEFAULT 'in_progress'
 );
+
+CREATE TABLE IF NOT EXISTS study_milestones (
+  key TEXT PRIMARY KEY NOT NULL,
+  status TEXT NOT NULL DEFAULT 'completed',
+  best_score INTEGER,
+  completed_at INTEGER NOT NULL
+);
 `;
 
 export async function createTestDrizzleDb() {

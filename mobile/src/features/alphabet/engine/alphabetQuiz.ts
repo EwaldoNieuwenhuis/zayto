@@ -1,7 +1,22 @@
 import { AlphabetLetterItem, AlphabetVowelItem } from "../../../core/db/repositories";
 
 export type AlphabetQuestionType =
-  "audio_to_serto" | "serto_to_latin" | "joining_to_letter" | "vowel_to_sound";
+  "audio_to_serto" | "serto_to_latin" | "latin_to_serto" | "joining_to_letter" | "vowel_to_sound";
+
+const SYRIAC_COMBINING_MARK_RE = /^[\u0730-\u074A]+$/;
+
+/**
+ * Renders standalone Syriac combining Zow'e vowel marks on a visible Beṯ carrier (ܒ)
+ * so Android never displays an ugly Unicode dotted circle (◌).
+ */
+export function formatVowelCarrierSerto(symbolSerto: string): string {
+  const trimmed = symbolSerto.trim();
+  if (!trimmed) return "";
+  if (SYRIAC_COMBINING_MARK_RE.test(trimmed)) {
+    return `ܒ${trimmed}`;
+  }
+  return trimmed;
+}
 
 export interface AlphabetQuizOption {
   id: string;
@@ -57,7 +72,7 @@ function pickDistinctDistractors<T>(
   return picked;
 }
 
-function buildAudioToSertoQuestion(
+export function buildAudioToSertoQuestion(
   target: AlphabetLetterItem,
   allLetters: readonly AlphabetLetterItem[],
   rng: () => number,
@@ -96,7 +111,7 @@ function buildAudioToSertoQuestion(
   };
 }
 
-function buildSertoToLatinQuestion(
+export function buildSertoToLatinQuestion(
   target: AlphabetLetterItem,
   allLetters: readonly AlphabetLetterItem[],
   rng: () => number,
@@ -134,7 +149,44 @@ function buildSertoToLatinQuestion(
   };
 }
 
-function buildJoiningToLetterQuestion(
+export function buildLatinToSertoQuestion(
+  target: AlphabetLetterItem,
+  allLetters: readonly AlphabetLetterItem[],
+  rng: () => number,
+  idx: number
+): AlphabetQuizQuestion | null {
+  const distractors = pickDistinctDistractors(
+    allLetters,
+    target.sertoIsolated,
+    (l) => l.sertoIsolated,
+    3,
+    rng
+  );
+  if (distractors.length < 3) return null;
+
+  const options = shuffleWithRng(
+    [target, ...distractors].map((l) => ({
+      id: l.id,
+      label: l.sertoIsolated,
+      isSerto: true,
+    })),
+    rng
+  );
+
+  return {
+    id: `aq_to_serto_${idx}_${target.id}`,
+    type: "latin_to_serto",
+    promptTitleNl: `Welke Serto-letter is "${target.nameLat}" (${target.latinChar})?`,
+    promptSubtitleNl: `Klank: ${target.phoneticValue}`,
+    audioUrl: target.audioUrl,
+    audioAltUrl: target.audioAltUrl,
+    options,
+    correctOptionId: target.id,
+    explanationNl: `${target.nameLat} (${target.latinChar}) schrijf je als ${target.sertoIsolated}.`,
+  };
+}
+
+export function buildJoiningToLetterQuestion(
   target: AlphabetLetterItem,
   allLetters: readonly AlphabetLetterItem[],
   rng: () => number,
@@ -185,7 +237,7 @@ function buildJoiningToLetterQuestion(
   };
 }
 
-function buildVowelToSoundQuestion(
+export function buildVowelToSoundQuestion(
   target: AlphabetVowelItem,
   allVowels: readonly AlphabetVowelItem[],
   rng: () => number,
@@ -216,7 +268,7 @@ function buildVowelToSoundQuestion(
     id: `aq_vowel_${idx}_${target.id}`,
     type: "vowel_to_sound",
     promptTitleNl: "Welke klinkerklank geeft dit Zow'o-teken aan?",
-    promptSerto: target.symbolSerto,
+    promptSerto: formatVowelCarrierSerto(target.symbolSerto),
     promptSubtitleNl: target.isShort ? "Korte klinker (onder de letter)" : target.nameLat,
     audioUrl: target.audioUrl,
     audioAltUrl: target.audioAltUrl,
