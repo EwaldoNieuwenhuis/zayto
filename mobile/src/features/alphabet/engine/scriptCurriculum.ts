@@ -35,8 +35,8 @@ export const SCRIPT_PASS_THRESHOLD_PCT = 80;
 
 /**
  * Five progressive, bite-sized script lessons placed before Part 1 vocabulary chapters:
- * 1-3 teach all 22 classical Syriac letters in chunks of 7-8,
- * 4 teaches joining forms + the 9 Begadkefat/extended Surayt variants,
+ * 1-3 teach all 22 classical Syriac letters in micro-loops of 2-3 letters at a time,
+ * 4 teaches RTL joining forms + the 9 Begadkefat/extended Surayt variants,
  * 5 teaches the 7 Surayt Zow'e vowels rendered on a visible Beṯ carrier.
  */
 export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
@@ -44,7 +44,7 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
     id: "script_01_letters_a",
     order: 1,
     titleNl: "Letters: Olaf – Zay",
-    subtitleNl: "7 basisletters · intro & oefening",
+    subtitleNl: "7 basisletters · korte rondes",
     sertoPreview: "ܐ ܒ ܓ ܕ ܗ ܘ ܙ",
     targetOrderSyriac: [1, 2, 4, 7, 9, 10, 11],
     cumulativeOrderSyriac: [],
@@ -92,13 +92,66 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   },
 ];
 
+/**
+ * Concise Dutch phonetic mirrors ONLY for sounds that differ from standard Dutch spelling.
+ * Plain Dutch consonants (b, d, h, w, z, k, l, m, n, s, f, p, r, t) intentionally stay null
+ * to eliminate redundant visual clutter (Mayer & Moreno, 2003).
+ */
+const PHONETIC_MIRROR_BY_ORDER: Partial<Record<number, string>> = {
+  1: "Stille drager of open a-klank",
+  3: "Zachte v zoals in 'vaas'",
+  4: "Harde g zoals in 'goal'",
+  5: "Zachte g zoals in 'gaan'",
+  6: "Klinkt als 'dzj' in 'jeans'",
+  8: "Engelse 'th' zoals in 'this'",
+  12: "Klinkt als 'zj' in 'journalist'",
+  13: "Diepe h-klank achter uit de keel",
+  14: "Krachtige, doffe t achter in de mond",
+  15: "Klinkt als 'j' in 'ja'",
+  17: "Harde 'ch' zoals in 'lach'",
+  22: "Gespannen keelklank (ayn)",
+  25: "Krachtige, doffe s achter in de mond",
+  26: "Diepe k-klank achter in de keel",
+  28: "Klinkt als 'sj' in 'sjaal'",
+  29: "Klinkt als 'tsj' in 'chocola'",
+  31: "Engelse 'th' zoals in 'think'",
+};
+
+export interface ContrastTwinHint {
+  twinSerto: string;
+  twinSound: string;
+  tipNl: string;
+}
+
+/**
+ * Targeted visual discrimination cues ONLY for look-alike Syriac letter pairs
+ * (Wiley, Wilson & Rapp, 2016).
+ */
+const CONTRAST_TWIN_BY_ORDER: Partial<Record<number, ContrastTwinHint>> = {
+  2: { twinSerto: "ܟ", twinSound: "k", tipNl: "Breder en vlakker dan kof" },
+  7: { twinSerto: "ܪ", twinSound: "r", tipNl: "Punt onder = d · punt boven = r" },
+  9: { twinSerto: "ܘ", twinSound: "w", tipNl: "Open onderaan · waw is een dichte lus" },
+  10: { twinSerto: "ܗ", twinSound: "h", tipNl: "Gesloten lus · he is open onderaan" },
+  13: { twinSerto: "ܝ", twinSound: "y", tipNl: "Hoger boogje dan kleine yud" },
+  15: { twinSerto: "ܚ", twinSound: "ḥ", tipNl: "Klein puntig boogje · ḥeṯ is hoger" },
+  16: { twinSerto: "ܒ", twinSound: "b", tipNl: "Smal en rond · beṯ is breder" },
+  18: { twinSerto: "ܐ", twinSound: "a", tipNl: "Lange schuine lijn naar linksboven" },
+  27: { twinSerto: "ܕ", twinSound: "d", tipNl: "Punt boven = r · punt onder = d" },
+};
+
+export interface AcrophonicNameParts {
+  highlight: string;
+  rest: string;
+}
+
 export interface ScriptIntroCard {
   id: string;
-  badgeNl: string;
   sertoMain: string;
+  soundDisplay: string;
   titleNl: string;
-  soundLabel: string;
-  noteNl: string;
+  acrophonicParts: AcrophonicNameParts | null;
+  phoneticMirrorNl: string | null;
+  contrastHint: ContrastTwinHint | null;
   joiningRuleNl?: string;
   joiningType?: "dual" | "right_only";
   forms?: {
@@ -109,6 +162,7 @@ export interface ScriptIntroCard {
   };
   exampleWord?: {
     serto: string;
+    highlightSerto: string | null;
     latin: string;
     translationNl: string;
     audioUrl: string | null;
@@ -116,13 +170,17 @@ export interface ScriptIntroCard {
   };
   audioUrl: string | null;
   audioAltUrl: string | null;
-  audioLabelNl?: string;
 }
+
+export type ScriptLessonStep =
+  { kind: "intro"; card: ScriptIntroCard } | { kind: "quiz"; question: AlphabetQuizQuestion };
 
 export interface ScriptLessonDeck {
   lesson: ScriptLessonDefinition;
+  steps: ScriptLessonStep[];
   introCards: ScriptIntroCard[];
   questions: AlphabetQuizQuestion[];
+  totalQuizQuestions: number;
 }
 
 export type ScriptLessonVisualState = "completed" | "active" | "in_progress" | "upcoming";
@@ -200,6 +258,23 @@ export function resolveScriptPhaseSummary(
   };
 }
 
+function buildAcrophonicParts(nameLat: string, latinChar: string): AcrophonicNameParts | null {
+  const cleanName = nameLat.trim();
+  const cleanSound = latinChar.trim().toLowerCase();
+  if (!cleanName || !cleanSound) return null;
+  // For variant names like "Beṯ (zacht: v)", don't force misleading initial-letter highlighting
+  if (cleanName.includes("(")) return null;
+  const firstChar = Array.from(cleanName)[0];
+  if (!firstChar) return null;
+  if (firstChar.toLowerCase() === cleanSound[0]) {
+    return {
+      highlight: firstChar,
+      rest: cleanName.slice(firstChar.length),
+    };
+  }
+  return null;
+}
+
 function pickExampleForLetter(letter: AlphabetLetterItem): ScriptIntroCard["exampleWord"] {
   const candidate =
     letter.begadkefatExamples.find((ex) => Boolean(ex.audioUrl)) ??
@@ -209,6 +284,7 @@ function pickExampleForLetter(letter: AlphabetLetterItem): ScriptIntroCard["exam
   if (!candidate) return undefined;
   return {
     serto: candidate.suraytSerto,
+    highlightSerto: candidate.highlightSerto || letter.sertoIsolated || null,
     latin: candidate.suraytLat,
     translationNl: candidate.translationNl,
     audioUrl: candidate.audioUrl,
@@ -216,53 +292,62 @@ function pickExampleForLetter(letter: AlphabetLetterItem): ScriptIntroCard["exam
   };
 }
 
-function buildLetterIntroCard(letter: AlphabetLetterItem, isVariant: boolean): ScriptIntroCard {
+function buildLetterIntroCard(
+  letter: AlphabetLetterItem,
+  includeFormsAndWord: boolean
+): ScriptIntroCard {
   const isRightOnly = letter.joiningType === "right_only";
   const hasLetterNameAudio = Boolean(letter.audioUrl && letter.audioKind === "letter_name");
+
   return {
     id: `intro_${letter.id}`,
-    badgeNl: isVariant
-      ? letter.isBegadkefat
-        ? "Begadkefat-variant"
-        : "Uitgebreide Surayt-letter"
-      : `Basisletter #${letter.orderSyriac}`,
     sertoMain: letter.sertoIsolated,
+    soundDisplay: letter.latinChar,
     titleNl: letter.nameLat,
-    soundLabel: `${letter.latinUpper} · ${letter.latinChar}  (${letter.phoneticValue})`,
-    noteNl:
-      letter.pronunciationNoteNl ||
-      `${letter.nameLat} wordt in het Latijns schrift geschreven als "${letter.latinChar}".`,
-    joiningRuleNl: isRightOnly
-      ? "Alleen rechts verbindend (geen verbinding naar links)"
-      : "Tweezijdig verbindend (verbindt naar rechts en links)",
-    joiningType: letter.joiningType,
-    forms: {
-      isolated: letter.sertoIsolated,
-      initial: letter.sertoInitial || letter.sertoIsolated,
-      medial: letter.sertoMedial || letter.sertoFinal || letter.sertoIsolated,
-      final: letter.sertoFinal || letter.sertoIsolated,
-    },
-    exampleWord: pickExampleForLetter(letter),
+    acrophonicParts: buildAcrophonicParts(letter.nameLat, letter.latinChar),
+    phoneticMirrorNl: PHONETIC_MIRROR_BY_ORDER[letter.orderSyriac] ?? null,
+    contrastHint: includeFormsAndWord ? null : (CONTRAST_TWIN_BY_ORDER[letter.orderSyriac] ?? null),
+    joiningRuleNl: includeFormsAndWord
+      ? isRightOnly
+        ? "Verbindt alleen naar rechts"
+        : "Verbindt twee kanten op"
+      : undefined,
+    joiningType: includeFormsAndWord ? letter.joiningType : undefined,
+    forms: includeFormsAndWord
+      ? {
+          isolated: letter.sertoIsolated,
+          initial: letter.sertoInitial || letter.sertoIsolated,
+          medial: letter.sertoMedial || "",
+          final: letter.sertoFinal || letter.sertoIsolated,
+        }
+      : undefined,
+    exampleWord: includeFormsAndWord ? pickExampleForLetter(letter) : undefined,
     audioUrl: hasLetterNameAudio ? letter.audioUrl : null,
     audioAltUrl: hasLetterNameAudio ? letter.audioAltUrl : null,
-    audioLabelNl: hasLetterNameAudio ? "Beluister letternaam" : undefined,
   };
 }
 
-function buildVowelIntroCard(vowel: AlphabetVowelItem, index: number): ScriptIntroCard {
+function buildVowelIntroCard(vowel: AlphabetVowelItem): ScriptIntroCard {
   const firstExample = vowel.examples.find((ex) => Boolean(ex.audioUrl)) ?? vowel.examples[0];
+  const shortHint =
+    vowel.position === "below"
+      ? "Korte klinker onder de medeklinker"
+      : vowel.position === "above"
+        ? "Klinker boven de medeklinker"
+        : "Klinker geschreven als letter";
+
   return {
     id: `intro_${vowel.id}`,
-    badgeNl: `Klinker ${index + 1}`,
     sertoMain: formatVowelCarrierSerto(vowel.symbolSerto),
+    soundDisplay: vowel.latinValue,
     titleNl: vowel.nameLat,
-    soundLabel: vowel.latinValue,
-    noteNl:
-      vowel.explanationNl ||
-      `${vowel.nameLat} staat ${vowel.position === "below" ? "onder" : vowel.position === "above" ? "boven" : "naast"} de medeklinker.`,
+    acrophonicParts: null,
+    phoneticMirrorNl: shortHint,
+    contrastHint: null,
     exampleWord: firstExample
       ? {
           serto: firstExample.suraytSerto,
+          highlightSerto: null,
           latin: firstExample.suraytLat,
           translationNl: firstExample.translationNl,
           audioUrl: firstExample.audioUrl,
@@ -271,7 +356,6 @@ function buildVowelIntroCard(vowel: AlphabetVowelItem, index: number): ScriptInt
       : undefined,
     audioUrl: vowel.audioUrl,
     audioAltUrl: vowel.audioAltUrl,
-    audioLabelNl: vowel.audioUrl ? "Beluister voorbeeld" : undefined,
   };
 }
 
@@ -285,7 +369,45 @@ function pickUnique<T>(items: readonly T[], count: number, rng: () => number): T
 }
 
 /**
- * Builds the teach-first introduction deck and focused practice quiz for one script lesson.
+ * Splits target items into working-memory-safe micro-chunks of 2-3 items
+ * (Cowan, 2001: 3 +/- 1 unchunked items).
+ */
+function splitIntoMicroChunks<T>(items: readonly T[]): T[][] {
+  if (items.length <= 3) return items.length > 0 ? [[...items]] : [];
+  const sizes =
+    items.length === 7
+      ? [2, 3, 2]
+      : items.length === 8
+        ? [3, 3, 2]
+        : items.length === 9
+          ? [3, 3, 3]
+          : items.length === 4
+            ? [2, 2]
+            : items.length === 5
+              ? [2, 3]
+              : items.length === 6
+                ? [3, 3]
+                : [];
+
+  const chunks: T[][] = [];
+  if (sizes.length > 0) {
+    let cursor = 0;
+    for (const sz of sizes) {
+      chunks.push(items.slice(cursor, cursor + sz));
+      cursor += sz;
+    }
+    return chunks;
+  }
+
+  for (let i = 0; i < items.length; i += 3) {
+    chunks.push(items.slice(i, i + 3));
+  }
+  return chunks;
+}
+
+/**
+ * Builds an interleaved micro-loop deck of teach-first intro cards and immediate retrieval
+ * questions for one script lesson.
  */
 export function buildScriptLessonDeck(
   lessonId: string,
@@ -297,6 +419,20 @@ export function buildScriptLessonDeck(
   if (!lesson) return null;
 
   const { silentMode = false, rng = Math.random } = options;
+  const steps: ScriptLessonStep[] = [];
+  const introCards: ScriptIntroCard[] = [];
+  const questions: AlphabetQuizQuestion[] = [];
+
+  const pushIntro = (card: ScriptIntroCard) => {
+    introCards.push(card);
+    steps.push({ kind: "intro", card });
+  };
+
+  const pushQuestion = (q: AlphabetQuizQuestion | null) => {
+    if (!q) return;
+    questions.push(q);
+    steps.push({ kind: "quiz", question: q });
+  };
 
   if (lesson.mode === "vowels") {
     const suraytVowels = allVowels.filter(
@@ -307,21 +443,27 @@ export function buildScriptLessonDeck(
         ? suraytVowels
         : allVowels.filter((v) => Boolean(v.symbolSerto && v.latinValue));
 
-    const introCards = vowelPool.map((v, i) => buildVowelIntroCard(v, i));
-    const questions: AlphabetQuizQuestion[] = [];
-    const ordered = pickUnique(vowelPool, vowelPool.length, rng);
-
-    for (const v of ordered) {
-      const q = buildVowelToSoundQuestion(v, vowelPool, rng, questions.length);
-      if (q) questions.push(q);
-    }
-    // Add 3 extra reinforcement questions so the round has ~10 questions
-    for (const v of pickUnique(vowelPool, 3, rng)) {
-      const q = buildVowelToSoundQuestion(v, vowelPool, rng, questions.length);
-      if (q) questions.push(q);
+    for (const chunk of splitIntoMicroChunks(vowelPool)) {
+      for (const v of chunk) {
+        pushIntro(buildVowelIntroCard(v));
+      }
+      for (const v of pickUnique(chunk, chunk.length, rng)) {
+        pushQuestion(buildVowelToSoundQuestion(v, vowelPool, rng, questions.length));
+      }
     }
 
-    return { lesson, introCards, questions };
+    // Short mixed reinforcement burst at the end
+    for (const v of pickUnique(vowelPool, Math.min(3, vowelPool.length), rng)) {
+      pushQuestion(buildVowelToSoundQuestion(v, vowelPool, rng, questions.length));
+    }
+
+    return {
+      lesson,
+      steps,
+      introCards,
+      questions,
+      totalQuizQuestions: questions.length,
+    };
   }
 
   const targetSet = new Set(lesson.targetOrderSyriac);
@@ -331,69 +473,89 @@ export function buildScriptLessonDeck(
   const cumulativeLetters = allLetters.filter((l) => cumulativeSet.has(l.orderSyriac));
   const isVariantLesson = lesson.mode === "forms_and_variants";
 
-  const introCards = targetLetters.map((l) => buildLetterIntroCard(l, isVariantLesson));
   const distractorPool =
     targetLetters.length + cumulativeLetters.length >= 6
       ? [...targetLetters, ...cumulativeLetters]
       : [...allLetters];
 
-  const questions: AlphabetQuizQuestion[] = [];
-
   if (lesson.mode === "base_letters") {
-    // Pass 1: every target letter tested once (alternating audio -> serto and serto -> latin)
-    const shuffledTargets = pickUnique(targetLetters, targetLetters.length, rng);
-    shuffledTargets.forEach((letter, idx) => {
-      let q: AlphabetQuizQuestion | null = null;
-      if (!silentMode && idx % 2 === 0 && letter.audioKind === "letter_name" && letter.audioUrl) {
-        q = buildAudioToSertoQuestion(letter, distractorPool, rng, questions.length);
-      } else {
-        q = buildSertoToLatinQuestion(letter, distractorPool, rng, questions.length);
-      }
-      if (!q) {
-        q = buildSertoToLatinQuestion(letter, allLetters, rng, questions.length);
-      }
-      if (q) questions.push(q);
-    });
+    const chunks = splitIntoMicroChunks(targetLetters);
+    let qFlip = 0;
 
-    // Pass 2: 3 reverse recognition questions (Latin -> Serto) on target letters
-    for (const letter of pickUnique(targetLetters, 3, rng)) {
-      const q = buildLatinToSertoQuestion(letter, distractorPool, rng, questions.length);
-      if (q) questions.push(q);
+    for (const chunk of chunks) {
+      for (const letter of chunk) {
+        pushIntro(buildLetterIntroCard(letter, false));
+      }
+
+      // Immediate retrieval practice on the 2-3 letters just introduced
+      for (const letter of pickUnique(chunk, chunk.length, rng)) {
+        let q: AlphabetQuizQuestion | null = null;
+        if (
+          !silentMode &&
+          qFlip % 2 === 0 &&
+          letter.audioKind === "letter_name" &&
+          letter.audioUrl
+        ) {
+          q = buildAudioToSertoQuestion(letter, distractorPool, rng, questions.length);
+        } else {
+          q = buildSertoToLatinQuestion(letter, distractorPool, rng, questions.length);
+        }
+        qFlip += 1;
+        if (!q) {
+          q = buildSertoToLatinQuestion(letter, allLetters, rng, questions.length);
+        }
+        pushQuestion(q);
+      }
     }
 
-    // Pass 3: 2 cumulative review questions from earlier script lessons
-    for (const prevLetter of pickUnique(cumulativeLetters, 2, rng)) {
+    // Final consolidation burst: reverse recognition (Latin -> Serto) + cumulative review
+    for (const letter of pickUnique(targetLetters, Math.min(2, targetLetters.length), rng)) {
+      pushQuestion(buildLatinToSertoQuestion(letter, distractorPool, rng, questions.length));
+    }
+    for (const prevLetter of pickUnique(
+      cumulativeLetters,
+      Math.min(2, cumulativeLetters.length),
+      rng
+    )) {
       const q =
         !silentMode && prevLetter.audioKind === "letter_name" && prevLetter.audioUrl
           ? buildAudioToSertoQuestion(prevLetter, allLetters, rng, questions.length)
           : buildSertoToLatinQuestion(prevLetter, allLetters, rng, questions.length);
-      if (q) questions.push(q);
+      pushQuestion(q);
     }
   } else {
-    // forms_and_variants: mix joining-form recognition on classical letters + sound recognition on variants
+    // Lesson 4: micro-loops of 3 variants + immediate sound/joining recognition
     const joiningCandidates = allLetters.filter(
       (l) =>
         Boolean(l.sertoMedial || l.sertoFinal) &&
         (l.sertoMedial || l.sertoFinal) !== l.sertoIsolated
     );
+    const chunks = splitIntoMicroChunks(targetLetters);
+    const pickedJoiners = pickUnique(joiningCandidates, Math.max(chunks.length, 4), rng);
 
-    for (const variant of pickUnique(targetLetters, Math.min(6, targetLetters.length), rng)) {
-      const q = buildSertoToLatinQuestion(variant, allLetters, rng, questions.length);
-      if (q) questions.push(q);
-    }
-    for (const joinLetter of pickUnique(joiningCandidates, 4, rng)) {
-      const q = buildJoiningToLetterQuestion(joinLetter, allLetters, rng, questions.length);
-      if (q) questions.push(q);
-    }
-    for (const variant of pickUnique(targetLetters, 2, rng)) {
-      const q = buildLatinToSertoQuestion(variant, allLetters, rng, questions.length);
-      if (q) questions.push(q);
+    chunks.forEach((chunk, chunkIdx) => {
+      for (const variant of chunk) {
+        pushIntro(buildLetterIntroCard(variant, true));
+      }
+      for (const variant of pickUnique(chunk, Math.min(2, chunk.length), rng)) {
+        pushQuestion(buildSertoToLatinQuestion(variant, allLetters, rng, questions.length));
+      }
+      const joiner = pickedJoiners[chunkIdx];
+      if (joiner) {
+        pushQuestion(buildJoiningToLetterQuestion(joiner, allLetters, rng, questions.length));
+      }
+    });
+
+    for (const variant of pickUnique(targetLetters, Math.min(2, targetLetters.length), rng)) {
+      pushQuestion(buildLatinToSertoQuestion(variant, allLetters, rng, questions.length));
     }
   }
 
   return {
     lesson,
+    steps,
     introCards,
-    questions: pickUnique(questions, questions.length, rng),
+    questions,
+    totalQuizQuestions: questions.length,
   };
 }
