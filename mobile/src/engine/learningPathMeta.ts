@@ -102,6 +102,20 @@ export interface LessonRoundMeta {
   currentRound: number;
 }
 
+export function getDisplayPhaseNumber(phaseId: number): number {
+  return phaseId + 1;
+}
+
+export function estimateRoundMinutes(
+  totalWords: number,
+  learnedWords: number,
+  batchSize = 4
+): number {
+  const remaining = Math.max(1, totalWords - learnedWords);
+  const roundSize = Math.min(batchSize, remaining);
+  return Math.max(2, Math.min(5, Math.ceil(roundSize * 0.75)));
+}
+
 export function getLessonRoundMeta(
   learnedWords: number,
   totalWords: number,

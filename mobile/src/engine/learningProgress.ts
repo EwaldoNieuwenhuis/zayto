@@ -3,9 +3,19 @@ import {
   ExamResultRow,
   LessonWithProgress,
 } from "../core/db/repositories";
-import { getShortLessonTitle, LEARNING_PHASES, LearningPhase } from "./learningPathMeta";
+import {
+  ScriptLessonDefinition,
+  ScriptPhaseSummary,
+} from "../features/alphabet/engine/scriptCurriculum";
+import {
+  getDisplayPhaseNumber,
+  getShortLessonTitle,
+  LEARNING_PHASES,
+  LearningPhase,
+} from "./learningPathMeta";
 
 export type LockReason =
+  | "script_phase_incomplete"
   | "previous_phase_exam"
   | "previous_chapter_incomplete"
   | "too_many_pending_exams"
@@ -51,6 +61,12 @@ export type LearningNextAction =
       subtitleNl: string;
       lesson?: LessonWithProgress;
       phase?: LearningPhase;
+    }
+  | {
+      kind: "script_lesson";
+      lesson: ScriptLessonDefinition;
+      completedCount: number;
+      totalCount: number;
     }
   | {
       kind: "phase_exam";
@@ -101,6 +117,8 @@ export interface LearningProgressSnapshot {
   activeLessonId: string | null;
   activePhaseExamKey: string | null;
   primaryAction: LearningNextAction | null;
+  scriptPhase: ScriptPhaseSummary | null;
+  isScriptGateActive: boolean;
 }
 
 const MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE = 2;
@@ -152,15 +170,16 @@ function resolveSessionMeta(
   if (session.examKey.startsWith("phase_")) {
     const phaseId = Number(session.examKey.slice("phase_".length));
     const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
+    const displayPhaseNum = getDisplayPhaseNumber(phaseId);
     if (phase) {
       return {
-        titleNl: `Fasetoets ${phase.id} · ${phase.title}`,
-        subtitleNl: `Fase ${phase.id} · ${phase.cefrLabel}`,
+        titleNl: `Fasetoets ${displayPhaseNum} · ${phase.title}`,
+        subtitleNl: `Fase ${displayPhaseNum} · ${phase.cefrLabel}`,
         phase,
       };
     }
     return {
-      titleNl: `Fasetoets ${phaseId}`,
+      titleNl: `Fasetoets ${displayPhaseNum}`,
       subtitleNl: "Lopende fasetoets",
     };
   }
@@ -191,7 +210,8 @@ export function resolveLearningProgress(
   allLessons: LessonWithProgress[],
   examResults: Record<string, ExamResultRow>,
   activeSessions: ActiveExamSessionSummary[],
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  scriptPhase: ScriptPhaseSummary | null = null
 ): LearningProgressSnapshot {
   // Exclude empty lessons (totalWords === 0) from progression & gating to prevent deadlocks
   const playableLessons = allLessons
@@ -201,6 +221,11 @@ export function resolveLearningProgress(
       chapterState: getEffectiveChapterState(l),
     }))
     .sort((a, b) => a.orderIndex - b.orderIndex);
+
+  const hasAnyRegularProgress = playableLessons.some((l) => l.chapterState !== "upcoming");
+  const isScriptGateActive = Boolean(
+    scriptPhase && !scriptPhase.isCompleted && !scriptPhase.isSkipped && !hasAnyRegularProgress
+  );
 
   const pendingChapterExams = playableLessons.filter(
     (l) => l.chapterState === "ready_for_exam" || l.chapterState === "needs_remediation"
@@ -218,9 +243,11 @@ export function resolveLearningProgress(
 
     const prevPhase = phases.length > 0 ? phases[phases.length - 1] : null;
     const isPhaseUnlocked = prevPhase === null ? true : prevPhase.phaseExamPassed;
+    const displayPhaseNum = getDisplayPhaseNumber(phase.id);
+    const prevDisplayPhaseNum = prevPhase ? getDisplayPhaseNumber(prevPhase.phase.id) : null;
     const phaseLockMessageNl =
-      !isPhaseUnlocked && prevPhase
-        ? `Haal eerst Fasetoets ${prevPhase.phase.id} om Fase ${phase.id} vrij te spelen.`
+      !isPhaseUnlocked && prevPhase && prevDisplayPhaseNum !== null
+        ? `Haal eerst Fasetoets ${prevDisplayPhaseNum} om Fase ${displayPhaseNum} vrij te spelen.`
         : null;
 
     const passedChapters = phaseLessons.filter((l) => l.chapterState === "passed").length;
@@ -234,7 +261,7 @@ export function resolveLearningProgress(
     const phaseExamLockMessageNl = isPhaseExamUnlocked
       ? null
       : isPhaseUnlocked
-        ? `Haal eerst alle ${phaseLessons.length} hoofdstukken van Fase ${phase.id}.`
+        ? `Haal eerst alle ${phaseLessons.length} hoofdstukken van Fase ${displayPhaseNum}.`
         : phaseLockMessageNl;
 
     // Compute per-chapter locks within this phase
@@ -244,6 +271,16 @@ export function resolveLearningProgress(
       // Never retroactively lock chapters the learner has already started or completed
       if (lesson.chapterState !== "upcoming") {
         chapterLocks[lesson.id] = { isLocked: false, reason: null, messageNl: null };
+        continue;
+      }
+
+      // Gate Part 2+ upcoming chapters while Part 1 (Het Schrift) is active for new learners
+      if (isScriptGateActive) {
+        chapterLocks[lesson.id] = {
+          isLocked: true,
+          reason: "script_phase_incomplete",
+          messageNl: "Rond eerst Deel 1 (Het Schrift) af of doe de snelle leestest.",
+        };
         continue;
       }
 
@@ -354,7 +391,17 @@ export function resolveLearningProgress(
     }
   }
 
-  // Priority 3: Earliest unlocked, unpassed phase exam
+  // Priority 3: Part 1 (Het Schrift) when active for learners without prior regular progress
+  if (!primaryAction && isScriptGateActive && scriptPhase?.activeLesson) {
+    primaryAction = {
+      kind: "script_lesson",
+      lesson: scriptPhase.activeLesson,
+      completedCount: scriptPhase.completedCount,
+      totalCount: scriptPhase.totalCount,
+    };
+  }
+
+  // Priority 4: Earliest unlocked, unpassed phase exam
   if (!primaryAction && readyPhaseExams.length > 0) {
     const targetPhase = readyPhaseExams[0];
     const lastLessonInPhase = targetPhase.lessons[targetPhase.lessons.length - 1];
@@ -450,6 +497,10 @@ export function resolveLearningProgress(
         activeLessonId = primaryAction.lesson.id;
         targetPhaseId = findPhaseForOrder(primaryAction.lesson.orderIndex)?.id ?? null;
         break;
+      case "script_lesson":
+        activeLessonId = null;
+        targetPhaseId = null;
+        break;
       case "completed":
         targetPhaseId = phases[phases.length - 1]?.phase.id ?? null;
         break;
@@ -475,5 +526,7 @@ export function resolveLearningProgress(
     activeLessonId,
     activePhaseExamKey,
     primaryAction,
+    scriptPhase,
+    isScriptGateActive,
   };
 }

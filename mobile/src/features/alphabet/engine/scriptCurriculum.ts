@@ -20,18 +20,31 @@ export type ScriptLessonId =
   | "script_04_forms_begadkefat"
   | "script_05_vowels_zowe";
 
+export interface ScriptPreviewPair {
+  serto: string;
+  sound: string;
+}
+
 export interface ScriptLessonDefinition {
   id: ScriptLessonId;
   order: number;
+  cefrLevel: "Pre-A1";
   titleNl: string;
+  dashboardTitleNl: string;
   subtitleNl: string;
+  shortActivityNl: string;
+  learningOutcomeNl: string;
+  estimatedMinutes: number;
   sertoPreview: string;
+  previewPairs: ScriptPreviewPair[];
+  previewTotalCount: number;
   targetOrderSyriac: number[];
   cumulativeOrderSyriac: number[];
   mode: "base_letters" | "forms_and_variants" | "vowels";
 }
 
 export const SCRIPT_PASS_THRESHOLD_PCT = 80;
+export const SCRIPT_PLACEMENT_PASS_PCT = 80;
 
 /**
  * Five progressive, bite-sized script lessons placed before Part 1 vocabulary chapters:
@@ -43,9 +56,21 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_01_letters_a",
     order: 1,
+    cefrLevel: "Pre-A1",
     titleNl: "Letters: Olaf – Zay",
+    dashboardTitleNl: "Je eerste 7 letters",
     subtitleNl: "7 basisletters · korte rondes",
+    shortActivityNl: "Luister, herken en oefen je eerste letters",
+    learningOutcomeNl: "Herken en spreek de eerste 7 Serto-letters uit.",
+    estimatedMinutes: 2,
     sertoPreview: "ܐ ܒ ܓ ܕ ܗ ܘ ܙ",
+    previewPairs: [
+      { serto: "ܐ", sound: "a" },
+      { serto: "ܒ", sound: "b" },
+      { serto: "ܓ", sound: "g" },
+      { serto: "ܕ", sound: "d" },
+    ],
+    previewTotalCount: 7,
     targetOrderSyriac: [1, 2, 4, 7, 9, 10, 11],
     cumulativeOrderSyriac: [],
     mode: "base_letters",
@@ -53,9 +78,21 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_02_letters_b",
     order: 2,
+    cefrLevel: "Pre-A1",
     titleNl: "Letters: Ḥeṯ – Semkaṯ",
+    dashboardTitleNl: "De volgende 8 letters",
     subtitleNl: "8 basisletters · + herhaling",
+    shortActivityNl: "Leer 8 nieuwe letters met directe herhaling",
+    learningOutcomeNl: "Leer de volgende 8 basisletters met directe herhaling.",
+    estimatedMinutes: 3,
     sertoPreview: "ܚ ܛ ܝ ܟ ܠ ܡ ܢ ܣ",
+    previewPairs: [
+      { serto: "ܚ", sound: "ḥ" },
+      { serto: "ܛ", sound: "ṭ" },
+      { serto: "ܝ", sound: "y" },
+      { serto: "ܟ", sound: "k" },
+    ],
+    previewTotalCount: 8,
     targetOrderSyriac: [13, 14, 15, 16, 18, 19, 20, 21],
     cumulativeOrderSyriac: [1, 2, 4, 7, 9, 10, 11],
     mode: "base_letters",
@@ -63,9 +100,21 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_03_letters_c",
     order: 3,
+    cefrLevel: "Pre-A1",
     titleNl: "Letters: Ce – Taw",
+    dashboardTitleNl: "De laatste 7 letters",
     subtitleNl: "7 basisletters · + herhaling",
+    shortActivityNl: "Maak het basisalfabet van 22 letters compleet",
+    learningOutcomeNl: "Maak het volledige basisalfabet van 22 letters compleet.",
+    estimatedMinutes: 3,
     sertoPreview: "ܥ ܦ ܨ ܩ ܪ ܫ ܬ",
+    previewPairs: [
+      { serto: "ܥ", sound: "c" },
+      { serto: "ܦ", sound: "f" },
+      { serto: "ܨ", sound: "ṣ" },
+      { serto: "ܩ", sound: "q" },
+    ],
+    previewTotalCount: 7,
     targetOrderSyriac: [22, 23, 25, 26, 27, 28, 30],
     cumulativeOrderSyriac: [1, 2, 4, 7, 9, 10, 11, 13, 14, 15, 16, 18, 19, 20, 21],
     mode: "base_letters",
@@ -73,9 +122,21 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_04_forms_begadkefat",
     order: 4,
+    cefrLevel: "Pre-A1",
     titleNl: "Vormen & Begadkefat",
+    dashboardTitleNl: "Vormen & klankvarianten",
     subtitleNl: "Verbinden & 9 klankvarianten",
+    shortActivityNl: "Herken verbonden letters en 9 klankvarianten",
+    learningOutcomeNl: "Begrijp verbindingsvormen van rechts naar links en 9 klankvarianten.",
+    estimatedMinutes: 3,
     sertoPreview: "ܒ݂ ܓܼ ܔ ܕ݂ ܙ̰ ܟܼ ܦ݁ ܫ̰ ܬܼ",
+    previewPairs: [
+      { serto: "ܒ݂", sound: "v" },
+      { serto: "ܓܼ", sound: "ġ" },
+      { serto: "ܟܼ", sound: "x" },
+      { serto: "ܦ݁", sound: "p" },
+    ],
+    previewTotalCount: 9,
     targetOrderSyriac: [3, 5, 6, 8, 12, 17, 24, 29, 31],
     cumulativeOrderSyriac: [2, 4, 7, 16, 23, 30],
     mode: "forms_and_variants",
@@ -83,9 +144,21 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
   {
     id: "script_05_vowels_zowe",
     order: 5,
+    cefrLevel: "Pre-A1",
     titleNl: "Klinkers (Zow'e)",
+    dashboardTitleNl: "Klinkers lezen (Zow'e)",
     subtitleNl: "7 Surayt-klinkers op dragerletter",
+    shortActivityNl: "Lees de 7 klinkertekens op een dragerletter",
+    learningOutcomeNl: "Lees de 7 Surayt-klinkertekens en begin direct met echte woorden.",
+    estimatedMinutes: 2,
     sertoPreview: "ܒܰ ܒܳ ܒܶ ܒܷ ܒܝ ܒܘ",
+    previewPairs: [
+      { serto: "ܒܰ", sound: "a" },
+      { serto: "ܒܳ", sound: "o" },
+      { serto: "ܒܶ", sound: "e" },
+      { serto: "ܒܝ", sound: "i" },
+    ],
+    previewTotalCount: 7,
     targetOrderSyriac: [],
     cumulativeOrderSyriac: [],
     mode: "vowels",

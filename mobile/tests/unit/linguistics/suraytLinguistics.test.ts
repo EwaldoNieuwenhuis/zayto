@@ -9,9 +9,11 @@ import {
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 describe("suraytLinguistics", () => {
-  test("cleanSertoDisplay strips grammatical annotations such as (ܐܬܹ)", () => {
+  test("cleanSertoDisplay strips grammatical annotations such as (ܐܬܹ) and stray Roman numerals", () => {
     expect(cleanSertoDisplay("ܣܰܟܺܝܢܐ (ܐܬܹ)")).toBe("ܣܰܟܺܝܢܐ");
     expect(cleanSertoDisplay("ܫܠܳܡܐ")).toBe("ܫܠܳܡܐ");
+    expect(cleanSertoDisplay("ܐܳܠܰܦܒܶܝܬ I")).toBe("ܐܳܠܰܦܒܶܝܬ");
+    expect(cleanSertoDisplay("ܒܰܝܬܐ II")).toBe("ܒܰܝܬܐ");
   });
 
   test("cleanLatinDisplay strips dictionary annotations such as (f.)", () => {

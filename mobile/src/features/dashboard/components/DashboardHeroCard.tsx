@@ -11,16 +11,25 @@ import {
   RotateCcw,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { LearningNextAction } from "../../../engine/learningProgress";
-import { getLessonRoundMeta, getShortLessonTitle } from "../../../engine/learningPathMeta";
+import {
+  estimateRoundMinutes,
+  getDisplayPhaseNumber,
+  getLessonRoundMeta,
+  getShortLessonTitle,
+} from "../../../engine/learningPathMeta";
 import { LessonWithProgress } from "../../../core/db/repositories";
+import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
 
 interface DashboardHeroCardProps {
   action: LearningNextAction;
   onOpenLesson: (lessonId: string, query?: string) => void;
   onOpenExam: (examKey: string) => void;
   onOpenReview: () => void;
+  onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
+  onOpenScriptPlacement: () => void;
 }
 
 function formatRemaining(sec: number): string {
@@ -35,6 +44,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
   onOpenLesson,
   onOpenExam,
   onOpenReview,
+  onOpenScriptLesson,
+  onOpenScriptPlacement,
 }) => {
   const theme = useSuryoyeTheme();
 
@@ -176,8 +187,84 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
         </View>
       );
 
+    case "script_lesson": {
+      const { lesson, completedCount, totalCount } = action;
+      const pct = Math.round((completedCount / Math.max(1, totalCount)) * 100);
+
+      return (
+        <View
+          style={[styles.heroCard, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
+        >
+          <Pressable
+            onPress={() => onOpenScriptLesson(lesson.id)}
+            style={({ pressed }) => ({
+              opacity: pressed ? 0.94 : 1,
+              transform: [{ scale: pressed ? 0.985 : 1 }],
+            })}
+          >
+            <View style={styles.heroTopRow}>
+              <Text style={styles.heroKicker}>DEEL 1 · HET SCHRIFT</Text>
+              <View style={styles.heroPill}>
+                <Text style={styles.heroPillText}>{lesson.cefrLevel}</Text>
+              </View>
+            </View>
+
+            <Text style={styles.scriptHeroPreview} numberOfLines={1}>
+              {padSertoText(lesson.sertoPreview)}
+            </Text>
+
+            <Text style={styles.heroMainTitle} numberOfLines={1}>
+              {lesson.titleNl}
+            </Text>
+            <Text style={styles.heroScriptOutcome} numberOfLines={2}>
+              {lesson.learningOutcomeNl}
+            </Text>
+
+            <View style={styles.heroProgressWrap}>
+              <View style={styles.heroProgressTrack}>
+                <View style={[styles.heroProgressFill, { width: `${Math.max(8, pct)}%` }]} />
+              </View>
+              <Text style={styles.heroProgressMeta}>
+                Les {lesson.order} van {totalCount} · ± {lesson.estimatedMinutes} min
+              </Text>
+            </View>
+
+            <View style={styles.heroFooterRow}>
+              <Text style={styles.heroHint} numberOfLines={1}>
+                {lesson.subtitleNl}
+              </Text>
+              <View style={styles.heroCtaBtn}>
+                <Text style={[styles.heroCtaText, { color: theme.primary }]}>
+                  {completedCount > 0 ? "Ga verder" : "Start met letters"}
+                </Text>
+                <ArrowRight size={15} color={theme.primary} />
+              </View>
+            </View>
+          </Pressable>
+
+          <Pressable
+            onPress={onOpenScriptPlacement}
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.secondaryEscapeRow,
+              {
+                borderTopColor: "rgba(255, 255, 255, 0.2)",
+                opacity: pressed ? 0.72 : 1,
+              },
+            ]}
+          >
+            <Text style={styles.secondaryEscapeText} numberOfLines={1}>
+              Ik kan al Serto lezen · Snelle check
+            </Text>
+            <ArrowRight size={13} color="rgba(255, 255, 255, 0.9)" />
+          </Pressable>
+        </View>
+      );
+    }
+
     case "phase_exam": {
       const darkInk = "#231F1C";
+      const displayPhaseNum = getDisplayPhaseNumber(action.phase.id);
       const targetRoute = action.needsRemediation
         ? () =>
             onOpenLesson(
@@ -199,8 +286,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 <Award size={14} color={darkInk} />
                 <Text style={[styles.heroKicker, { color: "rgba(35, 31, 28, 0.8)" }]}>
                   {action.needsRemediation
-                    ? `FASETOETS ${action.phase.id} · FOUTEN OEFENEN`
-                    : `FASETOETS ${action.phase.id} KLAAR`}
+                    ? `FASETOETS ${displayPhaseNum} · FOUTEN OEFENEN`
+                    : `FASETOETS ${displayPhaseNum} KLAAR`}
                 </Text>
               </View>
               <View style={[styles.heroPill, { backgroundColor: "rgba(35, 31, 28, 0.14)" }]}>
@@ -211,7 +298,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             </View>
 
             <Text style={[styles.heroMainTitle, { color: darkInk }]} numberOfLines={2}>
-              Fase {action.phase.id} · {action.phase.title}
+              Fase {displayPhaseNum} · {action.phase.title}
             </Text>
             <Text
               style={[styles.heroSubText, { color: "rgba(35, 31, 28, 0.82)" }]}
@@ -365,6 +452,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
     case "lesson": {
       const { lesson } = action;
       const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
+      const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
+      const estMinutes = estimateRoundMinutes(lesson.totalWords, lesson.learnedWords, 4);
 
       return (
         <Pressable
@@ -398,7 +487,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           />
 
           <Text style={styles.heroTitleNl} numberOfLines={1}>
-            {lesson.titleNl}
+            Les {lesson.orderIndex} · {shortTitle}
           </Text>
 
           <View style={styles.heroProgressWrap}>
@@ -406,14 +495,15 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               <View style={[styles.heroProgressFill, { width: `${lesson.progressPercent}%` }]} />
             </View>
             <Text style={styles.heroProgressMeta}>
-              Ronde {roundMeta.currentRound}/{roundMeta.totalRounds} · {lesson.learnedWords}/
-              {lesson.totalWords}
+              Ronde {roundMeta.currentRound} van {roundMeta.totalRounds} · ± {estMinutes} min
             </Text>
           </View>
 
           <View style={styles.heroFooterRow}>
             <Text style={styles.heroHint} numberOfLines={1}>
-              {lesson.locationTheme}
+              {lesson.learnedWords > 0
+                ? `${lesson.learnedWords} van ${lesson.totalWords} woorden`
+                : `${lesson.totalWords} nieuwe woorden`}
             </Text>
             <View style={styles.heroCtaBtn}>
               <Text style={[styles.heroCtaText, { color: theme.primary }]}>
@@ -548,6 +638,25 @@ const styles = StyleSheet.create({
     color: "rgba(255, 255, 255, 0.86)",
     marginTop: 4,
     marginBottom: 16,
+  },
+  scriptHeroPreview: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: 28,
+    lineHeight: 42,
+    color: "#FFFFFF",
+    paddingHorizontal: 6,
+    includeFontPadding: true,
+    writingDirection: "rtl",
+    textAlign: "right",
+    marginTop: 2,
+    marginBottom: 6,
+  },
+  heroScriptOutcome: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 13,
+    lineHeight: 19,
+    color: "rgba(255, 255, 255, 0.86)",
+    marginTop: 4,
   },
   heroTitleNl: {
     fontFamily: "NotoSans-Bold",

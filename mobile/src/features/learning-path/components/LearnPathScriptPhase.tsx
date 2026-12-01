@@ -10,18 +10,18 @@ interface LearnPathScriptPhaseProps {
   summary: ScriptPhaseSummary;
   onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
   onOpenAlphabetHub: () => void;
-  onToggleSkipped: (skipped: boolean) => void;
+  onOpenPlacement: () => void;
 }
 
 /**
- * Guided Western Syriac (Serto) script section placed directly above Part 1 on the Learning Path.
- * Collapses into a compact summary strip once completed or skipped so Part 1 stays above the fold.
+ * Guided Western Syriac (Serto) script section placed as Part 1 (Pre-A1) on the Learning Path.
+ * Collapses into a compact summary strip once completed or passed via placement check.
  */
 export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   summary,
   onOpenScriptLesson,
   onOpenAlphabetHub,
-  onToggleSkipped,
+  onOpenPlacement,
 }) => {
   const theme = useSuryoyeTheme();
   const isCollapsedByDefault = summary.isCompleted || summary.isSkipped;
@@ -60,12 +60,12 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
           </View>
           <View style={styles.collapsedTextWrap}>
             <Text style={[styles.collapsedTitle, { color: theme.textPrimary }]}>
-              Het Schrift · Olafbeṯ
+              Deel 1 · Het Schrift (Pre-A1)
             </Text>
             <Text style={[styles.collapsedSub, { color: theme.textSecondary }]}>
               {summary.isCompleted
                 ? `${summary.completedCount}/${summary.totalCount} schriftlessen behaald`
-                : `Overgeslagen · ${summary.completedCount}/${summary.totalCount} behaald`}
+                : `Vrijgesteld via leestest · ${summary.completedCount}/${summary.totalCount} behaald`}
             </Text>
           </View>
           <ChevronDown size={18} color={theme.textMuted} />
@@ -79,26 +79,14 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           <Text style={[styles.sectionKicker, { color: theme.primary }]}>
-            HET SCHRIFT · OLAFBEṮ
+            DEEL 1 · HET SCHRIFT (PRE-A1)
           </Text>
           <Text style={[styles.sectionSub, { color: theme.textSecondary }]}>
-            Leer eerst de letters en klinkers lezen ({summary.completedCount}/{summary.totalCount})
+            Fase 1 · Letters & klinkers ({summary.completedCount}/{summary.totalCount})
           </Text>
         </View>
 
         <View style={styles.headerActions}>
-          {summary.isSkipped && !summary.isCompleted && (
-            <Pressable
-              onPress={() => {
-                Haptics.selectionAsync();
-                onToggleSkipped(false);
-              }}
-              hitSlop={8}
-              style={styles.headerLinkBtn}
-            >
-              <Text style={[styles.headerLinkText, { color: theme.primary }]}>Hervatten</Text>
-            </Pressable>
-          )}
           {isCollapsedByDefault ? (
             <Pressable
               onPress={() => {
@@ -115,12 +103,12 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
             <Pressable
               onPress={() => {
                 Haptics.selectionAsync();
-                onToggleSkipped(true);
+                onOpenPlacement();
               }}
               hitSlop={8}
               style={styles.headerLinkBtn}
             >
-              <Text style={[styles.headerLinkText, { color: theme.textMuted }]}>Overslaan</Text>
+              <Text style={[styles.headerLinkText, { color: theme.primary }]}>Ik kan dit al</Text>
             </Pressable>
           )}
         </View>

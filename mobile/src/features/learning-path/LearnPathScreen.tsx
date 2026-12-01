@@ -23,7 +23,11 @@ import {
   wordRepository,
 } from "../../core/db/repositories";
 import { WordRow } from "../../db/schema";
-import { getLessonRoundMeta, getShortLessonTitle } from "../../engine/learningPathMeta";
+import {
+  getDisplayPhaseNumber,
+  getLessonRoundMeta,
+  getShortLessonTitle,
+} from "../../engine/learningPathMeta";
 import { LearningProgressSnapshot, resolveLearningProgress } from "../../engine/learningProgress";
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { ChapterActionModal } from "./components/ChapterActionModal";
@@ -35,17 +39,25 @@ import {
   ScriptPhaseSummary,
 } from "../alphabet/engine/scriptCurriculum";
 
-function readLearnPathSnapshot(): LearningProgressSnapshot {
+function readLearnPathSnapshot(scriptSummary: ScriptPhaseSummary): LearningProgressSnapshot {
   const lessons = lessonRepository.getAllWithProgress();
   const examResults = examRepository.getAllResults();
   const activeSessions = examRepository.getActiveSessionSummaries();
-  return resolveLearningProgress(lessons, examResults, activeSessions);
+  return resolveLearningProgress(lessons, examResults, activeSessions, Date.now(), scriptSummary);
 }
 
 export default function LearnPathScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const [progress, setProgress] = useState<LearningProgressSnapshot>(() => readLearnPathSnapshot());
+  const [scriptSummary, setScriptSummary] = useState<ScriptPhaseSummary>(() =>
+    resolveScriptPhaseSummary(
+      studyContentRepository.getScriptLessonProgress(),
+      studyContentRepository.isScriptPhaseSkipped()
+    )
+  );
+  const [progress, setProgress] = useState<LearningProgressSnapshot>(() =>
+    readLearnPathSnapshot(scriptSummary)
+  );
 
   const [selectedChapter, setSelectedChapter] = useState<LessonWithProgress | null>(null);
   const [wordListMode, setWordListMode] = useState(false);
@@ -55,12 +67,6 @@ export default function LearnPathScreen() {
   );
   const [completedReadingIds, setCompletedReadingIds] = useState<Set<string>>(() =>
     studyContentRepository.getCompletedReadingIds()
-  );
-  const [scriptSummary, setScriptSummary] = useState<ScriptPhaseSummary>(() =>
-    resolveScriptPhaseSummary(
-      studyContentRepository.getScriptLessonProgress(),
-      studyContentRepository.isScriptPhaseSkipped()
-    )
   );
 
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -105,16 +111,15 @@ export default function LearnPathScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      const next = readLearnPathSnapshot();
+      const nextScriptSummary = resolveScriptPhaseSummary(
+        studyContentRepository.getScriptLessonProgress(),
+        studyContentRepository.isScriptPhaseSkipped()
+      );
+      const next = readLearnPathSnapshot(nextScriptSummary);
+      setScriptSummary(nextScriptSummary);
       setProgress(next);
       setAlphabetQuizBest(studyContentRepository.getAlphabetQuizBestScore());
       setCompletedReadingIds(studyContentRepository.getCompletedReadingIds());
-      setScriptSummary(
-        resolveScriptPhaseSummary(
-          studyContentRepository.getScriptLessonProgress(),
-          studyContentRepository.isScriptPhaseSkipped()
-        )
-      );
       if (next.activeLessonId && !hasAutoScrolledRef.current) {
         const activeLesson = next.phases
           .flatMap((p) => p.lessons)
@@ -145,6 +150,25 @@ export default function LearnPathScreen() {
     const lockInfo = progress.chapterLocks[lesson.id];
     if (lockInfo?.isLocked) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      if (lockInfo.reason === "script_phase_incomplete") {
+        Alert.alert(
+          "Rond eerst Deel 1 af",
+          lockInfo.messageNl ?? "Leer eerst het Serto-schrift lezen of doe de snelle leestest.",
+          [
+            { text: "Annuleren", style: "cancel" },
+            {
+              text: "Snelle leestest",
+              onPress: () => router.push("/alphabet/practice?mode=placement" as any),
+            },
+            {
+              text: "Start Het Schrift",
+              onPress: () =>
+                handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
+            },
+          ]
+        );
+        return;
+      }
       Alert.alert(
         "Hoofdstuk vergrendeld",
         lockInfo.messageNl ?? "Rond eerst je vorige stap af om dit hoofdstuk vrij te spelen."
@@ -198,11 +222,9 @@ export default function LearnPathScreen() {
     router.push(`/alphabet/lesson/${lessonId}` as any);
   };
 
-  const handleToggleScriptSkipped = (skipped: boolean) => {
-    studyContentRepository.setScriptPhaseSkipped(skipped);
-    setScriptSummary(
-      resolveScriptPhaseSummary(studyContentRepository.getScriptLessonProgress(), skipped)
-    );
+  const handleOpenPlacement = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push("/alphabet/practice?mode=placement" as any);
   };
 
   const closeModal = () => {
@@ -233,7 +255,7 @@ export default function LearnPathScreen() {
             Haptics.selectionAsync();
             router.push("/alphabet" as any);
           }}
-          onToggleSkipped={handleToggleScriptSkipped}
+          onOpenPlacement={handleOpenPlacement}
         />
 
         {progress.phases.map((phaseSummary) => {
@@ -249,6 +271,9 @@ export default function LearnPathScreen() {
             isPhaseExamUnlocked,
             phaseExamLockMessageNl,
           } = phaseSummary;
+          const displayPhaseNum = getDisplayPhaseNumber(phase.id);
+          const isPhaseLockedForDisplay =
+            !isPhaseUnlocked || (phase.id === 1 && progress.isScriptGateActive);
           const isPhaseExamActive = progress.activePhaseExamKey === phaseExamKey;
           const lastPhaseLessonId = phaseLessons[phaseLessons.length - 1]?.id ?? "";
 
@@ -263,17 +288,17 @@ export default function LearnPathScreen() {
             >
               {phase.id === 1 && (
                 <Text style={[styles.partHeader, { color: theme.primary }]}>
-                  DEEL 1 · BASISCURSUS (A1–A2)
+                  DEEL 2 · BASISCURSUS (A1–A2)
                 </Text>
               )}
               {phase.id === 5 && (
                 <Text style={[styles.partHeader, { color: theme.primary }]}>
-                  DEEL 2 · VERDIEPING (B1–B2)
+                  DEEL 3 · VERDIEPING (B1–B2)
                 </Text>
               )}
               <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
-                FASE {phase.id} · {phase.title.toUpperCase()}
-                {!isPhaseUnlocked ? " · VERGRENDELD" : ""}
+                FASE {displayPhaseNum} · {phase.title.toUpperCase()}
+                {isPhaseLockedForDisplay ? " · VERGRENDELD" : ""}
               </Text>
 
               {phaseLessons.map((lesson, idx) => {
@@ -625,7 +650,7 @@ export default function LearnPathScreen() {
                     >
                       <View style={styles.activeTextWrap}>
                         <Text style={[styles.activeTitle, { color: "#231F1C" }]} numberOfLines={1}>
-                          Fasetoets {phase.id} · {phase.title}
+                          Fasetoets {displayPhaseNum} · {phase.title}
                         </Text>
                         <Text
                           style={[styles.activeSubtitle, { color: "rgba(35, 31, 28, 0.8)" }]}
@@ -673,7 +698,7 @@ export default function LearnPathScreen() {
                           },
                         ]}
                       >
-                        Fasetoets {phase.id} · {phase.title}
+                        Fasetoets {displayPhaseNum} · {phase.title}
                       </Text>
 
                       {phasePassed ? (

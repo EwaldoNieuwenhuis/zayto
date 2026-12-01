@@ -30,6 +30,8 @@ export interface DualScriptTextProps {
   align?: "auto" | "left" | "right" | "center";
   /** Override the global scriptMode for specific exercises */
   forceMode?: ScriptDisplayMode;
+  /** Which script renders as the primary heading in 'dual' mode */
+  scriptPriority?: "serto_first" | "latin_first";
   /** Allow tapping to toggle between script modes */
   interactiveToggle?: boolean;
   /** Strip raw dictionary annotations like (m.) / (f.) from Latin display */
@@ -60,6 +62,7 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
   subtitleColor,
   align = "auto",
   forceMode,
+  scriptPriority = "serto_first",
   cleanAnnotations = true,
   style,
   containerStyle,
@@ -96,6 +99,8 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
   const paddedSerto = effectiveSerto ? padSertoText(effectiveSerto) : "";
 
   const sertoStyle = getSertoTextStyle(variant, bold);
+  const sertoSubVariant = subtitleVariant ?? SUBTITLE_VARIANT_MAP[variant];
+  const sertoSubStyle = getSertoTextStyle(sertoSubVariant, false);
   const latPrimaryStyle = getLatinTextStyle(variant, bold);
   const latSubVariant = subtitleVariant ?? SUBTITLE_VARIANT_MAP[variant];
   const latSubStyle = getLatinTextStyle(latSubVariant, false);
@@ -132,6 +137,49 @@ export const DualScriptText: React.FC<DualScriptTextProps> = ({
         >
           {displayLatin}
         </Text>
+      );
+    }
+
+    if (scriptPriority === "latin_first" && displayLatin) {
+      return (
+        <View
+          style={[
+            {
+              maxWidth: "100%",
+              alignItems:
+                align === "center" ? "center" : align === "right" ? "flex-end" : "flex-start",
+            },
+            containerStyle,
+          ]}
+        >
+          <Text
+            style={[
+              latPrimaryStyle,
+              {
+                color: color ?? theme.textPrimary,
+                textAlign: align === "center" ? "center" : "left",
+              },
+              style,
+            ]}
+          >
+            {displayLatin}
+          </Text>
+
+          {paddedSerto ? (
+            <Text
+              style={[
+                sertoSubStyle,
+                {
+                  color: subtitleColor ?? theme.textSecondary,
+                  marginTop: 2,
+                  textAlign: align === "center" ? "center" : "right",
+                },
+              ]}
+            >
+              {paddedSerto}
+            </Text>
+          ) : null}
+        </View>
       );
     }
 

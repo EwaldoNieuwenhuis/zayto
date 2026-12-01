@@ -7,6 +7,11 @@ function escapeLikePattern(value: string): string {
 }
 
 export class WordRepository extends BaseRepository {
+  getTotalWordCount(): number {
+    const row = this.db.select({ count: sql<number>`count(*)` }).from(words).get();
+    return row?.count ?? 0;
+  }
+
   getByIds(wordIds: string[]): WordRow[] {
     if (!wordIds.length) return [];
     return this.db.select().from(words).where(inArray(words.id, wordIds)).all();

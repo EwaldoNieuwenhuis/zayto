@@ -10,6 +10,7 @@
 | ADR-006 | Conjunctive Exam Scoring (`>= 80%` Overall AND `>= 60%` per Pillar) | Accepted |
 | ADR-007 | Defense-in-Depth Proctoring with 350ms Split-Screen Grace Window & Effort-Gated Retry | Accepted |
 | ADR-008 | Hybrid SM-2/FSRS with Multi-Channel Mastery Gate & Local A/B Shadowing instead of ASR/ML | Accepted |
+| ADR-009 | Unified Part 1 (Het Schrift · Pre-A1) Progression & 80% Placement Gate | Accepted |
 
 ---
 
@@ -62,3 +63,11 @@
   2. Upgraded SQLite + Drizzle ORM non-destructively to Schema v2 (`PRAGMA user_version = 2`, `content_version = 4`) via idempotent `ensureSchemaV2()` and `withTransactionSync` UPSERTs, adding `alphabet_letters` (with explicit `audio_kind: "letter_name" | "example_word"` and `audio_example_label`), `alphabet_vowels`, `grammar_sections`, `culture_notes`, `reading_texts`, and `lesson_exercises` while preserving all user SRS/exam tables.
   3. Kept all 2,652 core offline MP3s (~114 MB) dynamically staged during Android builds via `scraper/bundle_offline_audio.py` (0 MB committed in Git) with `AlphabetRepository` and `StudyContentRepository` as 100% Drizzle ORM access layers.
 - **Consequences:** Complete offline Dutch Surayt curriculum (24 chapters, 31 letters, 20 vowels, 10 Qëryono stories, 1,222 Surcofo verb forms) with zero user-progress loss on upgrade and transparent distinction between letter-name and example-word audio.
+
+## ADR-009: Unified Part 1 (Het Schrift · Pre-A1) Progression & 80% Placement Gate
+- **Context:** Previously, the 5-lesson Serto script track sat outside `resolveLearningProgress()` as a small white card above a much larger red `Les 1: Alfabet I` hero card (`0/24` progress strip above 4 segments), creating two competing tracks, visual hierarchy inversion, naming overlap, and accidental bypassing of the script before vocabulary chapters.
+- **Decision:**
+  1. Promote *Het Schrift* into Part 1 (`Pre-A1`) inside `resolveLearningProgress()` (`kind: "script_lesson"`), gating upcoming regular chapters behind `script_phase_incomplete` for brand-new learners without retroactively locking learners who already started regular chapters.
+  2. Replace the 1-tap `Overslaan` skip with an interactive 10-question placement check (`AlphabetPracticeScreen?mode=placement`, `>= 80%` threshold) accessible from both the Start hero card and the Learning Path.
+  3. Shift display phase numbers (`getDisplayPhaseNumber(phase.id) => phase.id + 1`) so Part 2 (`Basis`, `A1`) through Part 3 (`Maatschappij`, `B2`) follow Part 1 cleanly while keeping internal `phase_1..phase_6` SQLite exam keys unchanged.
+- **Consequences:** Single primary CTA on Start, matching phase-level segment progress (`0/5 lessen` or `passedChapters/totalChapters`), honest empty state on the Review tile, progressive greeting scaffolding (`latin_first` -> `serto_first`), and zero breaking SQLite migrations.

@@ -5,6 +5,10 @@ import {
   LessonWithProgress,
 } from "../../../src/core/db/repositories";
 import { resolveLearningProgress } from "../../../src/engine/learningProgress";
+import {
+  resolveScriptPhaseSummary,
+  ScriptPhaseSummary,
+} from "../../../src/features/alphabet/engine/scriptCurriculum";
 
 function makeLesson(
   orderIndex: number,
@@ -516,5 +520,46 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(afterSnap.phases[4].isPhaseUnlocked).toBe(true);
     expect(afterSnap.chapterLocks["lesson_17"].isLocked).toBe(false);
     expect(afterSnap.chapterLocks["lesson_18"].isLocked).toBe(true);
+  });
+
+  test("21. Active Part 1 (Het Schrift) promotes script_lesson as primaryAction and gates upcoming Chapter 1", () => {
+    const lessons = makeCourse16();
+    const scriptPhase: ScriptPhaseSummary = resolveScriptPhaseSummary({}, false);
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000, scriptPhase);
+
+    expect(snap.isScriptGateActive).toBe(true);
+    expect(snap.primaryAction?.kind).toBe("script_lesson");
+    if (snap.primaryAction?.kind === "script_lesson") {
+      expect(snap.primaryAction.lesson.id).toBe("script_01_letters_a");
+      expect(snap.primaryAction.completedCount).toBe(0);
+      expect(snap.primaryAction.totalCount).toBe(5);
+    }
+    expect(snap.chapterLocks["lesson_01"]).toMatchObject({
+      isLocked: true,
+      reason: "script_phase_incomplete",
+    });
+  });
+
+  test("22. Backwards compatibility: learners with existing Chapter 1 progress are never locked out by script gate", () => {
+    const lessons = makeCourse16({ 1: { learnedWords: 2, totalWords: 10 } });
+    const scriptPhase: ScriptPhaseSummary = resolveScriptPhaseSummary({}, false);
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000, scriptPhase);
+
+    expect(snap.isScriptGateActive).toBe(false);
+    expect(snap.chapterLocks["lesson_01"].isLocked).toBe(false);
+    expect(snap.primaryAction?.kind).toBe("lesson");
+    if (snap.primaryAction?.kind === "lesson") {
+      expect(snap.primaryAction.lesson.id).toBe("lesson_01");
+    }
+  });
+
+  test("23. Passing placement check (isSkipped = true) or completing all 5 script lessons unlocks Chapter 1", () => {
+    const lessons = makeCourse16();
+    const skippedScript: ScriptPhaseSummary = resolveScriptPhaseSummary({}, true);
+    const snapSkipped = resolveLearningProgress(lessons, {}, [], 1_000_000, skippedScript);
+
+    expect(snapSkipped.isScriptGateActive).toBe(false);
+    expect(snapSkipped.chapterLocks["lesson_01"].isLocked).toBe(false);
+    expect(snapSkipped.primaryAction?.kind).toBe("lesson");
   });
 });
