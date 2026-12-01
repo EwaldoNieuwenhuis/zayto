@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
       target: dev
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     environment:
       # Set REACT_NATIVE_PACKAGER_HOSTNAME in a local .env to your LAN IP for physical devices
       REACT_NATIVE_PACKAGER_HOSTNAME: ${REACT_NATIVE_PACKAGER_HOSTNAME:-localhost}

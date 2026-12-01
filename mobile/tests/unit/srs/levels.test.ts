@@ -1,4 +1,9 @@
-import { getLevelProgress, getTierForLevel, xpStepForLevel } from "../../../src/engine/levels";
+import {
+  getLevelProgress,
+  getTierForLevel,
+  totalXpForLevel,
+  xpStepForLevel,
+} from "../../../src/engine/levels";
 
 describe("Level Engine", () => {
   test("starts at level 1 with 0 XP", () => {
@@ -21,5 +26,16 @@ describe("Level Engine", () => {
     expect(getTierForLevel(7).titleSuraytLat).toBe("Mšamšono");
     expect(getTierForLevel(11).titleSuraytLat).toBe("Sofro");
     expect(getTierForLevel(16).titleSuraytLat).toBe("Malfono");
+  });
+
+  test("totalXpForLevel round-trips cleanly with getLevelProgress for levels 1..25", () => {
+    expect(totalXpForLevel(0)).toBe(0);
+    expect(totalXpForLevel(1)).toBe(0);
+    for (let lvl = 1; lvl <= 25; lvl++) {
+      const xp = totalXpForLevel(lvl);
+      const prog = getLevelProgress(xp);
+      expect(prog.level).toBe(lvl);
+      expect(prog.xpIntoLevel).toBe(0);
+    }
   });
 });

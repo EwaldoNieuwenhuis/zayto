@@ -13,25 +13,14 @@ import {
   generatePhaseExam,
 } from "../../../engine/examEngine";
 import { LEARNING_PHASES } from "../../../engine/learningPathMeta";
+import { resolveLearningProgress } from "../../../engine/learningProgress";
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
+import { checkExamAccess, parseStrictExamKey } from "../examAccessGuard";
 
 const PER_QUESTION_TIMEOUT_SEC = 30;
 export const MAX_AUDIO_PLAYS_PER_QUESTION = 2;
-
-function parseExamKey(rawKey: string): {
-  examType: ExamType;
-  targetId: string;
-} | null {
-  if (rawKey.startsWith("chapter_")) {
-    return { examType: "chapter", targetId: rawKey.slice("chapter_".length) };
-  }
-  if (rawKey.startsWith("phase_")) {
-    return { examType: "phase", targetId: rawKey.slice("phase_".length) };
-  }
-  return null;
-}
 
 function resolveTargetLessonId(examType: ExamType, targetId: string): string {
   if (examType === "chapter") return targetId;
@@ -40,10 +29,11 @@ function resolveTargetLessonId(examType: ExamType, targetId: string): string {
 }
 
 export function useExamController(examKey: string) {
-  const parsed = useMemo(() => parseExamKey(examKey), [examKey]);
+  const parsed = useMemo(() => parseStrictExamKey(examKey), [examKey]);
 
   const [loading, setLoading] = useState(true);
   const [needsRemediationGate, setNeedsRemediationGate] = useState(false);
+  const [lockMessageNl, setLockMessageNl] = useState<string | null>(null);
   const [examTitle, setExamTitle] = useState("Toets");
   const [targetLessonId, setTargetLessonId] = useState("");
 
@@ -218,6 +208,18 @@ export function useExamController(examKey: string) {
         }
         return;
       } catch {}
+    }
+
+    const progress = resolveLearningProgress(
+      lessonRepository.getAllWithProgress(),
+      examRepository.getAllResults(),
+      examRepository.getActiveSessionSummaries()
+    );
+    const access = checkExamAccess(parsed, progress);
+    if (!access.allowed) {
+      setLockMessageNl(access.lockMessageNl ?? "Deze toets is nog vergrendeld.");
+      setLoading(false);
+      return;
     }
 
     const generated =
@@ -415,6 +417,7 @@ export function useExamController(examKey: string) {
     loading,
     isActive,
     needsRemediationGate,
+    lockMessageNl,
     examTitle,
     targetLessonId,
     questions,

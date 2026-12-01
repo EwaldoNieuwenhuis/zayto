@@ -63,12 +63,12 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({ letter, on
   if (!letter) return null;
 
   const isRightOnly = letter.joiningType === "right_only";
+  // Ordered strictly Right-to-Left (Einde <- Midden <- Begin, plus Los) to match Syriac writing direction
   const formCards = [
-    { label: "Los", glyph: letter.sertoIsolated, example: "" },
     {
-      label: "Begin",
-      glyph: letter.sertoInitial || letter.sertoIsolated,
-      example: letter.exampleInitialSerto,
+      label: "Einde",
+      glyph: letter.sertoFinal || letter.sertoIsolated,
+      example: letter.exampleFinalSerto,
     },
     {
       label: "Midden",
@@ -76,10 +76,11 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({ letter, on
       example: letter.exampleMedialSerto,
     },
     {
-      label: "Einde",
-      glyph: letter.sertoFinal || letter.sertoIsolated,
-      example: letter.exampleFinalSerto,
+      label: "Begin",
+      glyph: letter.sertoInitial || letter.sertoIsolated,
+      example: letter.exampleInitialSerto,
     },
+    { label: "Los", glyph: letter.sertoIsolated, example: "" },
   ];
 
   return (
@@ -173,7 +174,9 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({ letter, on
               )}
             </View>
 
-            <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>VERBINDINGSVORMEN</Text>
+            <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
+              ← VERBINDINGSVORMEN (RECHTS NAAR LINKS)
+            </Text>
             <View style={styles.formsRow}>
               {formCards.map((form) => (
                 <View

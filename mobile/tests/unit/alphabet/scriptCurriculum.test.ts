@@ -4,23 +4,31 @@ import {
   buildScriptLessonDeck,
   resolveScriptPhaseSummary,
   SCRIPT_LESSONS,
+  ScriptLessonStep,
 } from "../../../src/features/alphabet/engine/scriptCurriculum";
 
 const EXTENDED_ORDERS = new Set([3, 5, 6, 8, 12, 17, 24, 29, 31]);
 
 function buildMockLetters(): AlphabetLetterItem[] {
+  const customNames: Record<number, { nameLat: string; latinChar: string }> = {
+    1: { nameLat: "Olaf", latinChar: "a" },
+    2: { nameLat: "Beṯ", latinChar: "b" },
+    7: { nameLat: "Dolaḏ", latinChar: "d" },
+    13: { nameLat: "Ḥeṯ", latinChar: "ḥ" },
+  };
   return Array.from({ length: 31 }, (_, idx) => {
     const order = idx + 1;
     const isExtended = EXTENDED_ORDERS.has(order);
     const baseChar = String.fromCharCode(0x0710 + (idx % 22));
+    const meta = customNames[order];
     return {
       id: `alpha_${String(order).padStart(2, "0")}`,
       orderSyriac: order,
       orderLatin: order,
-      nameLat: `Letter${order}`,
-      latinChar: `c${order}`,
-      latinUpper: `C${order}`,
-      phoneticValue: `p${order}`,
+      nameLat: meta?.nameLat ?? `Letter${order}`,
+      latinChar: meta?.latinChar ?? `c${order}`,
+      latinUpper: (meta?.latinChar ?? `c${order}`).toUpperCase(),
+      phoneticValue: meta?.latinChar ?? `p${order}`,
       sertoIsolated: isExtended ? `${baseChar}\u0742` : baseChar,
       sertoInitial: `${baseChar}\u0640`,
       sertoMedial: `\u0640${baseChar}\u0640`,
@@ -122,6 +130,20 @@ function buildMockVowels(): AlphabetVowelItem[] {
   ];
 }
 
+function getMaxConsecutiveIntros(steps: readonly ScriptLessonStep[]): number {
+  let maxRun = 0;
+  let current = 0;
+  for (const step of steps) {
+    if (step.kind === "intro") {
+      current += 1;
+      if (current > maxRun) maxRun = current;
+    } else {
+      current = 0;
+    }
+  }
+  return maxRun;
+}
+
 describe("scriptCurriculum", () => {
   test("partitions all 22 classical letters cleanly across lessons 1-3 and 9 variants in lesson 4", () => {
     const l1 = SCRIPT_LESSONS[0].targetOrderSyriac;
@@ -138,26 +160,63 @@ describe("scriptCurriculum", () => {
     expect(new Set(allOrders).size).toBe(31);
   });
 
-  test("builds intro cards and targeted quiz questions while respecting silentMode", () => {
+  test("interleaves micro-loops of at most 3 intro cards before immediate retrieval questions", () => {
     const letters = buildMockLetters();
     const vowels = buildMockVowels();
     const deterministicRng = () => 0.25;
 
-    const silentDeck = buildScriptLessonDeck("script_01_letters_a", letters, vowels, {
-      silentMode: true,
-      rng: deterministicRng,
-    });
-    expect(silentDeck).not.toBeNull();
-    expect(silentDeck?.introCards).toHaveLength(7);
-    expect(silentDeck?.questions.length).toBeGreaterThanOrEqual(8);
-    expect(silentDeck?.questions.every((q) => q.type !== "audio_to_serto")).toBe(true);
+    for (const lesson of SCRIPT_LESSONS) {
+      const deck = buildScriptLessonDeck(lesson.id, letters, vowels, {
+        silentMode: false,
+        rng: deterministicRng,
+      });
+      expect(deck).not.toBeNull();
+      expect(getMaxConsecutiveIntros(deck!.steps)).toBeLessThanOrEqual(3);
+      expect(deck!.totalQuizQuestions).toBe(deck!.questions.length);
+      expect(deck!.steps.length).toBe(deck!.introCards.length + deck!.questions.length);
+    }
+  });
 
-    const audioDeck = buildScriptLessonDeck("script_02_letters_b", letters, vowels, {
-      silentMode: false,
-      rng: deterministicRng,
+  test("enforces phase separation and non-redundant acrophonic/contrast card metadata", () => {
+    const letters = buildMockLetters();
+    const vowels = buildMockVowels();
+
+    const lesson1 = buildScriptLessonDeck("script_01_letters_a", letters, vowels, {
+      silentMode: true,
+      rng: () => 0.25,
     });
-    expect(audioDeck?.introCards).toHaveLength(8);
-    expect(audioDeck?.questions.some((q) => q.type === "audio_to_serto")).toBe(true);
+    expect(lesson1?.introCards).toHaveLength(7);
+    // Lessons 1-3 omit joining forms and full example words to prevent premature overload
+    expect(
+      lesson1?.introCards.every((c) => c.forms === undefined && c.exampleWord === undefined)
+    ).toBe(true);
+    expect(lesson1?.questions.every((q) => q.type !== "audio_to_serto")).toBe(true);
+
+    // Beṯ (order 2): plain Dutch 'b' -> acrophonic highlight, no redundant phonetic mirror, has twin hint
+    const bethCard = lesson1?.introCards.find((c) => c.id === "intro_alpha_02");
+    expect(bethCard?.soundDisplay).toBe("b");
+    expect(bethCard?.acrophonicParts).toEqual({ highlight: "B", rest: "eṯ" });
+    expect(bethCard?.phoneticMirrorNl).toBeNull();
+    expect(bethCard?.contrastHint?.twinSerto).toBe("ܟ");
+
+    // Dolaḏ (order 7): twin contrast with Riš (ܪ)
+    const doladCard = lesson1?.introCards.find((c) => c.id === "intro_alpha_07");
+    expect(doladCard?.contrastHint?.twinSerto).toBe("ܪ");
+
+    // Lesson 2: Ḥeṯ (order 13) gets a concise Dutch throat-sound mirror
+    const lesson2 = buildScriptLessonDeck("script_02_letters_b", letters, vowels, {
+      silentMode: false,
+      rng: () => 0.25,
+    });
+    const hetCard = lesson2?.introCards.find((c) => c.id === "intro_alpha_13");
+    expect(hetCard?.phoneticMirrorNl).toContain("keel");
+    expect(lesson2?.questions.some((q) => q.type === "audio_to_serto")).toBe(true);
+
+    // Lesson 4: includes joining forms for variants
+    const lesson4 = buildScriptLessonDeck("script_04_forms_begadkefat", letters, vowels, {
+      rng: () => 0.3,
+    });
+    expect(lesson4?.introCards.every((c) => Boolean(c.forms && c.joiningRuleNl))).toBe(true);
   });
 
   test("renders combining Zow'e vowel marks on a visible Beṯ carrier letter", () => {

@@ -8,11 +8,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import shutil
 import sys
 from pathlib import Path
-from urllib.parse import urlparse
 
 import httpx
 
@@ -21,6 +19,11 @@ if str(SCRAPER_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRAPER_ROOT))
 
 from core.audio_client import AsyncAudioClient  # noqa: E402
+from core.url_security import (  # noqa: E402
+    resolve_contained_path,
+    safe_cache_filename,
+    validate_surayt_url,
+)
 
 
 def extract_unique_audio_map(seed_path: Path) -> dict[str, str]:
@@ -29,13 +32,14 @@ def extract_unique_audio_map(seed_path: Path) -> dict[str, str]:
     url_map: dict[str, str] = {}
 
     def _add_url(raw_url: str | None) -> None:
-        url = (raw_url or "").strip()
-        if not url:
+        safe_url = validate_surayt_url(raw_url)
+        if not safe_url:
             return
-        filename = os.path.basename(urlparse(url).path)
-        if not filename.endswith(".mp3"):
+        try:
+            filename = safe_cache_filename(safe_url)
+        except ValueError:
             return
-        url_map[filename] = url
+        url_map[filename] = safe_url
 
     for section in ("words", "sentences", "alphabet_letters", "alphabet_vowels"):
         for item in data.get(section, []):
@@ -94,11 +98,12 @@ async def bundle_audio(
     failed_files: list[str] = []
 
     for filename in url_map:
-        src = cache_dir / filename
+        src = resolve_contained_path(cache_dir, filename)
+        dst = resolve_contained_path(out_dir, filename)
         if not src.exists() or src.stat().st_size == 0:
             failed_files.append(filename)
             continue
-        shutil.copy2(src, out_dir / filename)
+        shutil.copy2(src, dst)
         staged_files.append(filename)
 
     if failed_files:

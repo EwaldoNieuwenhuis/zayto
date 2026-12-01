@@ -80,6 +80,19 @@ export function xpStepForLevel(level: number): number {
   return Math.round((90 * Math.pow(safeLevel, 1.25)) / 10) * 10;
 }
 
+/**
+ * Returns the cumulative minimum total XP required to reach `targetLevel`.
+ * Level 1 requires 0 XP, Level 2 requires 90 XP, Level 3 requires 300 XP, etc.
+ */
+export function totalXpForLevel(targetLevel: number): number {
+  const safeTarget = Math.max(1, Math.floor(targetLevel));
+  let xp = 0;
+  for (let lvl = 1; lvl < safeTarget; lvl++) {
+    xp += xpStepForLevel(lvl);
+  }
+  return xp;
+}
+
 export function getTierForLevel(level: number): LevelTier {
   for (let i = LEVEL_TIERS.length - 1; i >= 0; i--) {
     if (level >= LEVEL_TIERS[i].minLevel) {

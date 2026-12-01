@@ -3,11 +3,18 @@ from pathlib import Path
 
 import httpx
 
+from core.url_security import (
+    MAX_AUDIO_BYTES,
+    is_valid_mp3_bytes,
+    safe_get_bytes,
+    safe_head_status,
+)
+
 
 class AsyncAudioClient:
     """
-    Centralized async HTTP client with concurrency limit and retries
-    for downloading and auditing Surayt MP3 pronunciation files.
+    Centralized async HTTP client with concurrency limit, retries, host allowlisting,
+    streaming size caps, and MP3 header verification for Surayt pronunciation files.
     """
 
     def __init__(
@@ -24,10 +31,7 @@ class AsyncAudioClient:
         async with self.semaphore:
             for attempt in range(self.max_retries + 1):
                 try:
-                    resp = await client.head(url, follow_redirects=True)
-                    if resp.status_code == 405:
-                        resp = await client.get(url, follow_redirects=True)
-                    return resp.status_code
+                    return await safe_head_status(client, url)
                 except Exception:
                     if attempt == self.max_retries:
                         return 0
@@ -43,9 +47,9 @@ class AsyncAudioClient:
         async with self.semaphore:
             for attempt in range(self.max_retries + 1):
                 try:
-                    resp = await client.get(url, follow_redirects=True)
-                    if resp.status_code == 200 and resp.content:
-                        dest.write_bytes(resp.content)
+                    status, content = await safe_get_bytes(client, url, max_bytes=MAX_AUDIO_BYTES)
+                    if status == 200 and is_valid_mp3_bytes(content):
+                        dest.write_bytes(content)
                         return dest
                 except Exception:
                     if attempt == self.max_retries:

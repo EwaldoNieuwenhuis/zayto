@@ -24,9 +24,15 @@ updates:
       interval: "monthly"
     open-pull-requests-limit: 2
     groups:
-      scraper-updates:
+      scraper-minor-and-patch:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -34,6 +40,12 @@ updates:
       interval: "monthly"
     open-pull-requests-limit: 2
     groups:
-      github-actions-updates:
+      github-actions-minor-and-patch:
         patterns:
           - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

@@ -16,23 +16,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: mobile/package-lock.json
 
       - name: Setup Java 17
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "17"
 
       - name: Setup Gradle cache
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
 
       - name: Install and verify mobile app
         working-directory: mobile
@@ -47,16 +49,16 @@ jobs:
         run: npx expo prebuild --platform android --non-interactive --clean
 
       - name: Setup uv and Python 3.11 (for offline audio bundling)
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
           python-version: "3.11"
           enable-cache: true
 
-      - name: Cache Surayt MP3 audio assets
-        uses: actions/cache@v6
+      - name: Cache Surayt MP3 audio assets (preview namespace)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: scraper/audio_cache
-          key: zayto-audio-${{ hashFiles('scraper/surayt_seed.json') }}
+          key: zayto-preview-audio-${{ hashFiles('scraper/surayt_seed.json') }}
 
       - name: Stage 100% offline MP3 audio into Android APK assets
         run: |
@@ -83,7 +85,7 @@ jobs:
           ls -lh dist-preview/
 
       - name: Upload Preview APK artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: zayto-preview-apk-${{ github.run_number }}
           path: dist-preview/*.apk

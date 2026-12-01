@@ -1,6 +1,10 @@
-import { and, asc, eq, inArray, isNotNull, like, lt, ne, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { lessons, srsCards, WordRow, words } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
 
 export class WordRepository extends BaseRepository {
   getByIds(wordIds: string[]): WordRow[] {
@@ -67,17 +71,17 @@ export class WordRepository extends BaseRepository {
       return this.db.select().from(words).orderBy(asc(words.suraytLat)).limit(limit).all();
     }
 
-    const pattern = `%${cleanQuery}%`;
+    const pattern = `%${escapeLikePattern(cleanQuery)}%`;
     const searchCond = cleanQuery
       ? or(
-          like(words.suraytLatSearch, pattern),
-          like(words.suraytLat, pattern),
-          like(words.suraytSerto, pattern),
-          like(words.suraytSertoUnvocalized, pattern),
-          like(words.rootRadicals, pattern),
-          like(words.translationNl, pattern),
-          like(words.translationEn, pattern),
-          like(words.translationDe, pattern)
+          sql`${words.suraytLatSearch} LIKE ${pattern} ESCAPE '\\'`,
+          sql`${words.suraytLat} LIKE ${pattern} ESCAPE '\\'`,
+          sql`${words.suraytSerto} LIKE ${pattern} ESCAPE '\\'`,
+          sql`${words.suraytSertoUnvocalized} LIKE ${pattern} ESCAPE '\\'`,
+          sql`${words.rootRadicals} LIKE ${pattern} ESCAPE '\\'`,
+          sql`${words.translationNl} LIKE ${pattern} ESCAPE '\\'`,
+          sql`${words.translationEn} LIKE ${pattern} ESCAPE '\\'`,
+          sql`${words.translationDe} LIKE ${pattern} ESCAPE '\\'`
         )
       : undefined;
 

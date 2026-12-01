@@ -11,6 +11,8 @@ from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup, NavigableString, Tag
 
+from core.url_security import validate_surayt_url
+
 BASE_URL = "https://textbook.surayt.com"
 SYRIAC_CHAR_RE = re.compile(r"[\u0700-\u074F]")
 FILES_MP3_RE = re.compile(r"(?:^|/)files/(\d+\.mp3)", re.IGNORECASE)
@@ -88,7 +90,7 @@ def extract_highlighted_char(node: Tag | None) -> str | None:
 def normalize_audio_url(raw_src: str | None, base_url: str = BASE_URL) -> str | None:
     """
     Normalizes textbook.surayt.com relative MP3 paths to canonical HTTPS URLs.
-    Returns None for known-dead legacy fu-berlin.de links.
+    Returns None for known-dead legacy fu-berlin.de links or disallowed hosts.
     """
     if not raw_src:
         return None
@@ -97,11 +99,13 @@ def normalize_audio_url(raw_src: str | None, base_url: str = BASE_URL) -> str | 
         return None
     m = FILES_MP3_RE.search(raw)
     if m:
-        return f"{base_url.rstrip('/')}/files/{m.group(1)}"
+        return validate_surayt_url(f"{base_url.rstrip('/')}/files/{m.group(1)}")
     if raw.startswith("http://") or raw.startswith("https://"):
-        return raw if ".mp3" in raw.lower() else None
+        if ".mp3" not in raw.lower():
+            return None
+        return validate_surayt_url(raw)
     if ".mp3" in raw.lower():
-        return urljoin(base_url.rstrip("/") + "/", raw.lstrip("./"))
+        return validate_surayt_url(urljoin(base_url.rstrip("/") + "/", raw.lstrip("./")))
     return None
 
 

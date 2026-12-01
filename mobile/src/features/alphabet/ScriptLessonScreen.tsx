@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -19,26 +19,20 @@ import { recordLessonCompletion } from "../../engine/tracker";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
-import { AlphabetQuizQuestion } from "./engine/alphabetQuiz";
 import {
   buildScriptLessonDeck,
   getNextScriptLesson,
   SCRIPT_PASS_THRESHOLD_PCT,
+  ScriptLessonStep,
 } from "./engine/scriptCurriculum";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 
-type LessonPhase = "intro" | "quiz" | "summary";
-
-interface QueuedQuestion {
-  question: AlphabetQuizQuestion;
-  isRetry: boolean;
-}
+type QueuedStep = ScriptLessonStep & { isRetry?: boolean };
 
 /**
- * Interactive guided script lesson:
- * 1) Teach-first intro cards for the lesson's target letters/forms/vowels
- * 2) Targeted quiz with 1x retry on missed questions and >= 80% pass threshold
- * 3) Summary with XP reward and direct progression to the next script lesson or Lesson 1
+ * Calm, single-viewport guided script lesson screen running interleaved micro-loops
+ * (2-3 intro cards followed immediately by targeted retrieval questions) with a fixed
+ * bottom action dock protected by both top and bottom safe-area insets.
  */
 export default function ScriptLessonScreen() {
   const theme = useSuryoyeTheme();
@@ -57,12 +51,8 @@ export default function ScriptLessonScreen() {
     return id ? buildScriptLessonDeck(id, letters, vowels, { silentMode }) : null;
   }, [id, letters, vowels, silentMode, runSeed]);
 
-  const [phase, setPhase] = useState<LessonPhase>("intro");
-  const [introIndex, setIntroIndex] = useState(0);
-  const [queue, setQueue] = useState<QueuedQuestion[]>(() =>
-    deck ? deck.questions.map((q) => ({ question: q, isRetry: false })) : []
-  );
-  const [quizIndex, setQuizIndex] = useState(0);
+  const [queue, setQueue] = useState<QueuedStep[]>(() => (deck ? [...deck.steps] : []));
+  const [stepIndex, setStepIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [firstPassCorrect, setFirstPassCorrect] = useState(0);
   const [summaryMeta, setSummaryMeta] = useState<{
@@ -71,43 +61,41 @@ export default function ScriptLessonScreen() {
     earnedXp: number;
   } | null>(null);
 
-  const activeQuizItem = queue[quizIndex] ?? null;
-  const activeQuestion = activeQuizItem?.question ?? null;
-  const activeIntroCard = deck?.introCards[introIndex] ?? null;
+  const activeStep = queue[stepIndex] ?? null;
+  const nextStep = queue[stepIndex + 1] ?? null;
   const nextScriptLesson = deck ? getNextScriptLesson(deck.lesson.id) : null;
 
   useEffect(() => {
-    if (phase !== "quiz" || !activeQuestion || silentMode) return;
+    if (!activeStep || summaryMeta || silentMode) return;
+    if (activeStep.kind === "intro") {
+      if (activeStep.card.audioUrl || activeStep.card.audioAltUrl) {
+        suraytAudio.playPronunciation(
+          activeStep.card.id,
+          activeStep.card.audioUrl,
+          1.0,
+          activeStep.card.audioAltUrl
+        );
+      }
+      return;
+    }
     if (
-      activeQuestion.type === "audio_to_serto" &&
-      (activeQuestion.audioUrl || activeQuestion.audioAltUrl)
+      activeStep.question.type === "audio_to_serto" &&
+      (activeStep.question.audioUrl || activeStep.question.audioAltUrl)
     ) {
       suraytAudio.playPronunciation(
-        activeQuestion.id,
-        activeQuestion.audioUrl,
+        activeStep.question.id,
+        activeStep.question.audioUrl,
         1.0,
-        activeQuestion.audioAltUrl
+        activeStep.question.audioAltUrl
       );
     }
-  }, [phase, activeQuestion, silentMode]);
-
-  useEffect(() => {
-    if (phase !== "intro" || !activeIntroCard || silentMode) return;
-    if (activeIntroCard.audioUrl || activeIntroCard.audioAltUrl) {
-      suraytAudio.playPronunciation(
-        activeIntroCard.id,
-        activeIntroCard.audioUrl,
-        1.0,
-        activeIntroCard.audioAltUrl
-      );
-    }
-  }, [phase, activeIntroCard, silentMode]);
+  }, [activeStep, summaryMeta, silentMode]);
 
   if (!deck) {
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
-        edges={["top"]}
+        edges={["top", "bottom"]}
       >
         <View style={styles.emptyWrap}>
           <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
@@ -124,63 +112,52 @@ export default function ScriptLessonScreen() {
     );
   }
 
-  const startQuizPhase = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setQueue(deck.questions.map((q) => ({ question: q, isRetry: false })));
-    setQuizIndex(0);
-    setSelectedId(null);
-    setFirstPassCorrect(0);
-    setPhase("quiz");
+  const finishLesson = (finalCorrect: number) => {
+    const totalBase = Math.max(1, deck.totalQuizQuestions);
+    const accuracyPct = Math.round((finalCorrect / totalBase) * 100);
+    const earnedXp = Math.max(
+      10,
+      finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0)
+    );
+    const { passed } = studyContentRepository.recordScriptLessonCompletion(
+      deck.lesson.id,
+      accuracyPct,
+      SCRIPT_PASS_THRESHOLD_PCT
+    );
+    setSummaryMeta({ accuracyPct, passed, earnedXp });
+    recordLessonCompletion(earnedXp).catch((err) => {
+      console.warn("Failed to record script lesson XP:", err);
+    });
   };
 
-  const handleNextIntro = () => {
-    if (introIndex + 1 >= deck.introCards.length) {
-      startQuizPhase();
+  const handleAdvance = () => {
+    if (stepIndex + 1 >= queue.length) {
+      finishLesson(firstPassCorrect);
       return;
     }
     Haptics.selectionAsync();
-    setIntroIndex((prev) => prev + 1);
+    setStepIndex((prev) => prev + 1);
+    setSelectedId(null);
   };
 
   const handleSelectOption = (optionId: string) => {
-    if (!activeQuizItem || !activeQuestion || selectedId !== null) return;
+    if (!activeStep || activeStep.kind !== "quiz" || selectedId !== null) return;
     setSelectedId(optionId);
-    const isRight = optionId === activeQuestion.correctOptionId;
+    const isRight = optionId === activeStep.question.correctOptionId;
     if (isRight) {
-      if (!activeQuizItem.isRetry) {
+      if (!activeStep.isRetry) {
         setFirstPassCorrect((prev) => prev + 1);
       }
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      if (!activeQuizItem.isRetry) {
-        setQueue((prev) => [...prev, { question: activeQuestion, isRetry: true }]);
+      if (!activeStep.isRetry) {
+        setQueue((prev) => [
+          ...prev,
+          { kind: "quiz", question: activeStep.question, isRetry: true },
+        ]);
       }
     }
-  };
-
-  const handleNextQuestion = () => {
-    if (quizIndex + 1 >= queue.length) {
-      const totalBase = Math.max(1, deck.questions.length);
-      const accuracyPct = Math.round((firstPassCorrect / totalBase) * 100);
-      const earnedXp = Math.max(
-        10,
-        firstPassCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0)
-      );
-      const { passed } = studyContentRepository.recordScriptLessonCompletion(
-        deck.lesson.id,
-        accuracyPct,
-        SCRIPT_PASS_THRESHOLD_PCT
-      );
-      setSummaryMeta({ accuracyPct, passed, earnedXp });
-      setPhase("summary");
-      recordLessonCompletion(earnedXp).catch((err) => {
-        console.warn("Failed to record script lesson XP:", err);
-      });
-      return;
-    }
-    setQuizIndex((prev) => prev + 1);
-    setSelectedId(null);
   };
 
   const handleRestart = () => {
@@ -188,13 +165,11 @@ export default function ScriptLessonScreen() {
     const nextSeed = runSeed + 1;
     setRunSeed(nextSeed);
     const refreshed = buildScriptLessonDeck(deck.lesson.id, letters, vowels, { silentMode });
-    setIntroIndex(0);
-    setQueue(refreshed ? refreshed.questions.map((q) => ({ question: q, isRetry: false })) : []);
-    setQuizIndex(0);
+    setQueue(refreshed ? [...refreshed.steps] : []);
+    setStepIndex(0);
     setSelectedId(null);
     setFirstPassCorrect(0);
     setSummaryMeta(null);
-    setPhase("intro");
   };
 
   const toggleSilent = () => {
@@ -202,12 +177,12 @@ export default function ScriptLessonScreen() {
     setSilentMode(!silentMode);
   };
 
-  if (phase === "summary" && summaryMeta) {
+  if (summaryMeta) {
     const passedThisRun = summaryMeta.accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT;
     return (
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
-        edges={["top"]}
+        edges={["top", "bottom"]}
       >
         <View style={styles.summaryWrap}>
           <View
@@ -301,13 +276,15 @@ export default function ScriptLessonScreen() {
     );
   }
 
-  const progressRatio =
-    phase === "intro"
-      ? ((introIndex + 1) / Math.max(1, deck.introCards.length)) * 0.4
-      : 0.4 + ((quizIndex + 1) / Math.max(1, queue.length)) * 0.6;
+  const progressPct = Math.round(((stepIndex + 1) / Math.max(1, queue.length)) * 100);
+  const introCtaLabel = nextStep?.kind === "quiz" ? "Oefen nu" : "Doorgaan";
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.background }]}
+      edges={["top", "bottom"]}
+    >
+      {/* 1. Compact Top Bar: Back + Single Honest Progress Bar + Neutral Mute Pill */}
       <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
         <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Sluiten">
           <ArrowLeft size={22} color={theme.textPrimary} />
@@ -320,95 +297,62 @@ export default function ScriptLessonScreen() {
             <View
               style={[
                 styles.progressFill,
-                { backgroundColor: theme.primary, width: `${Math.round(progressRatio * 100)}%` },
+                { backgroundColor: theme.primary, width: `${progressPct}%` },
               ]}
             />
           </View>
         </View>
-        <Pressable onPress={toggleSilent} hitSlop={8} accessibilityLabel="Geluid schakelen">
+        <Pressable
+          onPress={toggleSilent}
+          hitSlop={8}
+          accessibilityLabel={silentMode ? "Geluid aanzetten" : "Stil oefenen aanzetten"}
+          style={[styles.mutePill, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        >
           {silentMode ? (
-            <VolumeX size={20} color={theme.textMuted} />
+            <VolumeX size={14} color={theme.textMuted} />
           ) : (
-            <Volume2 size={20} color={theme.primary} />
+            <Volume2 size={14} color={theme.textSecondary} />
           )}
+          <Text style={[styles.mutePillText, { color: theme.textSecondary }]}>
+            {silentMode ? "Stil" : "Geluid"}
+          </Text>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {phase === "intro" && activeIntroCard ? (
-          <>
-            <View style={styles.phaseBanner}>
-              <Text style={[styles.phaseKicker, { color: theme.primary }]}>
-                STAP 1 · KENNISMAKING
-              </Text>
-              <Pressable onPress={startQuizPhase} hitSlop={8}>
-                <Text style={[styles.skipIntroLink, { color: theme.textSecondary }]}>
-                  Sla uitleg over
+      {/* 2. Fixed Single-Viewport Middle Stage (Zero Forced Scrolling) */}
+      <View style={styles.stage}>
+        {activeStep?.kind === "intro" ? (
+          <ScriptIntroCardView card={activeStep.card} />
+        ) : activeStep?.kind === "quiz" ? (
+          <View style={styles.quizStage}>
+            {activeStep.isRetry && (
+              <View style={[styles.retryBadge, { backgroundColor: theme.goldSoft }]}>
+                <Text style={[styles.retryBadgeText, { color: theme.textPrimary }]}>
+                  HERKANSING
                 </Text>
-              </Pressable>
-            </View>
+              </View>
+            )}
 
-            <ScriptIntroCardView
-              card={activeIntroCard}
-              stepIndex={introIndex}
-              totalSteps={deck.introCards.length}
-            />
-
-            <Pressable
-              onPress={handleNextIntro}
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                styles.fullWidthBtn,
-                { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-              ]}
-            >
-              <Text style={styles.primaryBtnText}>
-                {introIndex + 1 >= deck.introCards.length ? "Start oefenronde" : "Volgende teken"}
-              </Text>
-              <ArrowRight size={16} color="#FFFFFF" />
-            </Pressable>
-          </>
-        ) : activeQuestion ? (
-          <>
-            <View style={styles.phaseBanner}>
-              <Text style={[styles.phaseKicker, { color: theme.primary }]}>
-                {activeQuizItem?.isRetry ? "HERKANSING" : "STAP 2 · OEFENEN"}
-              </Text>
-              <Text style={[styles.counterLabel, { color: theme.textMuted }]}>
-                Vraag {quizIndex + 1} / {queue.length}
-              </Text>
-            </View>
-
-            <View
-              style={[
-                styles.promptCard,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
+            <View style={styles.promptWrap}>
               <Text style={[styles.promptTitle, { color: theme.textPrimary }]}>
-                {activeQuestion.promptTitleNl}
+                {activeStep.question.promptTitleNl}
               </Text>
-              {activeQuestion.promptSubtitleNl && (
-                <Text style={[styles.promptSub, { color: theme.textSecondary }]}>
-                  {activeQuestion.promptSubtitleNl}
-                </Text>
-              )}
 
-              {activeQuestion.promptSerto && (
+              {activeStep.question.promptSerto && (
                 <Text style={[styles.promptSerto, { color: theme.primary }]}>
-                  {padSertoText(activeQuestion.promptSerto)}
+                  {padSertoText(activeStep.question.promptSerto)}
                 </Text>
               )}
 
-              {activeQuestion.type === "audio_to_serto" &&
-                (activeQuestion.audioUrl || activeQuestion.audioAltUrl) && (
+              {activeStep.question.type === "audio_to_serto" &&
+                (activeStep.question.audioUrl || activeStep.question.audioAltUrl) && (
                   <Pressable
                     onPress={() =>
                       suraytAudio.playPronunciation(
-                        activeQuestion.id,
-                        activeQuestion.audioUrl,
+                        activeStep.question.id,
+                        activeStep.question.audioUrl,
                         1.0,
-                        activeQuestion.audioAltUrl
+                        activeStep.question.audioAltUrl
                       )
                     }
                     style={({ pressed }) => [
@@ -416,7 +360,7 @@ export default function ScriptLessonScreen() {
                       { backgroundColor: theme.primarySoft, opacity: pressed ? 0.8 : 1 },
                     ]}
                   >
-                    <Volume2 size={26} color={theme.primary} />
+                    <Volume2 size={24} color={theme.primary} />
                     <Text style={[styles.audioTriggerText, { color: theme.primary }]}>
                       Speel af
                     </Text>
@@ -425,9 +369,9 @@ export default function ScriptLessonScreen() {
             </View>
 
             <View style={styles.optionsGrid}>
-              {activeQuestion.options.map((opt) => {
+              {activeStep.question.options.map((opt) => {
                 const isSelected = selectedId === opt.id;
-                const isCorrect = opt.id === activeQuestion.correctOptionId;
+                const isCorrect = opt.id === activeStep.question.correctOptionId;
                 const showResult = selectedId !== null;
 
                 let borderColor = theme.border;
@@ -471,58 +415,74 @@ export default function ScriptLessonScreen() {
                 );
               })}
             </View>
-
-            {selectedId !== null && (
-              <View
-                style={[
-                  styles.feedbackBox,
-                  {
-                    backgroundColor:
-                      selectedId === activeQuestion.correctOptionId
-                        ? theme.oliveSoft
-                        : theme.primarySoft,
-                    borderColor:
-                      selectedId === activeQuestion.correctOptionId ? theme.olive : theme.error,
-                  },
-                ]}
-              >
-                <View style={styles.feedbackHeader}>
-                  {selectedId === activeQuestion.correctOptionId ? (
-                    <CheckCircle2 size={18} color={theme.olive} />
-                  ) : (
-                    <XCircle size={18} color={theme.error} />
-                  )}
-                  <Text
-                    style={[
-                      styles.feedbackTitle,
-                      {
-                        color:
-                          selectedId === activeQuestion.correctOptionId ? theme.olive : theme.error,
-                      },
-                    ]}
-                  >
-                    {selectedId === activeQuestion.correctOptionId ? "Goed!" : "Niet helemaal"}
-                  </Text>
-                </View>
-                <Text style={[styles.feedbackText, { color: theme.textPrimary }]}>
-                  {activeQuestion.explanationNl}
-                </Text>
-                <Pressable
-                  onPress={handleNextQuestion}
-                  style={({ pressed }) => [
-                    styles.nextBtn,
-                    { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
-                  ]}
-                >
-                  <Text style={styles.nextBtnText}>
-                    {quizIndex + 1 >= queue.length ? "Bekijk resultaat" : "Volgende"}
-                  </Text>
-                </Pressable>
-              </View>
-            )}
-          </>
+          </View>
         ) : null}
-      </ScrollView>
+      </View>
+
+      {/* 3. Fixed Bottom Action Dock (Protected Above Android System Navigation Bar) */}
+      <View style={styles.bottomDock}>
+        {activeStep?.kind === "intro" ? (
+          <Pressable
+            onPress={handleAdvance}
+            style={({ pressed }) => [
+              styles.dockPrimaryBtn,
+              { backgroundColor: theme.primary, opacity: pressed ? 0.86 : 1 },
+            ]}
+          >
+            <Text style={styles.primaryBtnText}>{introCtaLabel}</Text>
+            <ArrowRight size={17} color="#FFFFFF" />
+          </Pressable>
+        ) : activeStep?.kind === "quiz" && selectedId !== null ? (
+          <View style={styles.feedbackDock}>
+            <View
+              style={[
+                styles.feedbackBanner,
+                {
+                  backgroundColor:
+                    selectedId === activeStep.question.correctOptionId
+                      ? theme.oliveSoft
+                      : theme.primarySoft,
+                  borderColor:
+                    selectedId === activeStep.question.correctOptionId ? theme.olive : theme.error,
+                },
+              ]}
+            >
+              {selectedId === activeStep.question.correctOptionId ? (
+                <CheckCircle2 size={18} color={theme.olive} />
+              ) : (
+                <XCircle size={18} color={theme.error} />
+              )}
+              <Text style={[styles.feedbackLine, { color: theme.textPrimary }]} numberOfLines={2}>
+                {activeStep.question.explanationNl}
+              </Text>
+            </View>
+            <Pressable
+              onPress={handleAdvance}
+              style={({ pressed }) => [
+                styles.dockPrimaryBtn,
+                {
+                  backgroundColor:
+                    selectedId === activeStep.question.correctOptionId
+                      ? theme.olive
+                      : theme.primary,
+                  opacity: pressed ? 0.86 : 1,
+                },
+              ]}
+            >
+              <Text style={styles.primaryBtnText}>
+                {stepIndex + 1 >= queue.length ? "Bekijk resultaat" : "Volgende"}
+              </Text>
+              <ArrowRight size={17} color="#FFFFFF" />
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.dockHintWrap}>
+            <Text style={[styles.dockHintText, { color: theme.textMuted }]}>
+              Kies het juiste antwoord
+            </Text>
+          </View>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -534,72 +494,90 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 12,
   },
   progressTrackWrap: { flex: 1, gap: 5 },
   topLessonTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
   progressFill: { height: "100%", borderRadius: 3 },
-  scrollContent: { padding: 16, paddingBottom: 38, gap: 14 },
-  phaseBanner: {
+  mutePill: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    gap: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
-  phaseKicker: {
+  mutePillText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
-    letterSpacing: 1,
   },
-  skipIntroLink: {
+  stage: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 18,
+  },
+  quizStage: {
+    width: "100%",
+    alignItems: "center",
+    gap: 18,
+  },
+  retryBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  retryBadgeText: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    textDecorationLine: "underline",
+    fontSize: 10,
+    letterSpacing: 0.8,
   },
-  counterLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
-  promptCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 20,
+  promptWrap: {
     alignItems: "center",
     gap: 8,
   },
-  promptTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 17, textAlign: "center" },
-  promptSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, textAlign: "center" },
+  promptTitle: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 18,
+    textAlign: "center",
+  },
   promptSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 56,
-    lineHeight: 84,
+    fontSize: 60,
+    lineHeight: 88,
     paddingHorizontal: 14,
     includeFontPadding: true,
     writingDirection: "rtl",
-    marginTop: 4,
   },
   audioTrigger: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    paddingHorizontal: 20,
+    paddingHorizontal: 22,
     paddingVertical: 12,
     borderRadius: 999,
-    marginTop: 8,
+    marginTop: 6,
   },
   audioTriggerText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
   optionsGrid: {
+    width: "100%",
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    justifyContent: "space-between",
+    rowGap: 10,
   },
   optionCard: {
-    width: "48.2%",
+    width: "48.5%",
     borderRadius: 16,
     borderWidth: 1.5,
-    paddingVertical: 16,
+    paddingVertical: 14,
     paddingHorizontal: 10,
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 84,
+    minHeight: 82,
   },
   optionSerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
@@ -616,22 +594,48 @@ const styles = StyleSheet.create({
     marginTop: 2,
     textAlign: "center",
   },
-  feedbackBox: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    gap: 8,
+  bottomDock: {
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 14,
   },
-  feedbackHeader: { flexDirection: "row", alignItems: "center", gap: 6 },
-  feedbackTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
-  feedbackText: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, lineHeight: 19 },
-  nextBtn: {
-    borderRadius: 12,
-    paddingVertical: 12,
+  dockPrimaryBtn: {
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 4,
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    width: "100%",
   },
-  nextBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14, color: "#FFFFFF" },
+  feedbackDock: {
+    gap: 10,
+  },
+  feedbackBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  feedbackLine: {
+    flex: 1,
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  dockHintWrap: {
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dockHintText: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+  },
   summaryWrap: {
     flex: 1,
     justifyContent: "center",
@@ -669,9 +673,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     width: "100%",
     maxWidth: 320,
-  },
-  fullWidthBtn: {
-    maxWidth: "100%",
   },
   primaryBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, color: "#FFFFFF" },
   secondaryBtn: {

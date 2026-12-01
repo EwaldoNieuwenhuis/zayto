@@ -71,7 +71,7 @@ export default function LessonScreen() {
         accuracy={accuracy}
         sessionXp={ctrl.sessionXp}
         onNextRound={ctrl.loadRound}
-        onReturnToExam={() => router.replace(`/exam/${examKey}` as any)}
+        onReturnToExam={() => router.replace(`/exam/${encodeURIComponent(examKey || "")}` as any)}
         onBack={() => router.back()}
       />
     );
