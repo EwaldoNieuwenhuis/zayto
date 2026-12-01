@@ -1,26 +1,24 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { BookOpen, Check, ChevronDown, ChevronRight, ChevronUp, Play } from "lucide-react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Check, ChevronDown, ChevronRight, ChevronUp, Lock, Play } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptLessonId, ScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
 
 interface LearnPathScriptPhaseProps {
   summary: ScriptPhaseSummary;
   onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
-  onOpenAlphabetHub: () => void;
   onOpenPlacement: () => void;
 }
 
 /**
- * Guided Western Syriac (Serto) script section placed as Part 1 (Pre-A1) on the Learning Path.
+ * Pure roadmap section for Part 1 (Het Schrift) on the Learning Path.
  * Collapses into a compact summary strip once completed or passed via placement check.
  */
 export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   summary,
   onOpenScriptLesson,
-  onOpenAlphabetHub,
   onOpenPlacement,
 }) => {
   const theme = useSuryoyeTheme();
@@ -52,19 +50,15 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
               { backgroundColor: summary.isCompleted ? theme.olive : theme.primarySoft },
             ]}
           >
-            {summary.isCompleted ? (
-              <Check size={14} color="#FFFFFF" strokeWidth={3} />
-            ) : (
-              <BookOpen size={14} color={theme.primary} />
-            )}
+            <Check size={14} color={summary.isCompleted ? "#FFFFFF" : theme.primary} strokeWidth={3} />
           </View>
           <View style={styles.collapsedTextWrap}>
             <Text style={[styles.collapsedTitle, { color: theme.textPrimary }]}>
-              Deel 1 · Het Schrift (Pre-A1)
+              Deel 1 · Het Schrift
             </Text>
             <Text style={[styles.collapsedSub, { color: theme.textSecondary }]}>
               {summary.isCompleted
-                ? `${summary.completedCount}/${summary.totalCount} schriftlessen behaald`
+                ? `${summary.completedCount}/${summary.totalCount} lessen behaald`
                 : `Vrijgesteld via leestest · ${summary.completedCount}/${summary.totalCount} behaald`}
             </Text>
           </View>
@@ -78,11 +72,9 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
     <View style={styles.sectionWrap}>
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <Text style={[styles.sectionKicker, { color: theme.primary }]}>
-            DEEL 1 · HET SCHRIFT (PRE-A1)
-          </Text>
-          <Text style={[styles.sectionSub, { color: theme.textSecondary }]}>
-            Fase 1 · Letters & klinkers ({summary.completedCount}/{summary.totalCount})
+          <Text style={[styles.partHeader, { color: theme.primary }]}>DEEL 1 · HET SCHRIFT</Text>
+          <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
+            FASE 1 · LETTERS & KLINKERS
           </Text>
         </View>
 
@@ -105,10 +97,17 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 Haptics.selectionAsync();
                 onOpenPlacement();
               }}
-              hitSlop={8}
-              style={styles.headerLinkBtn}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.placementPill,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                  opacity: pressed ? 0.78 : 1,
+                },
+              ]}
             >
-              <Text style={[styles.headerLinkText, { color: theme.primary }]}>Ik kan dit al</Text>
+              <Text style={[styles.placementPillText, { color: theme.primary }]}>Leestest</Text>
             </Pressable>
           )}
         </View>
@@ -116,12 +115,24 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
 
       {summary.lessons.map((item, idx) => {
         const isFirst = idx === 0;
-        const isLast = idx === summary.lessons.length - 1;
         const isPassed = item.state === "completed";
         const isActive = item.state === "active";
+        const isLocked = item.isLocked;
 
         const topLineColor = isFirst ? "transparent" : isPassed ? theme.olive : theme.border;
-        const bottomLineColor = isLast ? "transparent" : isPassed ? theme.olive : theme.border;
+        const bottomLineColor = isPassed ? theme.olive : theme.border;
+
+        const handlePressRow = () => {
+          if (isLocked) {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            Alert.alert(
+              "Les vergrendeld",
+              "Rond eerst de vorige letterles af om deze stap vrij te spelen."
+            );
+            return;
+          }
+          onOpenScriptLesson(item.lesson.id);
+        };
 
         return (
           <View key={item.lesson.id} style={styles.nodeRow}>
@@ -141,12 +152,19 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 <View
                   style={[
                     styles.nodeIdle,
-                    { backgroundColor: theme.background, borderColor: theme.border },
+                    {
+                      backgroundColor: isLocked ? theme.surface : theme.background,
+                      borderColor: theme.border,
+                    },
                   ]}
                 >
-                  <Text style={[styles.nodeIdleNum, { color: theme.textMuted }]}>
-                    {item.lesson.order}
-                  </Text>
+                  {isLocked ? (
+                    <Lock size={11} color={theme.textMuted} />
+                  ) : (
+                    <Text style={[styles.nodeIdleNum, { color: theme.textMuted }]}>
+                      {item.lesson.order}
+                    </Text>
+                  )}
                 </View>
               )}
               <View style={[styles.railHalf, { backgroundColor: bottomLineColor }]} />
@@ -154,61 +172,55 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
 
             <View style={styles.contentCol}>
               {isActive ? (
-                <View style={[styles.activeCardShell, { backgroundColor: theme.primary }]}>
-                  <Pressable
-                    onPress={() => onOpenScriptLesson(item.lesson.id)}
-                    style={({ pressed }) => [
-                      styles.activeBarInner,
-                      { opacity: pressed ? 0.92 : 1 },
-                    ]}
-                  >
-                    <View style={styles.activeTextWrap}>
-                      <Text style={styles.activeTitle} numberOfLines={1}>
-                        {item.lesson.titleNl}
-                      </Text>
-                      <Text style={styles.activeSubtitle} numberOfLines={1}>
-                        {item.lesson.subtitleNl}
-                      </Text>
-                      <Text style={styles.activeSertoPreview} numberOfLines={1}>
-                        {padSertoText(item.lesson.sertoPreview)}
-                      </Text>
-                    </View>
-                    <View style={styles.playCircle}>
-                      <Play size={18} color={theme.primary} fill={theme.primary} />
-                    </View>
-                  </Pressable>
-
-                  <Pressable
-                    onPress={onOpenAlphabetHub}
-                    style={({ pressed }) => [
-                      styles.activeCardFooter,
-                      { opacity: pressed ? 0.8 : 1 },
-                    ]}
-                  >
-                    <BookOpen size={14} color="rgba(255, 255, 255, 0.92)" />
-                    <Text style={styles.activeCardFooterText} numberOfLines={1}>
-                      Volledige alfabetkaart & klinkers bekijken
+                <Pressable
+                  onPress={handlePressRow}
+                  style={({ pressed }) => [
+                    styles.activeCardShell,
+                    {
+                      backgroundColor: theme.primary,
+                      opacity: pressed ? 0.92 : 1,
+                      transform: [{ scale: pressed ? 0.985 : 1 }],
+                    },
+                  ]}
+                >
+                  <View style={styles.activeTextWrap}>
+                    <Text style={styles.activeTitle} numberOfLines={1}>
+                      {item.lesson.dashboardTitleNl}
                     </Text>
-                    <ChevronRight size={14} color="rgba(255, 255, 255, 0.82)" />
-                  </Pressable>
-                </View>
+                    <Text style={styles.activeSubtitle} numberOfLines={1}>
+                      ± {item.lesson.estimatedMinutes} min · {item.lesson.shortActivityNl}
+                    </Text>
+                  </View>
+                  <View style={styles.playCircle}>
+                    <Play size={18} color={theme.primary} fill={theme.primary} />
+                  </View>
+                </Pressable>
               ) : (
                 <Pressable
-                  onPress={() => onOpenScriptLesson(item.lesson.id)}
-                  style={({ pressed }) => [styles.plainRow, { opacity: pressed ? 0.65 : 1 }]}
+                  onPress={handlePressRow}
+                  style={({ pressed }) => [
+                    styles.plainRow,
+                    { opacity: pressed ? 0.65 : isLocked ? 0.65 : 1 },
+                  ]}
                 >
                   <View style={styles.plainTextWrap}>
                     <Text
                       style={[
                         styles.plainTitle,
-                        { color: isPassed ? theme.textPrimary : theme.textSecondary },
+                        {
+                          color: isLocked
+                            ? theme.textMuted
+                            : isPassed
+                              ? theme.textSecondary
+                              : theme.textPrimary,
+                        },
                       ]}
                       numberOfLines={1}
                     >
-                      {item.lesson.titleNl}
+                      {item.lesson.dashboardTitleNl}
                     </Text>
                     <Text style={[styles.plainSub, { color: theme.textMuted }]} numberOfLines={1}>
-                      {item.lesson.subtitleNl}
+                      ± {item.lesson.estimatedMinutes} min
                     </Text>
                   </View>
 
@@ -216,11 +228,11 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                     <Text style={[styles.tag, { color: theme.olive }]}>
                       {item.bestScore ?? 100}%
                     </Text>
-                  ) : item.bestScore !== null ? (
+                  ) : !isLocked && item.bestScore !== null ? (
                     <Text style={[styles.tag, { color: theme.primary }]}>{item.bestScore}%</Text>
-                  ) : (
+                  ) : !isLocked ? (
                     <ChevronRight size={16} color={theme.textMuted} />
-                  )}
+                  ) : null}
                 </Pressable>
               )}
             </View>
@@ -233,7 +245,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
 
 const styles = StyleSheet.create({
   collapsedWrap: {
-    marginBottom: 18,
+    marginBottom: 14,
   },
   collapsedCard: {
     flexDirection: "row",
@@ -255,7 +267,7 @@ const styles = StyleSheet.create({
   collapsedTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
   collapsedSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 1 },
   sectionWrap: {
-    marginBottom: 22,
+    marginBottom: 12,
   },
   headerRow: {
     flexDirection: "row",
@@ -265,20 +277,20 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   headerLeft: { flex: 1 },
-  sectionKicker: {
+  partHeader: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
     letterSpacing: 1.2,
+    marginBottom: 4,
   },
-  sectionSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: 2,
+  phaseLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+    letterSpacing: 1.1,
   },
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
     paddingTop: 1,
   },
   headerLinkBtn: {
@@ -287,6 +299,16 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   headerLinkText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+  },
+  placementPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+  },
+  placementPillText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
@@ -324,38 +346,25 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   nodeActiveNum: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11, color: "#FFFFFF" },
-  contentCol: { flex: 1, justifyContent: "center", paddingVertical: 4 },
+  contentCol: { flex: 1, justifyContent: "center", paddingVertical: 3 },
   activeCardShell: {
-    borderRadius: 18,
-    marginVertical: 4,
-    elevation: 3,
-    overflow: "hidden",
-  },
-  activeBarInner: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 14,
+    borderRadius: 18,
+    marginVertical: 4,
+    paddingVertical: 13,
     paddingHorizontal: 16,
+    minHeight: 68,
+    elevation: 3,
   },
   activeTextWrap: { flex: 1, paddingRight: 12 },
   activeTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, color: "#FFFFFF" },
   activeSubtitle: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
-    color: "rgba(255, 255, 255, 0.85)",
+    color: "rgba(255, 255, 255, 0.86)",
     marginTop: 2,
-  },
-  activeSertoPreview: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 20,
-    lineHeight: 32,
-    color: "rgba(255, 255, 255, 0.96)",
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-    textAlign: "left",
-    marginTop: 4,
   },
   playCircle: {
     width: 40,
@@ -365,27 +374,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  activeCardFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(255, 255, 255, 0.25)",
-    backgroundColor: "rgba(0, 0, 0, 0.12)",
-  },
-  activeCardFooterText: {
-    flex: 1,
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    color: "rgba(255, 255, 255, 0.94)",
-  },
   plainRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 10,
+    minHeight: 48,
+    paddingVertical: 8,
     paddingRight: 6,
     gap: 8,
   },

@@ -146,7 +146,7 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
     order: 5,
     cefrLevel: "Pre-A1",
     titleNl: "Klinkers (Zow'e)",
-    dashboardTitleNl: "Klinkers lezen (Zow'e)",
+    dashboardTitleNl: "Klinkers lezen",
     subtitleNl: "7 Surayt-klinkers op dragerletter",
     shortActivityNl: "Lees de 7 klinkertekens op een dragerletter",
     learningOutcomeNl: "Lees de 7 Surayt-klinkertekens en begin direct met echte woorden.",
@@ -262,6 +262,7 @@ export interface ScriptLessonStatusItem {
   lesson: ScriptLessonDefinition;
   state: ScriptLessonVisualState;
   bestScore: number | null;
+  isLocked: boolean;
 }
 
 export interface ScriptPhaseSummary {
@@ -302,6 +303,7 @@ export function resolveScriptPhaseSummary(
         lesson,
         state: "completed",
         bestScore: entry?.bestScore ?? 100,
+        isLocked: false,
       };
     }
 
@@ -311,13 +313,16 @@ export function resolveScriptPhaseSummary(
         lesson,
         state: "active",
         bestScore: entry?.bestScore ?? null,
+        isLocked: false,
       };
     }
 
+    const state: ScriptLessonVisualState = entry ? "in_progress" : "upcoming";
     return {
       lesson,
-      state: entry ? "in_progress" : "upcoming",
+      state,
       bestScore: entry?.bestScore ?? null,
+      isLocked: state === "upcoming" && !isSkipped,
     };
   });
 

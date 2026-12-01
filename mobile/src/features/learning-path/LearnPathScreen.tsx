@@ -2,16 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import {
-  Award,
-  BookOpen,
-  BookText,
-  Check,
-  ChevronRight,
-  ClipboardCheck,
-  Lock,
-  Play,
-} from "lucide-react-native";
+import { Award, Check, ClipboardCheck, Lock, Play } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
@@ -31,7 +22,6 @@ import {
 import { LearningProgressSnapshot, resolveLearningProgress } from "../../engine/learningProgress";
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { ChapterActionModal } from "./components/ChapterActionModal";
-import { LearnPathCurriculumTail } from "./components/LearnPathCurriculumTail";
 import { LearnPathScriptPhase } from "./components/LearnPathScriptPhase";
 import {
   resolveScriptPhaseSummary,
@@ -65,9 +55,6 @@ export default function LearnPathScreen() {
   const [alphabetQuizBest, setAlphabetQuizBest] = useState<number | null>(() =>
     studyContentRepository.getAlphabetQuizBestScore()
   );
-  const [completedReadingIds, setCompletedReadingIds] = useState<Set<string>>(() =>
-    studyContentRepository.getCompletedReadingIds()
-  );
 
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const phaseYMapRef = useRef<Record<number, number>>({});
@@ -92,11 +79,6 @@ export default function LearnPathScreen() {
 
   const allGrammar = useMemo(() => studyContentRepository.getAllGrammarSections(), []);
   const allCulture = useMemo(() => studyContentRepository.getAllCultureNotes(), []);
-  const readings = useMemo(() => studyContentRepository.getAllReadingTexts(), []);
-  const surcofoCount = useMemo(
-    () => allGrammar.filter((g) => g.sourceSection.startsWith("4.")).length,
-    [allGrammar]
-  );
 
   const lessonIdsWithNotes = useMemo(() => {
     const ids = new Set<string>();
@@ -119,7 +101,6 @@ export default function LearnPathScreen() {
       setScriptSummary(nextScriptSummary);
       setProgress(next);
       setAlphabetQuizBest(studyContentRepository.getAlphabetQuizBestScore());
-      setCompletedReadingIds(studyContentRepository.getCompletedReadingIds());
       if (next.activeLessonId && !hasAutoScrolledRef.current) {
         const activeLesson = next.phases
           .flatMap((p) => p.lessons)
@@ -243,18 +224,15 @@ export default function LearnPathScreen() {
         <View style={styles.topHeader}>
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Leerpad</Text>
           <Text style={[styles.counterSub, { color: theme.textSecondary }]}>
-            {progress.passedChaptersCount} van {progress.totalChaptersCount || 24} hoofdstukken
-            behaald
+            {progress.isScriptGateActive
+              ? `Deel 1 · ${scriptSummary.completedCount} van ${scriptSummary.totalCount} lessen behaald`
+              : `${progress.passedChaptersCount} van ${progress.totalChaptersCount || 24} hoofdstukken behaald`}
           </Text>
         </View>
 
         <LearnPathScriptPhase
           summary={scriptSummary}
           onOpenScriptLesson={handleOpenScriptLesson}
-          onOpenAlphabetHub={() => {
-            Haptics.selectionAsync();
-            router.push("/alphabet" as any);
-          }}
           onOpenPlacement={handleOpenPlacement}
         />
 
@@ -288,12 +266,12 @@ export default function LearnPathScreen() {
             >
               {phase.id === 1 && (
                 <Text style={[styles.partHeader, { color: theme.primary }]}>
-                  DEEL 2 · BASISCURSUS (A1–A2)
+                  DEEL 2 · BASISCURSUS
                 </Text>
               )}
               {phase.id === 5 && (
                 <Text style={[styles.partHeader, { color: theme.primary }]}>
-                  DEEL 3 · VERDIEPING (B1–B2)
+                  DEEL 3 · VERDIEPING
                 </Text>
               )}
               <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
@@ -498,41 +476,6 @@ export default function LearnPathScreen() {
                               )}
                             </View>
                           </Pressable>
-
-                          {lesson.orderIndex === 1 ||
-                          lesson.orderIndex === 2 ||
-                          lessonIdsWithNotes.has(lesson.id) ? (
-                            <Pressable
-                              onPress={() => {
-                                Haptics.selectionAsync();
-                                if (lesson.orderIndex === 1) {
-                                  router.push("/alphabet?tab=letters" as any);
-                                } else if (lesson.orderIndex === 2) {
-                                  router.push("/alphabet?tab=vowels" as any);
-                                } else {
-                                  router.push(`/chapter-notes/${lesson.id}` as any);
-                                }
-                              }}
-                              style={({ pressed }) => [
-                                styles.activeCardFooter,
-                                { opacity: pressed ? 0.78 : 1 },
-                              ]}
-                            >
-                              {lesson.orderIndex <= 2 ? (
-                                <BookOpen size={14} color="rgba(255,255,255,0.92)" />
-                              ) : (
-                                <BookText size={14} color="rgba(255,255,255,0.92)" />
-                              )}
-                              <Text style={styles.activeCardFooterText} numberOfLines={1}>
-                                {lesson.orderIndex === 1
-                                  ? `31 Letters & verbindingsvormen${alphabetQuizBest !== null ? ` · Quiz ${alphabetQuizBest}%` : ""}`
-                                  : lesson.orderIndex === 2
-                                    ? `20 Klinkers & Zow'e bekijken${alphabetQuizBest !== null ? ` · Quiz ${alphabetQuizBest}%` : ""}`
-                                    : "Grammatica & Cultuur bekijken"}
-                              </Text>
-                              <ChevronRight size={14} color="rgba(255,255,255,0.8)" />
-                            </Pressable>
-                          ) : null}
                         </View>
                       ) : (
                         <Pressable
@@ -722,15 +665,6 @@ export default function LearnPathScreen() {
             </View>
           );
         })}
-
-        <LearnPathCurriculumTail
-          readings={readings}
-          completedReadingIds={completedReadingIds}
-          surcofoCount={surcofoCount}
-          onOpenReading={(readingId) => router.push(`/reading/${readingId}` as any)}
-          onOpenAllReadings={() => router.push("/reading" as any)}
-          onOpenSurcofo={() => router.push("/reading?tab=surcofo" as any)}
-        />
       </ScrollView>
 
       <ChapterActionModal
