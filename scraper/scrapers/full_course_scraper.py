@@ -22,6 +22,7 @@ SCRAPER_DIR = Path(__file__).resolve().parent.parent
 if str(SCRAPER_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPER_DIR))
 
+from core.url_security import MAX_HTML_BYTES, safe_get_bytes  # noqa: E402
 from processors.audio_verifier import AudioVerifier, pick_best_audible_pair  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.extractors.alphabet_extractor import extract_alphabet_bundle  # noqa: E402
@@ -321,9 +322,9 @@ async def fetch_pages_concurrent(
         async with sem:
             for attempt in range(2):
                 try:
-                    resp = await client.get(entry.url)
-                    if resp.status_code == 200:
-                        html_by_sec[entry.section] = resp.text
+                    status, body = await safe_get_bytes(client, entry.url, max_bytes=MAX_HTML_BYTES)
+                    if status == 200:
+                        html_by_sec[entry.section] = body.decode("utf-8", errors="replace")
                         return
                 except Exception as exc:
                     if attempt == 1:
@@ -333,7 +334,7 @@ async def fetch_pages_concurrent(
 
     async with httpx.AsyncClient(
         timeout=30.0,
-        follow_redirects=True,
+        follow_redirects=False,
         headers={"User-Agent": "Mozilla/5.0"},
     ) as client:
         await asyncio.gather(*(_get(client, e) for e in entries))
@@ -444,7 +445,7 @@ async def run_full_scrape(
     normalizer = SuraytUnicodeNormalizer()
 
     async with httpx.AsyncClient(
-        timeout=30.0, follow_redirects=True, headers={"User-Agent": "Mozilla/5.0"}
+        timeout=30.0, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0"}
     ) as client:
         toc = await fetch_nl_toc(client)
 

@@ -18,6 +18,14 @@ from typing import Any
 
 import httpx
 
+from core.url_security import (
+    MAX_AUDIO_BYTES,
+    is_valid_mp3_bytes,
+    resolve_contained_path,
+    safe_cache_filename,
+    safe_get_bytes,
+)
+
 logger = logging.getLogger(__name__)
 
 DUR_RE = re.compile(r"Duration:\s*(\d+):(\d+):([\d\.]+)")
@@ -27,10 +35,7 @@ SILENCE_DUR_RE = re.compile(r"silence_duration:\s*([\d\.]+)")
 
 
 def url_to_filename(url: str) -> str:
-    fname = url.rstrip("/").split("/")[-1]
-    if not fname.endswith(".mp3"):
-        fname += ".mp3"
-    return fname
+    return safe_cache_filename(url)
 
 
 def analyze_mp3_file(path: Path) -> dict[str, Any]:
@@ -47,7 +52,12 @@ def analyze_mp3_file(path: Path) -> dict[str, Any]:
 
     cmd = [
         "ffmpeg",
+        "-nostdin",
         "-hide_banner",
+        "-protocol_whitelist",
+        "file",
+        "-f",
+        "mp3",
         "-i",
         str(path),
         "-af",
@@ -56,7 +66,7 @@ def analyze_mp3_file(path: Path) -> dict[str, Any]:
         "null",
         "-",
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True)  # noqa: S603
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30)  # noqa: S603
     stderr = proc.stderr
 
     dur = 0.0
@@ -163,13 +173,15 @@ class AudioVerifier:
             sem = asyncio.Semaphore(self.max_concurrency)
 
             async def _dl(client: httpx.AsyncClient, u: str) -> None:
-                target = self.cache_dir / url_to_filename(u)
+                target = resolve_contained_path(self.cache_dir, url_to_filename(u))
                 async with sem:
                     for attempt in range(2):
                         try:
-                            resp = await client.get(u)
-                            if resp.status_code == 200 and len(resp.content) > 128:
-                                target.write_bytes(resp.content)
+                            status, content = await safe_get_bytes(
+                                client, u, max_bytes=MAX_AUDIO_BYTES
+                            )
+                            if status == 200 and is_valid_mp3_bytes(content):
+                                target.write_bytes(content)
                                 return
                         except Exception:
                             if attempt == 0:
@@ -177,7 +189,7 @@ class AudioVerifier:
 
             async with httpx.AsyncClient(
                 timeout=20.0,
-                follow_redirects=True,
+                follow_redirects=False,
                 headers={"User-Agent": "Mozilla/5.0"},
             ) as client:
                 await asyncio.gather(*(_dl(client, u) for u in to_download))

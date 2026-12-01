@@ -6,6 +6,13 @@ from pathlib import Path
 
 import httpx
 
+from core.url_security import (
+    MAX_AUDIO_BYTES,
+    is_valid_mp3_bytes,
+    resolve_contained_path,
+    safe_get_bytes,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -26,7 +33,7 @@ class SuraytAudioDownloader:
         Returns a boolean download status map keyed by item ID.
         """
         status_map: dict[str, bool] = {}
-        async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
+        async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
             tasks = [
                 self._download_and_process(client, item, status_map)
                 for item in items
@@ -45,7 +52,13 @@ class SuraytAudioDownloader:
         item_id = item["id"]
         url = item["audio_url"]
         rel_path = item["audio_local"]
-        target_path = self.output_base_dir / rel_path
+        try:
+            target_path = resolve_contained_path(self.output_base_dir, rel_path)
+        except ValueError as exc:
+            logger.warning(f"Rejected unsafe audio_local path for {item_id}: {exc}")
+            status_map[item_id] = False
+            return
+
         target_path.parent.mkdir(parents=True, exist_ok=True)
 
         if target_path.exists() and target_path.stat().st_size > 512:
@@ -54,10 +67,13 @@ class SuraytAudioDownloader:
 
         async with self.semaphore:
             try:
-                response = await client.get(url)
-                response.raise_for_status()
+                status, content = await safe_get_bytes(client, url, max_bytes=MAX_AUDIO_BYTES)
+                if status != 200 or not is_valid_mp3_bytes(content):
+                    raise ValueError(
+                        f"Invalid audio response (status={status}, bytes={len(content)})"
+                    )
                 raw_tmp = target_path.with_suffix(".raw.mp3")
-                raw_tmp.write_bytes(response.content)
+                raw_tmp.write_bytes(content)
 
                 if self.has_ffmpeg:
                     self._compress_and_normalize_mp3(raw_tmp, target_path)
@@ -75,7 +91,12 @@ class SuraytAudioDownloader:
     def _compress_and_normalize_mp3(input_path: Path, output_path: Path) -> None:
         cmd = [
             "ffmpeg",
+            "-nostdin",
             "-y",
+            "-protocol_whitelist",
+            "file",
+            "-f",
+            "mp3",
             "-i",
             str(input_path),
             "-af",
@@ -88,4 +109,10 @@ class SuraytAudioDownloader:
             "64k",
             str(output_path),
         ]
-        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
+        subprocess.run(  # noqa: S603
+            cmd,
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=30,
+        )

@@ -4,7 +4,7 @@ set -euo pipefail
 # Starts the Zayto Expo development server for both desktop localhost and mobile devices.
 
 PORT=8081
-HOST_MODE="lan"
+HOST_MODE="localhost"
 HOST_IP=""
 CLEAR_CACHE=0
 OPEN_WEB=0
@@ -16,7 +16,8 @@ Usage: ./start-localhost.sh [options]
 
 Options:
   -p, --port <number>       Port for the Metro dev server (default: 8081)
-  -m, --host <mode>         Host mode: lan (default), tunnel, or localhost
+  -m, --host <mode>         Host mode: localhost (default), lan, or tunnel
+      --lan                 Shortcut for --host lan
       --tunnel              Shortcut for --host tunnel
       --localhost           Shortcut for --host localhost
       --ip <ipv4>           Explicit LAN IPv4 for REACT_NATIVE_PACKAGER_HOSTNAME
@@ -64,6 +65,10 @@ while [[ $# -gt 0 ]]; do
       fi
       HOST_MODE="$2"
       shift 2
+      ;;
+    --lan)
+      HOST_MODE="lan"
+      shift
       ;;
     --tunnel)
       HOST_MODE="tunnel"

@@ -23,6 +23,7 @@ import {
   RemediationQuizSession,
 } from "../../quiz/sessions/BaseQuizSession";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
+import { doesLessonMatchExamKey } from "../../exam/examAccessGuard";
 
 export function useLessonController(
   id: string | undefined,
@@ -246,9 +247,12 @@ export function useLessonController(
     } else {
       setIsCompleted(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      if (isRemediationMode && examKey) {
+      if (isRemediationMode && examKey && id) {
         try {
-          examRepository.clearRemediation(examKey);
+          const allLessons = lessonRepository.getAllWithProgress();
+          if (doesLessonMatchExamKey(id, examKey, allLessons)) {
+            examRepository.clearRemediation(examKey);
+          }
         } catch {}
       }
       try {

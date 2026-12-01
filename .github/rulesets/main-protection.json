@@ -38,6 +38,15 @@
           },
           {
             "context": "scraper-ci"
+          },
+          {
+            "context": "semgrep-sast"
+          },
+          {
+            "context": "gitleaks-secrets"
+          },
+          {
+            "context": "dependency-audit"
           }
         ]
       }

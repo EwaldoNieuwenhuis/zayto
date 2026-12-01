@@ -13,6 +13,9 @@ dist/
 build/
 mobile/android/
 mobile/ios/
+.env
+mobile/.env
+!mobile/.env.example
 mobile/.env.local
 mobile/.env.*.local
 *.jks

@@ -5,6 +5,8 @@ from typing import Any
 
 import httpx
 
+from core.url_security import safe_head_status
+
 SCRAPER_DIR = Path(__file__).resolve().parent
 SEED_JSON_PATH = SCRAPER_DIR / "surayt_seed.json"
 REPORT_PATH = SCRAPER_DIR / "audio_audit_report.json"
@@ -18,20 +20,12 @@ async def check_url(
     async with sem:
         for attempt in range(2):
             try:
-                resp = await client.head(url)
-                if resp.status_code == 405:
-                    resp = await client.get(url, headers={"Range": "bytes=0-1023"})
-                ct = (resp.headers.get("content-type") or "").lower()
-                cl = int(resp.headers.get("content-length") or 0)
-                ok = resp.status_code in (200, 206) and (
-                    "audio" in ct or "octet-stream" in ct or cl > 512
-                )
+                status = await safe_head_status(client, url)
+                ok = status in (200, 206)
                 return {
                     "url": url,
                     "ok": ok,
-                    "status": resp.status_code,
-                    "content_type": ct,
-                    "content_length": cl,
+                    "status": status,
                 }
             except Exception as exc:
                 if attempt == 1:
@@ -53,7 +47,7 @@ async def main() -> None:
     sem = asyncio.Semaphore(16)
     async with httpx.AsyncClient(
         timeout=15.0,
-        follow_redirects=True,
+        follow_redirects=False,
         headers={"User-Agent": "Mozilla/5.0"},
     ) as client:
         results = await asyncio.gather(*(check_url(client, sem, u) for u in unique_urls))

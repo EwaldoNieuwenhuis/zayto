@@ -8,7 +8,8 @@ COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 
 FROM deps AS test
-COPY . .
+COPY --chown=node:node . .
+USER node
 CMD ["sh", "-c", "npm run check:arch && npm run typecheck && npm test -- --ci"]
 
 FROM deps AS dev
@@ -16,4 +17,4 @@ COPY --chown=node:node . .
 USER node
 EXPOSE 8081
 ENV CI=false
-CMD ["npx", "expo", "start", "--host", "lan"]
+CMD ["npx", "expo", "start", "--host", "localhost"]

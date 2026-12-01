@@ -27,34 +27,55 @@ function normalizeParams(params?: any[]): any[] {
   });
 }
 
+const EXPECTED_SQL_WASM_SHA256 =
+  "38c14f6e379210bc942bdc4ebca44e7bfdb4318ecc1c72ca666a28fdce96670a";
+
+async function verifyWasmDigest(wasmBinary: ArrayBuffer): Promise<void> {
+  if (typeof globalThis.crypto?.subtle?.digest !== "function") {
+    return;
+  }
+  const digestBuffer = await globalThis.crypto.subtle.digest("SHA-256", wasmBinary);
+  const actualHex = Array.from(new Uint8Array(digestBuffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  if (actualHex !== EXPECTED_SQL_WASM_SHA256) {
+    throw new Error(
+      `sql-wasm.wasm integrity mismatch (expected ${EXPECTED_SQL_WASM_SHA256}, got ${actualHex}).`
+    );
+  }
+}
+
 /**
  * Initializes the SQLite database in the browser via sql.js (WebAssembly).
- * Loads the same bundled surayt.db file used on Android and iOS into memory.
+ * Loads both surayt.db and sql-wasm.wasm from local bundled assets (zero third-party CDN fetch).
  */
 export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>> {
   if (drizzleInstance) {
     return drizzleInstance;
   }
 
-  // 1. Fetch the bundled surayt.db asset
-  const asset = Asset.fromModule(require("../../assets/database/surayt.db"));
-  await asset.downloadAsync();
-  const dbUri = asset.localUri || asset.uri;
+  // 1. Resolve local bundled surayt.db and sql-wasm.wasm assets
+  const dbAsset = Asset.fromModule(require("../../assets/database/surayt.db"));
+  const wasmAsset = Asset.fromModule(require("sql.js/dist/sql-wasm.wasm"));
+  await Promise.all([dbAsset.downloadAsync(), wasmAsset.downloadAsync()]);
+  const dbUri = dbAsset.localUri || dbAsset.uri;
+  const wasmUri = wasmAsset.localUri || wasmAsset.uri;
 
   if (!dbUri) {
     throw new Error("Failed to load bundled surayt.db asset on web.");
   }
+  if (!wasmUri) {
+    throw new Error("Failed to load bundled sql-wasm.wasm asset on web.");
+  }
 
-  // 2. Download database bytes and matching sql.js WebAssembly binary in parallel
-  const sqlJsVersion: string = require("sql.js/package.json").version;
-  const wasmUrl = `https://cdn.jsdelivr.net/npm/sql.js@${sqlJsVersion}/dist/sql-wasm.wasm`;
-  const [dbResponse, wasmResponse] = await Promise.all([fetch(dbUri), fetch(wasmUrl)]);
+  // 2. Fetch local bundled database and WebAssembly bytes in parallel
+  const [dbResponse, wasmResponse] = await Promise.all([fetch(dbUri), fetch(wasmUri)]);
 
   if (!dbResponse.ok) {
     throw new Error(`Failed to download surayt.db: HTTP status ${dbResponse.status}`);
   }
   if (!wasmResponse.ok) {
-    throw new Error(`Failed to download sql-wasm.wasm: HTTP status ${wasmResponse.status}`);
+    throw new Error(`Failed to load bundled sql-wasm.wasm: HTTP status ${wasmResponse.status}`);
   }
 
   const [dbBuffer, wasmBinary] = await Promise.all([
@@ -62,7 +83,9 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     wasmResponse.arrayBuffer(),
   ]);
 
-  // 3. Initialize sql.js WebAssembly with downloaded binary (avoids Metro MIME-type issues)
+  await verifyWasmDigest(wasmBinary);
+
+  // 3. Initialize sql.js WebAssembly with verified local binary
   const SQL = await initSqlJs({ wasmBinary });
 
   sqlJsDbInstance = new SQL.Database(new Uint8Array(dbBuffer));

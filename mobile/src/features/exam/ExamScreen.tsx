@@ -48,7 +48,7 @@ export default function ExamScreen() {
   const openRemediation = () => {
     const target = ctrl.targetLessonId || ctrl.parsed?.targetId || "";
     router.replace(
-      `/lesson/${target}?mode=remediation&examKey=${encodeURIComponent(examKey)}` as any
+      `/lesson/${encodeURIComponent(target)}?mode=remediation&examKey=${encodeURIComponent(examKey)}` as any
     );
   };
 
@@ -56,6 +56,35 @@ export default function ExamScreen() {
     return (
       <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
         <ActivityIndicator size="large" color={theme.primary} />
+      </SafeAreaView>
+    );
+  }
+
+  if (ctrl.lockMessageNl) {
+    return (
+      <SafeAreaView style={[styles.centerScreen, { backgroundColor: theme.background }]}>
+        <Lock size={44} color={theme.primary} />
+        <Text style={[styles.emptyTitle, { color: theme.textPrimary, marginTop: 12 }]}>
+          Toets vergrendeld
+        </Text>
+        <Text
+          style={{
+            color: theme.textSecondary,
+            textAlign: "center",
+            marginTop: 8,
+            paddingHorizontal: 24,
+            fontSize: 14,
+            lineHeight: 20,
+          }}
+        >
+          {ctrl.lockMessageNl}
+        </Text>
+        <Pressable
+          onPress={() => router.back()}
+          style={[styles.backBtn, { backgroundColor: theme.primary, marginTop: 20 }]}
+        >
+          <Text style={styles.backBtnText}>Terug</Text>
+        </Pressable>
       </SafeAreaView>
     );
   }

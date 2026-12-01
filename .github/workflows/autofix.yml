@@ -16,19 +16,24 @@ jobs:
   autofix:
     name: Auto-Fix ESLint & Ruff
     runs-on: ubuntu-latest
-    # Only run auto-commit on same-repo PRs (never forks) or manual dispatch
+    # Only run auto-commit on same-repo human PRs (never forks or Dependabot) or manual dispatch
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      github.event.pull_request.head.repo.full_name == github.repository
+      (
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]' &&
+        github.event.pull_request.user.login != 'dependabot[bot]'
+      )
     steps:
       - name: Checkout PR branch
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref || github.ref_name }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "22"
           cache: npm
@@ -37,12 +42,12 @@ jobs:
       - name: Auto-fix mobile ESLint and Prettier formatting
         working-directory: mobile
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run lint:fix || true
           npm run format
 
       - name: Setup uv and Python 3.11
-        uses: astral-sh/setup-uv@v7
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
         with:
           python-version: "3.11"
           enable-cache: true
@@ -50,12 +55,12 @@ jobs:
       - name: Auto-fix scraper Ruff lint and formatting
         working-directory: scraper
         run: |
-          uv venv .venv
-          uv pip install --python .venv/bin/python -r requirements.txt
-          .venv/bin/ruff check --fix . || true
-          .venv/bin/ruff format .
+          uvx ruff==0.15.9 check --fix . || true
+          uvx ruff==0.15.9 format .
 
       - name: Commit and push auto-fixes if any
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if git diff --quiet; then
             echo "No lint or formatting fixes needed."
@@ -65,4 +70,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -u
           git commit -m "style: auto-fix lint and formatting issues"
-          git push
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_HEADER}" push

@@ -4,6 +4,34 @@ import * as Haptics from "expo-haptics";
 import { Platform } from "react-native";
 import { resolveBundledAudioUri } from "./offlineAudioResolver";
 
+const ALLOWED_REMOTE_AUDIO_HOSTS = new Set(["textbook.surayt.com"]);
+const SAFE_CACHE_KEY_RE = /^[A-Za-z0-9_-]{1,128}$/;
+
+/**
+ * Validates that a remote audio URL uses HTTPS and points to an allowlisted host.
+ */
+export function isAllowedRemoteAudioUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.username || parsed.password) return false;
+    return ALLOWED_REMOTE_AUDIO_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Validates a cache filename stem, rejecting path separators, traversal, and control chars.
+ */
+export function sanitizeCacheKey(rawKey: string): string | null {
+  const trimmed = (rawKey || "").trim();
+  if (!SAFE_CACHE_KEY_RE.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
+}
+
 class SuraytAudioManager {
   private currentPlayer: any = null;
   private isConfigured = false;
@@ -50,14 +78,20 @@ class SuraytAudioManager {
       return bundledUri;
     }
 
+    const remoteAllowed = isAllowedRemoteAudioUrl(remoteAudioUrl);
+
     // 2. Fallback on mobile: use local offline cache via Expo FileSystem File API
     if (Platform.OS !== "web" && this.cacheDir) {
-      const cachedFile = new File(this.cacheDir, `${cacheKey}.mp3`);
+      const safeKey = sanitizeCacheKey(cacheKey);
+      if (!safeKey) {
+        return remoteAllowed ? remoteAudioUrl : null;
+      }
+      const cachedFile = new File(this.cacheDir, `${safeKey}.mp3`);
       const cachedSize = cachedFile.exists ? (cachedFile.info().size ?? 0) : 0;
       if (cachedFile.exists && cachedSize > 1024) {
         return cachedFile.uri;
       }
-      if (remoteAudioUrl.startsWith("http")) {
+      if (remoteAllowed) {
         try {
           if (cachedFile.exists) {
             cachedFile.delete();
@@ -80,8 +114,8 @@ class SuraytAudioManager {
       return null;
     }
 
-    // 3. On web: stream directly from the remote URL
-    return remoteAudioUrl.startsWith("http") ? remoteAudioUrl : null;
+    // 3. On web: stream directly from the allowlisted HTTPS remote URL
+    return remoteAllowed ? remoteAudioUrl : null;
   }
 
   /**

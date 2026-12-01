@@ -40,7 +40,7 @@
 param(
     [int]$Port = 8081,
     [ValidateSet("lan", "tunnel", "localhost")]
-    [string]$HostMode = "lan",
+    [string]$HostMode = "localhost",
     [string]$HostIp = "",
     [switch]$Web,
     [switch]$Clear,

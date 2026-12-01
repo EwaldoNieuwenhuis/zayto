@@ -56,6 +56,17 @@ for (const filePath of sourceFiles) {
     errors.push(`Forbidden getRawSqlite() usage outside client*.ts: ${relPath}`);
   }
 
+  if (
+    !ALLOWED_RAW_SQLITE_FILES.has(filePath) &&
+    /(?:from\s+["']expo-sqlite["']|require\(["']expo-sqlite["']\))/.test(content)
+  ) {
+    errors.push(`Forbidden direct expo-sqlite import outside client*.ts: ${relPath}`);
+  }
+
+  if (/\bsql\.raw\s*\(/.test(content)) {
+    errors.push(`Forbidden Drizzle sql.raw() usage (use parameterized sql tags): ${relPath}`);
+  }
+
   for (const pkg of FORBIDDEN_PACKAGES) {
     const importRe = new RegExp(`(?:from\\s+["']${pkg}|require\\(["']${pkg})`, "i");
     if (importRe.test(content)) {

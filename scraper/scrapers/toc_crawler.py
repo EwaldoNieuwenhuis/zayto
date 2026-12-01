@@ -12,6 +12,7 @@ from urllib.parse import urljoin
 import httpx
 from bs4 import BeautifulSoup
 
+from core.url_security import MAX_HTML_BYTES, safe_get_bytes, validate_surayt_url
 from scrapers.dom_helpers import BASE_URL
 
 SECTION_RE = re.compile(r"/Online%20Course/(\d+(?:\.\d+)*)")
@@ -114,9 +115,14 @@ def classify_toc_entry(section: str, title: str) -> tuple[int, int | None, str]:
 async def fetch_nl_toc(client: httpx.AsyncClient, base_url: str = BASE_URL) -> list[TocEntry]:
     """Fetches and parses the full Dutch Online Course Table of Contents."""
     toc_url = f"{base_url.rstrip('/')}/nl/Online%20Course/1.1?content-fragment-id=4543"
-    resp = await client.get(toc_url)
-    resp.raise_for_status()
-    soup = BeautifulSoup(resp.text, "lxml")
+    status, body = await safe_get_bytes(client, toc_url, max_bytes=MAX_HTML_BYTES)
+    if status != 200:
+        raise httpx.HTTPStatusError(
+            f"Unexpected status {status} fetching TOC",
+            request=httpx.Request("GET", toc_url),
+            response=httpx.Response(status),
+        )
+    soup = BeautifulSoup(body.decode("utf-8", errors="replace"), "lxml")
 
     entries: list[TocEntry] = []
     seen_sections: set[str] = set()
@@ -131,13 +137,16 @@ async def fetch_nl_toc(client: httpx.AsyncClient, base_url: str = BASE_URL) -> l
         sec = m.group(1)
         if sec == "0" or sec in seen_sections:
             continue
+        resolved_url = validate_surayt_url(urljoin(base_url, href))
+        if not resolved_url:
+            continue
         seen_sections.add(sec)
         title = " ".join(a.get_text(" ", strip=True).split())
         part, ch_num, kind = classify_toc_entry(sec, title)
         entries.append(
             TocEntry(
                 section=sec,
-                url=urljoin(base_url, href),
+                url=resolved_url,
                 title=title,
                 part=part,
                 chapter_num=ch_num,

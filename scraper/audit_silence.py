@@ -8,6 +8,14 @@ from typing import Any
 
 import httpx
 
+from core.url_security import (
+    MAX_AUDIO_BYTES,
+    is_valid_mp3_bytes,
+    resolve_contained_path,
+    safe_cache_filename,
+    safe_get_bytes,
+)
+
 SCRAPER_DIR = Path(__file__).resolve().parent
 SEED_JSON_PATH = SCRAPER_DIR / "surayt_seed.json"
 CACHE_DIR = SCRAPER_DIR / "audio_cache"
@@ -20,10 +28,7 @@ SILENCE_DUR_RE = re.compile(r"silence_duration:\s*([\d\.]+)")
 
 
 def url_to_cache_path(url: str) -> Path:
-    fname = url.rstrip("/").split("/")[-1]
-    if not fname.endswith(".mp3"):
-        fname += ".mp3"
-    return CACHE_DIR / fname
+    return resolve_contained_path(CACHE_DIR, safe_cache_filename(url))
 
 
 async def download_one(
@@ -31,15 +36,18 @@ async def download_one(
     sem: asyncio.Semaphore,
     url: str,
 ) -> tuple[str, bool]:
-    target = url_to_cache_path(url)
+    try:
+        target = url_to_cache_path(url)
+    except ValueError:
+        return url, False
     if target.exists() and target.stat().st_size > 128:
         return url, True
     async with sem:
         for attempt in range(2):
             try:
-                resp = await client.get(url)
-                if resp.status_code == 200 and len(resp.content) > 128:
-                    target.write_bytes(resp.content)
+                status, content = await safe_get_bytes(client, url, max_bytes=MAX_AUDIO_BYTES)
+                if status == 200 and is_valid_mp3_bytes(content):
+                    target.write_bytes(content)
                     return url, True
             except Exception:
                 if attempt == 0:
@@ -62,7 +70,12 @@ def analyze_mp3(url: str) -> dict[str, Any]:
 
     cmd = [
         "ffmpeg",
+        "-nostdin",
         "-hide_banner",
+        "-protocol_whitelist",
+        "file",
+        "-f",
+        "mp3",
         "-i",
         str(path),
         "-af",
@@ -71,7 +84,7 @@ def analyze_mp3(url: str) -> dict[str, Any]:
         "null",
         "-",
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True)  # noqa: S603
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30)  # noqa: S603
     stderr = proc.stderr
 
     dur = 0.0
@@ -120,7 +133,7 @@ async def main() -> None:
     sem = asyncio.Semaphore(20)
     async with httpx.AsyncClient(
         timeout=20.0,
-        follow_redirects=True,
+        follow_redirects=False,
         headers={"User-Agent": "Mozilla/5.0"},
     ) as client:
         dl_results = await asyncio.gather(*(download_one(client, sem, u) for u in unique_urls))
