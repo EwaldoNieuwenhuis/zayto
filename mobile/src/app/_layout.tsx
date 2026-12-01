@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { initializeDatabase } from "../db/client";
+import { applyDevExperienceOnStartup } from "../dev/applyDevExperience";
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useSuryoyeTheme } from "../theme/colors";
 import { LevelUpModal } from "../components/suryoye-ui/LevelUpModal";
@@ -25,6 +26,13 @@ export default function RootLayout() {
     let mounted = true;
     initializeDatabase()
       .then(() => {
+        if (__DEV__) {
+          try {
+            applyDevExperienceOnStartup();
+          } catch (seedErr) {
+            console.warn("Failed to apply developer startup experience:", seedErr);
+          }
+        }
         try {
           syncUserStatsFromDb();
         } catch (syncErr) {

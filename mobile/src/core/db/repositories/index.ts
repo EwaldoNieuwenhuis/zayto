@@ -1,11 +1,13 @@
 import { AlphabetRepository } from "./AlphabetRepository";
 import { AnalyticsRepository } from "./AnalyticsRepository";
+import { DevSeedRepository } from "./DevSeedRepository";
 import { ExamRepository } from "./ExamRepository";
 import { LessonRepository } from "./LessonRepository";
 import { StudyContentRepository } from "./StudyContentRepository";
 import { WordRepository } from "./WordRepository";
 
 export { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
+export { DevSeedRepository, DevSeedApplySummary } from "./DevSeedRepository";
 export {
   AlphabetRepository,
   AlphabetAudioKind,
@@ -53,3 +55,4 @@ export const examRepository = new ExamRepository();
 export const wordRepository = new WordRepository();
 export const lessonRepository = new LessonRepository();
 export const analyticsRepository = new AnalyticsRepository();
+export const devSeedRepository = new DevSeedRepository();

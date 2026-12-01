@@ -13,6 +13,8 @@ dist/
 build/
 mobile/android/
 mobile/ios/
+mobile/.env.local
+mobile/.env.*.local
 *.jks
 *.keystore
 
