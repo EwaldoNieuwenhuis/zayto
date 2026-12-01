@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Starts the Zayto Expo development server on localhost.
+# Starts the Zayto Expo development server for both desktop localhost and mobile devices.
 
 PORT=8081
+HOST_MODE="lan"
+HOST_IP=""
 CLEAR_CACHE=0
-OPEN_WEB=1
+OPEN_WEB=0
 FORCE_INSTALL=0
 
 usage() {
@@ -13,12 +15,36 @@ usage() {
 Usage: ./start-localhost.sh [options]
 
 Options:
-  -p, --port <number>   Port for the Metro dev server (default: 8081)
-  -c, --clear           Clear the Expo/Metro bundler cache
-      --no-web          Do not automatically open the web browser
-      --install         Force npm install before starting
-  -h, --help            Show this help message
+  -p, --port <number>       Port for the Metro dev server (default: 8081)
+  -m, --host <mode>         Host mode: lan (default), tunnel, or localhost
+      --tunnel              Shortcut for --host tunnel
+      --localhost           Shortcut for --host localhost
+      --ip <ipv4>           Explicit LAN IPv4 for REACT_NATIVE_PACKAGER_HOSTNAME
+  -w, --web                 Automatically open the desktop web browser
+  -c, --clear               Clear the Expo/Metro bundler cache
+      --install             Force npm install before starting
+  -h, --help                Show this help message
 EOF
+}
+
+detect_lan_ip() {
+  if command -v ip >/dev/null 2>&1; then
+    ip route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i+1); exit }}'
+    return
+  fi
+  if command -v ipconfig >/dev/null 2>&1 && command -v powershell.exe >/dev/null 2>&1; then
+    powershell.exe -NoProfile -Command '
+      $r = Get-NetRoute -DestinationPrefix "0.0.0.0/0" -AddressFamily IPv4 -ErrorAction SilentlyContinue | Sort-Object RouteMetric, InterfaceMetric | Select-Object -First 1
+      if ($r) {
+        (Get-NetIPAddress -InterfaceIndex $r.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -ne "127.0.0.1" -and $_.IPAddress -notlike "169.254.*" } | Select-Object -First 1).IPAddress
+      }
+    ' 2>/dev/null | tr -d '\r'
+    return
+  fi
+  if command -v hostname >/dev/null 2>&1; then
+    hostname -I 2>/dev/null | awk '{print $1}'
+    return
+  fi
 }
 
 while [[ $# -gt 0 ]]; do
@@ -31,12 +57,36 @@ while [[ $# -gt 0 ]]; do
       PORT="$2"
       shift 2
       ;;
-    -c|--clear)
-      CLEAR_CACHE=1
+    -m|--host)
+      if [[ $# -lt 2 ]]; then
+        echo "Error: --host requires a value (lan, tunnel, or localhost)." >&2
+        exit 1
+      fi
+      HOST_MODE="$2"
+      shift 2
+      ;;
+    --tunnel)
+      HOST_MODE="tunnel"
       shift
       ;;
-    --no-web)
-      OPEN_WEB=0
+    --localhost)
+      HOST_MODE="localhost"
+      shift
+      ;;
+    --ip)
+      if [[ $# -lt 2 ]]; then
+        echo "Error: --ip requires an IPv4 address." >&2
+        exit 1
+      fi
+      HOST_IP="$2"
+      shift 2
+      ;;
+    -w|--web)
+      OPEN_WEB=1
+      shift
+      ;;
+    -c|--clear)
+      CLEAR_CACHE=1
       shift
       ;;
     --install)
@@ -54,6 +104,14 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+case "${HOST_MODE}" in
+  lan|tunnel|localhost) ;;
+  *)
+    echo "Error: Invalid --host '${HOST_MODE}'. Expected: lan, tunnel, or localhost." >&2
+    exit 1
+    ;;
+esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MOBILE_DIR="${SCRIPT_DIR}/mobile"
@@ -77,9 +135,34 @@ if [[ "${FORCE_INSTALL}" -eq 1 || ! -d "${MOBILE_DIR}/node_modules" ]]; then
   npm install
 fi
 
-export REACT_NATIVE_PACKAGER_HOSTNAME="localhost"
+EXPO_ARGS=(expo start --port "${PORT}")
 
-EXPO_ARGS=(expo start --localhost --port "${PORT}")
+case "${HOST_MODE}" in
+  lan)
+    RESOLVED_IP="${HOST_IP:-$(detect_lan_ip || true)}"
+    if [[ -n "${RESOLVED_IP}" ]]; then
+      export REACT_NATIVE_PACKAGER_HOSTNAME="${RESOLVED_IP}"
+      echo "[zayto] Desktop URL: http://localhost:${PORT}"
+      echo "[zayto] Mobile URL (same Wi-Fi/LAN): http://${RESOLVED_IP}:${PORT}"
+      echo "[zayto] Expo Go LAN host: ${RESOLVED_IP} (if phone cannot connect, allow port ${PORT} in firewall or use --tunnel)"
+    else
+      unset REACT_NATIVE_PACKAGER_HOSTNAME || true
+      echo "[zayto] Starting in LAN mode (auto-detecting host IP)..."
+    fi
+    EXPO_ARGS+=(--lan)
+    ;;
+  tunnel)
+    unset REACT_NATIVE_PACKAGER_HOSTNAME || true
+    echo "[zayto] Starting in Tunnel mode (works across networks and firewalls)"
+    EXPO_ARGS+=(--tunnel)
+    ;;
+  localhost)
+    export REACT_NATIVE_PACKAGER_HOSTNAME="localhost"
+    echo "[zayto] Starting in Localhost-only mode: http://localhost:${PORT}"
+    EXPO_ARGS+=(--localhost)
+    ;;
+esac
+
 if [[ "${OPEN_WEB}" -eq 1 ]]; then
   EXPO_ARGS+=(--web)
 fi
@@ -87,7 +170,6 @@ if [[ "${CLEAR_CACHE}" -eq 1 ]]; then
   EXPO_ARGS+=(--clear)
 fi
 
-echo "[zayto] Starting Expo dev server on http://localhost:${PORT}"
 echo "[zayto] Command: npx ${EXPO_ARGS[*]}"
 
 exec npx "${EXPO_ARGS[@]}"
