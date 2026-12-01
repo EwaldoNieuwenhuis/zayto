@@ -21,10 +21,7 @@ describe("resolveDevExperienceConfig", () => {
   });
 
   test("expands presets cleanly", () => {
-    const profile = resolveDevExperienceConfig(
-      { enabled: true, preset: "phase_1_done" },
-      {}
-    );
+    const profile = resolveDevExperienceConfig({ enabled: true, preset: "phase_1_done" }, {});
     expect(profile.enabled).toBe(true);
     expect(profile.preset).toBe("phase_1_done");
     expect(profile.totalXp).toBe(totalXpForLevel(5));
@@ -125,10 +122,7 @@ describe("resolveDevExperienceConfig", () => {
       { enabled: false },
       { EXPO_PUBLIC_DEV_SEED_ENABLED: "true", EXPO_PUBLIC_DEV_PRESET: "mid_phase_1" }
     );
-    const c = resolveDevExperienceConfig(
-      { enabled: true, preset: "mid_phase_1", level: 7 },
-      {}
-    );
+    const c = resolveDevExperienceConfig({ enabled: true, preset: "mid_phase_1", level: 7 }, {});
 
     expect(computeProfileFingerprint(a)).toBe(computeProfileFingerprint(b));
     expect(computeProfileFingerprint(a)).not.toBe(computeProfileFingerprint(c));

@@ -125,12 +125,7 @@ function parseEnvChapterStates(raw: string | undefined): Record<number, DevChapt
     const [orderStr, stateStr] = part.split(":").map((s) => s.trim());
     const order = Number.parseInt(orderStr ?? "", 10);
     const state = stateStr as DevChapterTargetState;
-    if (
-      Number.isFinite(order) &&
-      order >= 1 &&
-      order <= 24 &&
-      VALID_CHAPTER_STATES.has(state)
-    ) {
+    if (Number.isFinite(order) && order >= 1 && order <= 24 && VALID_CHAPTER_STATES.has(state)) {
       result[order] = state;
     }
   }
@@ -152,9 +147,7 @@ function parseEnvPhaseList(raw: string | undefined): number[] | undefined {
   return Array.from(ids).sort((a, b) => a - b);
 }
 
-function derivePassedPhasesFromChapters(
-  chapters: Record<number, DevChapterTargetState>
-): number[] {
+function derivePassedPhasesFromChapters(chapters: Record<number, DevChapterTargetState>): number[] {
   const passed: number[] = [];
   for (const phase of LEARNING_PHASES) {
     let allPassed = true;

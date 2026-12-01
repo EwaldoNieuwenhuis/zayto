@@ -311,19 +311,31 @@ export class DevSeedRepository extends BaseRepository {
     }
 
     for (let i = 0; i < cardRows.length; i += INSERT_CHUNK_SIZE) {
-      this.db.insert(srsCards).values(cardRows.slice(i, i + INSERT_CHUNK_SIZE)).run();
+      this.db
+        .insert(srsCards)
+        .values(cardRows.slice(i, i + INSERT_CHUNK_SIZE))
+        .run();
     }
     for (let i = 0; i < logRows.length; i += INSERT_CHUNK_SIZE) {
-      this.db.insert(srsReviewLogs).values(logRows.slice(i, i + INSERT_CHUNK_SIZE)).run();
+      this.db
+        .insert(srsReviewLogs)
+        .values(logRows.slice(i, i + INSERT_CHUNK_SIZE))
+        .run();
     }
     for (let i = 0; i < examRows.length; i += INSERT_CHUNK_SIZE) {
-      this.db.insert(examResults).values(examRows.slice(i, i + INSERT_CHUNK_SIZE)).run();
+      this.db
+        .insert(examResults)
+        .values(examRows.slice(i, i + INSERT_CHUNK_SIZE))
+        .run();
     }
 
     // 5. Seed daily_activity for exact totalXp, todayXp, and streakDays
     const activityRows = this.buildDailyActivityRows(profile, nowDate);
     for (let i = 0; i < activityRows.length; i += INSERT_CHUNK_SIZE) {
-      this.db.insert(dailyActivity).values(activityRows.slice(i, i + INSERT_CHUNK_SIZE)).run();
+      this.db
+        .insert(dailyActivity)
+        .values(activityRows.slice(i, i + INSERT_CHUNK_SIZE))
+        .run();
     }
 
     // 6. Persist fingerprint in app_meta

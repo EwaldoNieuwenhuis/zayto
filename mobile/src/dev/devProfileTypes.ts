@@ -13,12 +13,7 @@ export type DevPresetName =
   | "advanced_all";
 
 export type DevChapterTargetState =
-  | "upcoming"
-  | "in_progress"
-  | "ready_for_exam"
-  | "needs_remediation"
-  | "passed"
-  | "mastered";
+  "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed" | "mastered";
 
 export type DevScriptPhaseConfig =
   | "none"

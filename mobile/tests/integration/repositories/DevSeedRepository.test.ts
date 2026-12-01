@@ -5,13 +5,7 @@ import {
   LessonRepository,
   StudyContentRepository,
 } from "../../../src/core/db/repositories";
-import {
-  dailyActivity,
-  lessons,
-  srsCards,
-  srsReviewLogs,
-  words,
-} from "../../../src/db/schema";
+import { dailyActivity, lessons, srsCards, srsReviewLogs, words } from "../../../src/db/schema";
 import {
   computeProfileFingerprint,
   resolveDevExperienceConfig,
