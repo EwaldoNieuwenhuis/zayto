@@ -38,6 +38,20 @@ describe("resolveDevExperienceConfig", () => {
       4: "passed",
     });
     expect(profile.passedPhaseExams).toEqual([1]);
+
+    const beginner = resolveDevExperienceConfig({ enabled: true, preset: "beginner" }, {});
+    expect(beginner.totalXp).toBe(120);
+    expect(beginner.streakDays).toBe(2);
+    expect(beginner.scriptPhase.completedIds).toHaveLength(2);
+    expect(beginner.chapters).toEqual({ 1: "in_progress" });
+    expect(beginner.passedPhaseExams).toEqual([]);
+
+    const almostDone = resolveDevExperienceConfig({ enabled: true, preset: "almost_done" }, {});
+    expect(almostDone.totalXp).toBe(totalXpForLevel(15));
+    expect(almostDone.streakDays).toBe(25);
+    expect(almostDone.chapters[23]).toBe("passed");
+    expect(almostDone.chapters[24]).toBe("ready_for_exam");
+    expect(almostDone.passedPhaseExams).toEqual([1, 2, 3, 4, 5]);
   });
 
   test("applies precedence: env > fileConfig > preset", () => {

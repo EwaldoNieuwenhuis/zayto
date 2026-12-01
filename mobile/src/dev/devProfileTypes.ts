@@ -4,10 +4,12 @@ export type DevApplyMode = "on_change" | "always";
 
 export type DevPresetName =
   | "fresh"
+  | "beginner"
   | "script_done"
   | "mid_phase_1"
   | "phase_1_done"
   | "mid_course"
+  | "almost_done"
   | "advanced_all";
 
 export type DevChapterTargetState =
