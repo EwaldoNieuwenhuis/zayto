@@ -29,7 +29,6 @@ interface DashboardHeroCardProps {
   onOpenExam: (examKey: string) => void;
   onOpenReview: () => void;
   onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
-  onOpenScriptPlacement: () => void;
 }
 
 function formatRemaining(sec: number): string {
@@ -45,7 +44,6 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
   onOpenExam,
   onOpenReview,
   onOpenScriptLesson,
-  onOpenScriptPlacement,
 }) => {
   const theme = useSuryoyeTheme();
 
@@ -189,76 +187,58 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
     case "script_lesson": {
       const { lesson, completedCount, totalCount } = action;
-      const pct = Math.round((completedCount / Math.max(1, totalCount)) * 100);
+      const extraCount = Math.max(0, lesson.previewTotalCount - lesson.previewPairs.length);
 
       return (
-        <View
-          style={[styles.heroCard, { backgroundColor: theme.primary, shadowColor: theme.primary }]}
-        >
-          <Pressable
-            onPress={() => onOpenScriptLesson(lesson.id)}
-            style={({ pressed }) => ({
+        <Pressable
+          onPress={() => onOpenScriptLesson(lesson.id)}
+          style={({ pressed }) => [
+            styles.heroCard,
+            {
+              backgroundColor: theme.primary,
+              shadowColor: theme.primary,
               opacity: pressed ? 0.94 : 1,
               transform: [{ scale: pressed ? 0.985 : 1 }],
-            })}
-          >
-            <View style={styles.heroTopRow}>
-              <Text style={styles.heroKicker}>DEEL 1 · HET SCHRIFT</Text>
-              <View style={styles.heroPill}>
-                <Text style={styles.heroPillText}>{lesson.cefrLevel}</Text>
-              </View>
+            },
+          ]}
+        >
+          <View style={styles.heroTopRow}>
+            <Text style={styles.heroKicker}>
+              LES {lesson.order} VAN {totalCount}
+            </Text>
+            <View style={styles.heroPill}>
+              <Text style={styles.heroPillText}>± {lesson.estimatedMinutes} min</Text>
             </View>
+          </View>
 
-            <Text style={styles.scriptHeroPreview} numberOfLines={1}>
-              {padSertoText(lesson.sertoPreview)}
-            </Text>
-
-            <Text style={styles.heroMainTitle} numberOfLines={1}>
-              {lesson.titleNl}
-            </Text>
-            <Text style={styles.heroScriptOutcome} numberOfLines={2}>
-              {lesson.learningOutcomeNl}
-            </Text>
-
-            <View style={styles.heroProgressWrap}>
-              <View style={styles.heroProgressTrack}>
-                <View style={[styles.heroProgressFill, { width: `${Math.max(8, pct)}%` }]} />
+          <View style={styles.scriptTilesRow}>
+            {lesson.previewPairs.map((pair) => (
+              <View key={`${lesson.id}_${pair.serto}`} style={styles.scriptPreviewTile}>
+                <Text style={styles.scriptPreviewGlyph}>{padSertoText(pair.serto)}</Text>
+                <Text style={styles.scriptPreviewSound}>{pair.sound}</Text>
               </View>
-              <Text style={styles.heroProgressMeta}>
-                Les {lesson.order} van {totalCount} · ± {lesson.estimatedMinutes} min
-              </Text>
-            </View>
-
-            <View style={styles.heroFooterRow}>
-              <Text style={styles.heroHint} numberOfLines={1}>
-                {lesson.subtitleNl}
-              </Text>
-              <View style={styles.heroCtaBtn}>
-                <Text style={[styles.heroCtaText, { color: theme.primary }]}>
-                  {completedCount > 0 ? "Ga verder" : "Start met letters"}
-                </Text>
-                <ArrowRight size={15} color={theme.primary} />
+            ))}
+            {extraCount > 0 && (
+              <View style={styles.scriptPreviewMore}>
+                <Text style={styles.scriptPreviewMoreText}>+{extraCount}</Text>
               </View>
-            </View>
-          </Pressable>
+            )}
+          </View>
 
-          <Pressable
-            onPress={onOpenScriptPlacement}
-            hitSlop={6}
-            style={({ pressed }) => [
-              styles.secondaryEscapeRow,
-              {
-                borderTopColor: "rgba(255, 255, 255, 0.2)",
-                opacity: pressed ? 0.72 : 1,
-              },
-            ]}
-          >
-            <Text style={styles.secondaryEscapeText} numberOfLines={1}>
-              Ik kan al Serto lezen · Snelle check
+          <Text style={styles.scriptHeroTitle} numberOfLines={1}>
+            {lesson.dashboardTitleNl}
+          </Text>
+          <Text style={styles.scriptHeroActivity} numberOfLines={1}>
+            {lesson.shortActivityNl}
+          </Text>
+
+          <View style={styles.heroCtaFull}>
+            <Text style={[styles.heroCtaText, { color: theme.primary }]}>
+              {completedCount > 0 ? `Ga verder met les ${lesson.order}` : `Start les ${lesson.order}`}
             </Text>
-            <ArrowRight size={13} color="rgba(255, 255, 255, 0.9)" />
-          </Pressable>
-        </View>
+            <ArrowRight size={16} color={theme.primary} />
+          </View>
+        </Pressable>
       );
     }
 
@@ -639,24 +619,71 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 16,
   },
-  scriptHeroPreview: {
+  scriptTilesRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  scriptPreviewTile: {
+    minWidth: 48,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.14)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scriptPreviewGlyph: {
     fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 28,
-    lineHeight: 42,
+    fontSize: 22,
+    lineHeight: 32,
     color: "#FFFFFF",
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     includeFontPadding: true,
     writingDirection: "rtl",
-    textAlign: "right",
-    marginTop: 2,
-    marginBottom: 6,
   },
-  heroScriptOutcome: {
+  scriptPreviewSound: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+    color: "rgba(255, 255, 255, 0.86)",
+    marginTop: -2,
+  },
+  scriptPreviewMore: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scriptPreviewMoreText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+    color: "rgba(255, 255, 255, 0.88)",
+  },
+  scriptHeroTitle: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 21,
+    color: "#FFFFFF",
+  },
+  scriptHeroActivity: {
     fontFamily: "NotoSans-Regular",
     fontSize: 13,
-    lineHeight: 19,
     color: "rgba(255, 255, 255, 0.86)",
-    marginTop: 4,
+    marginTop: 3,
+    marginBottom: 16,
+  },
+  heroCtaFull: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    minHeight: 46,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 999,
+    gap: 8,
   },
   heroTitleNl: {
     fontFamily: "NotoSans-Bold",

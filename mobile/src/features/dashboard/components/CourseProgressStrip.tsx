@@ -45,7 +45,8 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
         <View style={styles.segmentsRow}>
           {scriptPhase.lessons.map((item) => {
             const isCompleted = item.state === "completed";
-            const isActive = item.state === "active" || item.state === "in_progress";
+            const isActive = item.state === "active";
+            const isInProgress = item.state === "in_progress";
 
             return (
               <View
@@ -54,15 +55,17 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
                   styles.segmentTrack,
                   {
                     backgroundColor: isCompleted ? theme.olive : theme.surface,
+                    borderWidth: isActive ? 1.5 : 0,
+                    borderColor: isActive ? theme.primary : "transparent",
                   },
                 ]}
               >
-                {isActive && (
+                {isInProgress && (
                   <View
                     style={[
                       styles.segmentPartialFill,
                       {
-                        width: item.state === "active" ? "35%" : "65%",
+                        width: "50%",
                         backgroundColor: theme.primary,
                       },
                     ]}

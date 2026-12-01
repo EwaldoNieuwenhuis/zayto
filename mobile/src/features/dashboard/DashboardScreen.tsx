@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { BookOpen, CheckCircle2, Flame, Layers } from "lucide-react-native";
+import { BookOpen, CheckCircle2, ChevronRight, Flame, Layers } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
@@ -47,21 +47,21 @@ export default function DashboardScreen() {
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
 
-  const { progress, breakdown, wordOfTheDay, scriptPhase } = useDashboardSnapshot();
+  const { progress, breakdown, dictionaryWordCount, wordOfTheDay, scriptPhase } =
+    useDashboardSnapshot();
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
 
   const dailyGoalReached = todayXp >= dailyGoalXp;
   const dueCount = breakdown.dueNowCount;
   const totalLearned = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
-  const totalWordsLabel = breakdown.total > 0 ? breakdown.total.toLocaleString("nl-NL") : "—";
+  const totalWordsLabel =
+    dictionaryWordCount > 0 ? dictionaryWordCount.toLocaleString("nl-NL") : null;
   const showWordOfTheDay =
     Boolean(wordOfTheDay) &&
     (totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped);
-  const greetingScriptPriority =
-    scriptPhase.completedCount === 0 && !scriptPhase.isSkipped && totalLearned === 0
-      ? "latin_first"
-      : "serto_first";
+  const isBrandNewScriptLearner =
+    scriptPhase.completedCount === 0 && !scriptPhase.isSkipped && totalLearned === 0;
 
   const openLesson = async (lessonId: string, query?: string) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -108,7 +108,7 @@ export default function DashboardScreen() {
               latin={greeting.latin}
               variant="xl"
               bold
-              scriptPriority={greetingScriptPriority}
+              forceMode={isBrandNewScriptLearner ? "latin_only" : undefined}
               interactiveToggle
             />
           </View>
@@ -164,8 +164,33 @@ export default function DashboardScreen() {
             onOpenExam={openExam}
             onOpenReview={openReview}
             onOpenScriptLesson={openScriptLesson}
-            onOpenScriptPlacement={openScriptPlacement}
           />
+        )}
+
+        {/* 3b. Standalone Placement Check Button for Experienced Readers */}
+        {progress.primaryAction?.kind === "script_lesson" && (
+          <Pressable
+            onPress={openScriptPlacement}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.placementCard,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                opacity: pressed ? 0.86 : 1,
+              },
+            ]}
+          >
+            <Text style={[styles.placementPrompt, { color: theme.textSecondary }]} numberOfLines={1}>
+              Kun je het schrift al lezen?
+            </Text>
+            <View style={styles.placementAction}>
+              <Text style={[styles.placementActionText, { color: theme.primary }]}>
+                Doe leestest
+              </Text>
+              <ChevronRight size={15} color={theme.primary} />
+            </View>
+          </Pressable>
         )}
 
         {/* 4. 2-Column Bento Grid (Review + Dictionary) */}
@@ -195,18 +220,15 @@ export default function DashboardScreen() {
               )}
             </View>
 
-            <Text
-              style={[
-                styles.bentoMetric,
-                { color: totalLearned === 0 ? theme.textSecondary : theme.textPrimary },
-              ]}
-            >
-              {totalLearned === 0 ? "Nog leeg" : dueCount > 0 ? dueCount : "Klaar"}
-            </Text>
+            {totalLearned > 0 && (
+              <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
+                {dueCount > 0 ? dueCount : "Klaar"}
+              </Text>
+            )}
             <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Oefenen</Text>
             <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>
               {totalLearned === 0
-                ? "Rond eerst een les af"
+                ? "Beschikbaar na les 1"
                 : dueCount > 0
                   ? "woorden klaar"
                   : "Alles bijgewerkt"}
@@ -232,9 +254,11 @@ export default function DashboardScreen() {
               <BookOpen size={18} color="#FFFFFF" />
             </View>
 
-            <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
-              {totalWordsLabel}
-            </Text>
+            {totalWordsLabel && (
+              <Text style={[styles.bentoMetric, { color: theme.textPrimary }]}>
+                {totalWordsLabel}
+              </Text>
+            )}
             <Text style={[styles.bentoTitle, { color: theme.textPrimary }]}>Woordenboek</Text>
             <Text style={[styles.bentoSub, { color: theme.textSecondary }]}>Zoek & luister</Text>
           </Pressable>
@@ -325,5 +349,31 @@ const styles = StyleSheet.create({
     fontFamily: "NotoSans-Regular",
     fontSize: 12,
     marginTop: 2,
+  },
+  placementCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 14,
+    gap: 8,
+  },
+  placementPrompt: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 13,
+    flexShrink: 1,
+  },
+  placementAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    flexShrink: 0,
+  },
+  placementActionText: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 13,
   },
 });

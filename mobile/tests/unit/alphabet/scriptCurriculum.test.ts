@@ -264,4 +264,14 @@ describe("scriptCurriculum", () => {
     const skipped = resolveScriptPhaseSummary({}, true);
     expect(skipped.isSkipped).toBe(true);
   });
+
+  test("every script lesson defines concise dashboard copy and 4 preview letter-sound pairs", () => {
+    for (const lesson of SCRIPT_LESSONS) {
+      expect(lesson.dashboardTitleNl.length).toBeGreaterThan(0);
+      expect(lesson.shortActivityNl.length).toBeGreaterThan(0);
+      expect(lesson.shortActivityNl.length).toBeLessThanOrEqual(55);
+      expect(lesson.previewPairs).toHaveLength(4);
+      expect(lesson.previewTotalCount).toBeGreaterThanOrEqual(4);
+    }
+  });
 });
