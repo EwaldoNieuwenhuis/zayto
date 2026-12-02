@@ -186,9 +186,9 @@ describe("scriptCurriculum", () => {
       rng: () => 0.25,
     });
     expect(lesson1?.introCards).toHaveLength(7);
-    // Lessons 1-3 omit joining forms and full example words to prevent premature overload
+    // Lessons 1-3 introduce compact joining forms right away while omitting full example words
     expect(
-      lesson1?.introCards.every((c) => c.forms === undefined && c.exampleWord === undefined)
+      lesson1?.introCards.every((c) => c.forms !== undefined && c.exampleWord === undefined)
     ).toBe(true);
     expect(lesson1?.questions.every((q) => q.type !== "audio_to_serto")).toBe(true);
 
