@@ -232,7 +232,7 @@ export default function AlphabetPracticeScreen() {
                     { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
                   ]}
                 >
-                  <Text style={styles.primaryBtnText}>Start Deel 1 · Het Schrift</Text>
+                  <Text style={styles.primaryBtnText}>Start Deel 1: Het Schrift</Text>
                   <ArrowRight size={16} color="#FFFFFF" />
                 </Pressable>
                 <Pressable
@@ -331,7 +331,7 @@ export default function AlphabetPracticeScreen() {
               ]}
             >
               <Text style={[styles.placementKicker, { color: theme.primary }]}>
-                SNELLE LEESTEST · DEEL 1
+                SNELLE LEESTEST (DEEL 1)
               </Text>
               <Text style={[styles.placementSub, { color: theme.textSecondary }]}>
                 Haal minstens {SCRIPT_PLACEMENT_PASS_PCT}% om direct door te gaan naar woorden.

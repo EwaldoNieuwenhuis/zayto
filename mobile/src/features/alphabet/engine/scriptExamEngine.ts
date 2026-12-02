@@ -308,7 +308,7 @@ export function generateScriptPhaseExam(
   return {
     examKey: SCRIPT_PHASE_EXAM_KEY,
     mode: "phase",
-    titleNl: "Fasetoets 1 · Het Schrift",
+    titleNl: "Fasetoets 1: Het Schrift",
     timeLimitSec: SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC,
     questions: shuffleWithRng(combined, rng),
   };

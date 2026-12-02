@@ -90,10 +90,18 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
                   <Text style={[styles.title, { color: theme.textPrimary }]}>
                     {item.lesson.dashboardTitleNl}
                   </Text>
-                  <Text style={[styles.sub, { color: theme.textSecondary }]}>
-                    S{item.lesson.order} · {item.lesson.roundMetaNl}
-                    {item.bestScore !== null ? ` · Beste score: ${item.bestScore}%` : ""}
-                  </Text>
+                  <View style={styles.subRow}>
+                    <Text style={[styles.sub, { color: theme.textSecondary }]}>
+                      S{item.lesson.order}: {item.lesson.roundMetaNl}
+                    </Text>
+                    {item.bestScore !== null && (
+                      <View style={[styles.scorePill, { backgroundColor: theme.oliveSoft }]}>
+                        <Text style={[styles.scorePillText, { color: theme.olive }]}>
+                          Beste {item.bestScore}%
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
                 <Pressable onPress={handleClose} hitSlop={10}>
                   <X size={20} color={theme.textSecondary} />
@@ -168,10 +176,10 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
                   <Award size={20} color={theme.saffron} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.actionTitle, { color: theme.textPrimary }]}>
-                      Fasetoets 1 · Het Schrift
+                      Fasetoets 1: Het Schrift
                     </Text>
                     <Text style={[styles.actionSub, { color: theme.textSecondary }]}>
-                      20 vragen · Test je volledige schriftbeheersing
+                      20 vragen, test je volledige schriftbeheersing
                     </Text>
                   </View>
                 </Pressable>
@@ -184,7 +192,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
               <View style={styles.header}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.title, { color: theme.textPrimary }]}>
-                    Tekens · {item.lesson.dashboardTitleNl}
+                    Tekens: {item.lesson.dashboardTitleNl}
                   </Text>
                   <Text style={[styles.sub, { color: theme.textSecondary }]}>
                     Tik op een teken om de uitspraak te horen
@@ -226,7 +234,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
                       </Text>
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.entryName, { color: theme.textPrimary }]}>
-                          {entry.nameLat} · "{entry.sound}"
+                          {entry.nameLat} ("{entry.sound}")
                         </Text>
                         {entry.formsLabel && (
                           <Text style={[styles.entrySub, { color: theme.textMuted }]}>
@@ -267,7 +275,20 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   title: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 17 },
-  sub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 2 },
+  subRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 3,
+  },
+  sub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12 },
+  scorePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  scorePillText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
   actionRow: {
     flexDirection: "row",
     alignItems: "center",

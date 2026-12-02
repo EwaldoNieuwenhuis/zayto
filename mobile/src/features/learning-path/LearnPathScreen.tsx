@@ -255,9 +255,9 @@ export default function LearnPathScreen() {
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Leerpad</Text>
           <Text style={[styles.counterSub, { color: theme.textSecondary }]}>
             {progress.isScriptGateActive
-              ? `Deel 1 · ${scriptSummary.completedCount}/${scriptSummary.totalCount} lessen · Fasetoets 1`
+              ? `Deel 1: ${scriptSummary.completedCount}/${scriptSummary.totalCount} lessen voor Fasetoets 1`
               : scriptSummary.isPhaseFullyPassed
-                ? `${progress.passedChaptersCount} van ${progress.totalChaptersCount || 24} hoofdstukken · Schrift behaald`
+                ? `${progress.passedChaptersCount} van ${progress.totalChaptersCount || 24} hoofdstukken (Schrift behaald)`
                 : `${progress.passedChaptersCount} van ${progress.totalChaptersCount || 24} hoofdstukken behaald`}
           </Text>
         </View>
@@ -305,18 +305,27 @@ export default function LearnPathScreen() {
             >
               {phase.id === 1 && (
                 <Text style={[styles.partHeader, { color: theme.primary }]}>
-                  DEEL 2 · BASISCURSUS
+                  DEEL 2: BASISCURSUS
                 </Text>
               )}
               {phase.id === 5 && (
                 <Text style={[styles.partHeader, { color: theme.primary }]}>
-                  DEEL 3 · VERDIEPING
+                  DEEL 3: VERDIEPING
                 </Text>
               )}
-              <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
-                FASE {displayPhaseNum} · {phase.title.toUpperCase()}
-                {isPhaseLockedForDisplay ? " · VERGRENDELD" : ""}
-              </Text>
+              <View style={styles.phaseLabelRow}>
+                <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
+                  FASE {displayPhaseNum}: {phase.title.toUpperCase()}
+                </Text>
+                {isPhaseLockedForDisplay && (
+                  <View style={[styles.phaseLockedBadge, { backgroundColor: theme.surface }]}>
+                    <Lock size={10} color={theme.textMuted} />
+                    <Text style={[styles.phaseLockedBadgeText, { color: theme.textMuted }]}>
+                      Vergrendeld
+                    </Text>
+                  </View>
+                )}
+              </View>
 
               {phaseLessons.map((lesson, idx) => {
                 const lockInfo = progress.chapterLocks[lesson.id];
@@ -467,22 +476,22 @@ export default function LearnPathScreen() {
                             <View style={styles.activeTextWrap}>
                               <Text style={styles.activeTitle} numberOfLines={1}>
                                 {isNeedsRemediation
-                                  ? `Fouten oefenen · ${shortTitle}`
+                                  ? `Fouten oefenen: ${shortTitle}`
                                   : isReadyForExam
-                                    ? `Hoofdstuktoets · ${shortTitle}`
+                                    ? `Hoofdstuktoets: ${shortTitle}`
                                     : shortTitle}
                               </Text>
                               <Text style={styles.activeSubtitle} numberOfLines={1}>
                                 {isNeedsRemediation ? (
                                   "5 fouten oefenen voor herkansing"
                                 ) : isReadyForExam ? (
-                                  "12 vragen · Bewijs je beheersing"
+                                  "12 vragen, bewijs je beheersing"
                                 ) : (
                                   <>
                                     <Text style={styles.activeSubtitleSerto}>
                                       {padSertoText(cleanSertoDisplay(lesson.titleSuraytSerto))}
                                     </Text>
-                                    {` · ${lesson.titleSuraytLat}`}
+                                    {`  (${lesson.titleSuraytLat})`}
                                   </>
                                 )}
                               </Text>
@@ -498,8 +507,8 @@ export default function LearnPathScreen() {
                                     />
                                   </View>
                                   <Text style={styles.activeRoundMeta}>
-                                    Ronde {roundMeta.currentRound}/{roundMeta.totalRounds} ·{" "}
-                                    {lesson.learnedWords}/{lesson.totalWords}
+                                    Ronde {roundMeta.currentRound}/{roundMeta.totalRounds} (
+                                    {lesson.learnedWords}/{lesson.totalWords})
                                   </Text>
                                 </View>
                               )}
@@ -632,7 +641,7 @@ export default function LearnPathScreen() {
                     >
                       <View style={styles.activeTextWrap}>
                         <Text style={[styles.activeTitle, { color: "#231F1C" }]} numberOfLines={1}>
-                          Fasetoets {displayPhaseNum} · {phase.title}
+                          Fasetoets {displayPhaseNum}: {phase.title}
                         </Text>
                         <Text
                           style={[styles.activeSubtitle, { color: "rgba(35, 31, 28, 0.8)" }]}
@@ -640,7 +649,7 @@ export default function LearnPathScreen() {
                         >
                           {phaseExamNeedsRemediation
                             ? "5 fouten oefenen voor herkansing"
-                            : "20 vragen · Rond deze fase af"}
+                            : "20 vragen → Rond deze fase af"}
                         </Text>
                       </View>
 
@@ -680,7 +689,7 @@ export default function LearnPathScreen() {
                           },
                         ]}
                       >
-                        Fasetoets {displayPhaseNum} · {phase.title}
+                        Fasetoets {displayPhaseNum}: {phase.title}
                       </Text>
 
                       {phasePassed ? (
@@ -720,7 +729,7 @@ export default function LearnPathScreen() {
         }
         alphabetActionSub={
           alphabetQuizBest !== null
-            ? `Alfabet-overzicht & audio · Beste quiz: ${alphabetQuizBest}%`
+            ? `Alfabet-overzicht & audio (beste quiz: ${alphabetQuizBest}%)`
             : "Interactief alfabet-overzicht, vormen & audio"
         }
         onClose={closeModal}
@@ -777,12 +786,31 @@ const styles = StyleSheet.create({
   screenTitle: { fontFamily: "NotoSans-Bold", fontSize: 24 },
   counterSub: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 2 },
   phaseSection: { marginBottom: 20 },
+  phaseLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 8,
+    paddingLeft: 4,
+  },
   phaseLabel: {
     fontFamily: "NotoSans-Bold",
     fontSize: 11,
     letterSpacing: 1.2,
-    marginBottom: 8,
-    paddingLeft: 4,
+  },
+  phaseLockedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  phaseLockedBadgeText: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 10,
+    letterSpacing: 0.4,
   },
   stopRow: { flexDirection: "row", alignItems: "stretch" },
   railCol: { width: 34, alignItems: "center", marginRight: 12 },

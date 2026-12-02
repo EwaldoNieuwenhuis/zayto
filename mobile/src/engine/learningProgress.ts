@@ -162,8 +162,8 @@ function resolveSessionMeta(
     if (lesson) {
       const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
       return {
-        titleNl: `Hoofdstuktoets · ${shortTitle}`,
-        subtitleNl: `Hoofdstuk ${lesson.orderIndex} · ${lesson.cefrLevel}`,
+        titleNl: `Hoofdstuktoets: ${shortTitle}`,
+        subtitleNl: `Hoofdstuk ${lesson.orderIndex} (${lesson.cefrLevel})`,
         lesson,
       };
     }
@@ -175,8 +175,8 @@ function resolveSessionMeta(
 
   if (session.examKey === SCRIPT_PHASE_EXAM_KEY) {
     return {
-      titleNl: "Fasetoets 1 · Het Schrift",
-      subtitleNl: "Fase 1 · Pre-A1",
+      titleNl: "Fasetoets 1: Het Schrift",
+      subtitleNl: "Fase 1 (Pre-A1)",
     };
   }
 
@@ -186,8 +186,8 @@ function resolveSessionMeta(
     const displayPhaseNum = getDisplayPhaseNumber(phaseId);
     if (phase) {
       return {
-        titleNl: `Fasetoets ${displayPhaseNum} · ${phase.title}`,
-        subtitleNl: `Fase ${displayPhaseNum} · ${phase.cefrLabel}`,
+        titleNl: `Fasetoets ${displayPhaseNum}: ${phase.title}`,
+        subtitleNl: `Fase ${displayPhaseNum} (${phase.cefrLabel})`,
         phase,
       };
     }

@@ -93,7 +93,7 @@ export default function ProgressScreen() {
             <Flame size={18} color={theme.saffron} />
             <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>{currentStreak}d</Text>
             <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>
-              Streak · Max {longestStreak}d
+              Streak (max {longestStreak}d)
             </Text>
           </View>
 

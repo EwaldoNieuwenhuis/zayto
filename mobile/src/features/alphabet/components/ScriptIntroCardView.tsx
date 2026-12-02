@@ -214,7 +214,7 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
             )}
             <Text style={[styles.exampleLatin, { color: theme.textSecondary }]}>
               {card.exampleWord.latin}
-              {card.exampleWord.translationNl ? ` · ${card.exampleWord.translationNl}` : ""}
+              {card.exampleWord.translationNl ? ` (${card.exampleWord.translationNl})` : ""}
             </Text>
           </View>
           {hasExampleAudio && (

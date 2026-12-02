@@ -26,9 +26,14 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
       ]}
     >
       <View style={styles.wotdTopRow}>
-        <Text style={[styles.wotdKicker, { color: theme.terracotta }]}>
-          WOORD VAN DE DAG · {word.category.toUpperCase()}
-        </Text>
+        <View style={styles.wotdKickerRow}>
+          <Text style={[styles.wotdKicker, { color: theme.terracotta }]}>WOORD VAN DE DAG</Text>
+          <View style={[styles.wotdCategoryPill, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.wotdCategoryText, { color: theme.textSecondary }]}>
+              {word.category.toUpperCase()}
+            </Text>
+          </View>
+        </View>
         <Text style={[styles.wotdCefr, { color: theme.textMuted }]}>{word.cefrLevel}</Text>
       </View>
 
@@ -96,7 +101,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 14,
   },
+  wotdKickerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexShrink: 1,
+  },
   wotdKicker: { fontFamily: "NotoSans-Bold", fontSize: 10, letterSpacing: 1.1 },
+  wotdCategoryPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  wotdCategoryText: { fontFamily: "NotoSans-Bold", fontSize: 9, letterSpacing: 0.7 },
   wotdCefr: { fontFamily: "NotoSans-Bold", fontSize: 11 },
   wotdMainRow: {
     flexDirection: "row",

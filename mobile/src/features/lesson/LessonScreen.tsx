@@ -87,7 +87,7 @@ export default function LessonScreen() {
     if (!step) return "";
     if (step.isRetry) return "Nog een keer proberen";
     const labels: Record<typeof step.type, string> = {
-      intro: "Luister eerst · Nieuw woord",
+      intro: "Nieuw woord: luister eerst",
       speak_shadow: "Spreek na & vergelijk",
       surayt_to_nl: "Kies de juiste vertaling",
       serto_only_to_nl: "Lees het Serto en kies de vertaling",
@@ -95,7 +95,7 @@ export default function LessonScreen() {
       nl_to_surayt_type: "Typ het Surayt-woord (fonetisch)",
       serto_tile_build: "Bouw het woord in Serto",
       audio_only: "Luister goed en kies de vertaling",
-      dialogue_listen: "Dialoog · Wat hoor je?",
+      dialogue_listen: "Dialoog: wat hoor je?",
     };
     return labels[step.type];
   };

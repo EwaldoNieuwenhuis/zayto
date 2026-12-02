@@ -76,7 +76,7 @@ export default function ScriptLessonScreen() {
       return {
         lesson: {
           ...SCRIPT_LESSONS[0],
-          titleNl: isRemediationMode ? "Fouten oefenen · Het Schrift" : "Zwakke tekens oefenen",
+          titleNl: isRemediationMode ? "Fouten oefenen: Het Schrift" : "Zwakke tekens oefenen",
         },
         steps: questions.map((question): ScriptLessonStep => ({ kind: "quiz", question })),
         introCards: [],
@@ -272,7 +272,7 @@ export default function ScriptLessonScreen() {
           </Text>
           <Text style={[styles.summarySub, { color: theme.textSecondary }]}>
             {isRemediationMode
-              ? "Fasetoets 1 · Het Schrift staat weer open voor een nieuwe poging."
+              ? "Fasetoets 1: Het Schrift staat weer open voor een nieuwe poging."
               : isWeakMode
                 ? "Je schrift-SRS is bijgewerkt op basis van deze oefenronde."
                 : passedThisRun
@@ -312,7 +312,7 @@ export default function ScriptLessonScreen() {
               ]}
             >
               <Text style={[styles.primaryBtnText, { color: "#231F1C" }]}>
-                Start Fasetoets 1 · Het Schrift
+                Start Fasetoets 1: Het Schrift
               </Text>
               <ArrowRight size={16} color="#231F1C" />
             </Pressable>
@@ -347,7 +347,7 @@ export default function ScriptLessonScreen() {
               ]}
             >
               <Text style={[styles.primaryBtnText, { color: "#231F1C" }]}>
-                Start Fasetoets 1 · Het Schrift
+                Start Fasetoets 1: Het Schrift
               </Text>
               <ArrowRight size={16} color="#231F1C" />
             </Pressable>

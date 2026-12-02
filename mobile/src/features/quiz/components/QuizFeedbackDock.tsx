@@ -46,7 +46,7 @@ export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
               <Text style={styles.feedbackSerto}>
                 {padSertoText(cleanSertoDisplay(word.suraytSerto))}
               </Text>
-              {` · ${word.suraytLat} (${word.translationNl})`}
+              {`: ${word.suraytLat} (${word.translationNl})`}
             </>
           )}
         </Text>

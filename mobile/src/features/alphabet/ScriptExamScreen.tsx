@@ -153,7 +153,7 @@ export default function ScriptExamScreen() {
             {ctrl.abortReason
               ? ctrl.abortReason
               : ev.passed
-                ? "Je beheerst het Serto-schrift. Deel 2 · Basiscursus is nu voor je ontgrendeld."
+                ? "Je beheerst het Serto-schrift. Deel 2: Basiscursus is nu voor je ontgrendeld."
                 : isPlacement && ev.creditedLessonIds.length > 0
                   ? `Je hebt ${ev.creditedLessonIds.length} schriftles(sen) al vrijgespeeld. Rond de overige onderdelen af in Deel 1.`
                   : `Voor slagen is minimaal 80% totaal én ${pillarMin}% op elke pijler vereist.`}
@@ -205,7 +205,7 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.olive, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Naar Deel 2 · Basiscursus</Text>
+              <Text style={styles.primaryBtnText}>Naar Deel 2: Basiscursus</Text>
               <ArrowRight size={17} color="#FFFFFF" />
             </Pressable>
           ) : !isPlacement ? (
@@ -231,7 +231,7 @@ export default function ScriptExamScreen() {
                 { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Verder met Deel 1 · Het Schrift</Text>
+              <Text style={styles.primaryBtnText}>Verder met Deel 1: Het Schrift</Text>
               <ArrowRight size={17} color="#FFFFFF" />
             </Pressable>
           )}
@@ -267,9 +267,14 @@ export default function ScriptExamScreen() {
           <X size={22} color={theme.textPrimary} />
         </Pressable>
         <View style={styles.progressWrap}>
-          <Text style={[styles.topTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            {ctrl.examTitle} · {ctrl.currentIndex + 1}/{totalQ}
-          </Text>
+          <View style={styles.topTitleRow}>
+            <Text style={[styles.topTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+              {ctrl.examTitle}
+            </Text>
+            <Text style={[styles.topCounter, { color: theme.textSecondary }]}>
+              {ctrl.currentIndex + 1}/{totalQ}
+            </Text>
+          </View>
           <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
             <View
               style={[
@@ -476,7 +481,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   progressWrap: { flex: 1, gap: 5 },
-  topTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  topTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  topTitle: { flex: 1, fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  topCounter: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   progressTrack: { height: 6, borderRadius: 3, overflow: "hidden" },
   progressFill: { height: "100%", borderRadius: 3 },
   timerPill: {

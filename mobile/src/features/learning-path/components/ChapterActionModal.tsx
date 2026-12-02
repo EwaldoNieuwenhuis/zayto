@@ -57,10 +57,18 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                   <Text style={[styles.sheetTitle, { color: theme.textPrimary }]}>
                     {getShortLessonTitle(chapter.orderIndex, chapter.titleNl)}
                   </Text>
-                  <Text style={[styles.sheetSub, { color: theme.textSecondary }]}>
-                    Hoofdstuk {chapter.orderIndex} · {chapter.totalWords} woorden
-                    {chapter.bestExamScore !== null ? ` · Record: ${chapter.bestExamScore}%` : ""}
-                  </Text>
+                  <View style={styles.sheetSubRow}>
+                    <Text style={[styles.sheetSub, { color: theme.textSecondary }]}>
+                      Hoofdstuk {chapter.orderIndex} ({chapter.totalWords} woorden)
+                    </Text>
+                    {chapter.bestExamScore !== null && (
+                      <View style={[styles.scorePill, { backgroundColor: theme.oliveSoft }]}>
+                        <Text style={[styles.scorePillText, { color: theme.olive }]}>
+                          Record {chapter.bestExamScore}%
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
                 <Pressable onPress={onClose} hitSlop={10}>
                   <X size={20} color={theme.textSecondary} />
@@ -108,7 +116,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
                   <Text style={[styles.sheetActionSub, { color: theme.textSecondary }]}>
                     {chapter.bestExamScore !== null
                       ? `Huidig record: ${chapter.bestExamScore}%`
-                      : "12 vragen · Verbeter je score"}
+                      : "12 vragen, verbeter je score"}
                   </Text>
                 </View>
               </Pressable>
@@ -189,7 +197,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
             <View style={styles.wordListContainer}>
               <View style={styles.sheetHeader}>
                 <Text style={[styles.sheetTitle, { color: theme.textPrimary }]}>
-                  Woordenlijst · {getShortLessonTitle(chapter.orderIndex, chapter.titleNl)}
+                  Woordenlijst: {getShortLessonTitle(chapter.orderIndex, chapter.titleNl)}
                 </Text>
                 <Pressable onPress={onClose} hitSlop={10}>
                   <X size={20} color={theme.textSecondary} />
@@ -256,7 +264,20 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   sheetTitle: { fontFamily: "NotoSans-Bold", fontSize: 18 },
-  sheetSub: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 2 },
+  sheetSubRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 3,
+  },
+  sheetSub: { fontFamily: "NotoSans-Regular", fontSize: 13 },
+  scorePill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  scorePillText: { fontFamily: "NotoSans-Bold", fontSize: 11 },
   sheetAction: {
     flexDirection: "row",
     alignItems: "center",

@@ -51,7 +51,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
       ? `Fasetoets 1: ${summary.phaseExamBestScore ?? 100}%`
       : "Vrijgesteld via plaatsingstoets";
     const srsMeta =
-      scriptTotalCount > 0 ? ` · ${scriptMasteredCount}/${scriptTotalCount} tekens beheerst` : "";
+      scriptTotalCount > 0 ? `, ${scriptMasteredCount}/${scriptTotalCount} tekens beheerst` : "";
 
     return (
       <View style={styles.anchorWrap}>
@@ -74,7 +74,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
           </View>
           <View style={styles.anchorTextWrap}>
             <Text style={[styles.anchorTitle, { color: theme.textPrimary }]}>
-              Schrift-fundament · Deel 1
+              Schrift-fundament (Deel 1)
             </Text>
             <Text style={[styles.anchorSub, { color: theme.textSecondary }]} numberOfLines={1}>
               {scoreMeta}
@@ -106,10 +106,10 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   return (
     <View style={styles.sectionWrap}>
       <View style={styles.headerBlock}>
-        <Text style={[styles.partHeader, { color: theme.primary }]}>DEEL 1 · HET SCHRIFT</Text>
+        <Text style={[styles.partHeader, { color: theme.primary }]}>DEEL 1: HET SCHRIFT</Text>
         <View style={styles.phaseHeaderRow}>
           <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
-            FASE 1 · LETTERS & KLINKERS
+            FASE 1: LETTERS & KLINKERS
           </Text>
           {isAnchorByDefault && (
             <Pressable
@@ -289,7 +289,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
         );
       })}
 
-      {/* Closing Phase 1 Exam Row (Fasetoets 1 · Het Schrift) matching Part 2+ Phase Exams */}
+      {/* Closing Phase 1 Exam Row (Fasetoets 1: Het Schrift) matching Part 2+ Phase Exams */}
       <View style={styles.nodeRow}>
         <View style={styles.railCol}>
           <View
@@ -382,7 +382,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                   ]}
                   numberOfLines={1}
                 >
-                  Fasetoets 1 · Het Schrift
+                  Fasetoets 1: Het Schrift
                 </Text>
                 <Text
                   style={[
@@ -397,7 +397,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 >
                   {summary.phaseExamNeedsRemediation
                     ? "5 fouten oefenen voor herkansing"
-                    : "20 vragen · 4 pijlers · Ontgrendel Deel 2"}
+                    : "20 vragen, 4 pijlers → Ontgrendel Deel 2"}
                 </Text>
               </View>
               <View
@@ -435,7 +435,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                   },
                 ]}
               >
-                Fasetoets 1 · Het Schrift
+                Fasetoets 1: Het Schrift
               </Text>
               {summary.phaseExamPassed ? (
                 <Text style={[styles.tag, { color: theme.olive }]}>

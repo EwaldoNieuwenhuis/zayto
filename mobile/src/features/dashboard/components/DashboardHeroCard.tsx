@@ -127,8 +127,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               {action.titleNl}
             </Text>
             <Text style={styles.heroSubText} numberOfLines={1}>
-              {action.subtitleNl} · Vraag {action.session.currentIndex + 1} van{" "}
-              {action.session.totalQuestions}
+              {action.subtitleNl} (vraag {action.session.currentIndex + 1} van{" "}
+              {action.session.totalQuestions})
             </Text>
 
             <View style={styles.heroFooterRow}>
@@ -207,7 +207,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               LES {lesson.order} VAN {totalCount}
             </Text>
             <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>Fase 1 · Het Schrift</Text>
+              <Text style={styles.heroPillText}>Fase 1: Het Schrift</Text>
             </View>
           </View>
 
@@ -279,7 +279,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             </View>
 
             <Text style={[styles.heroMainTitle, { color: isRem ? "#FFFFFF" : darkInk }]}>
-              Fasetoets 1 · Het Schrift
+              Fasetoets 1: Het Schrift
             </Text>
             <Text
               style={[
@@ -299,7 +299,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                   { color: isRem ? "rgba(255,255,255,0.84)" : "rgba(35,31,28,0.72)" },
                 ]}
               >
-                Min. 80% totaal · 60% per pijler
+                Min. 80% totaal, 60% per pijler
               </Text>
               <View
                 style={[styles.heroCtaBtn, { backgroundColor: isRem ? "#FFFFFF" : darkInk }]}
@@ -341,7 +341,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 <Award size={14} color={darkInk} />
                 <Text style={[styles.heroKicker, { color: "rgba(35, 31, 28, 0.8)" }]}>
                   {action.needsRemediation
-                    ? `FASETOETS ${displayPhaseNum} · FOUTEN OEFENEN`
+                    ? `FASETOETS ${displayPhaseNum}: FOUTEN OEFENEN`
                     : `FASETOETS ${displayPhaseNum} KLAAR`}
                 </Text>
               </View>
@@ -353,7 +353,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             </View>
 
             <Text style={[styles.heroMainTitle, { color: darkInk }]} numberOfLines={2}>
-              Fase {displayPhaseNum} · {action.phase.title}
+              Fase {displayPhaseNum}: {action.phase.title}
             </Text>
             <Text
               style={[styles.heroSubText, { color: "rgba(35, 31, 28, 0.82)" }]}
@@ -369,7 +369,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 style={[styles.heroHint, { color: "rgba(35, 31, 28, 0.78)" }]}
                 numberOfLines={1}
               >
-                {action.needsRemediation ? "5 gerichte vragen" : "20 vragen · Min. 80%"}
+                {action.needsRemediation ? "5 gerichte vragen" : "20 vragen (min. 80%)"}
               </Text>
               <View style={[styles.heroCtaBtn, { backgroundColor: darkInk }]}>
                 <Text style={[styles.heroCtaText, { color: "#FAF6F0" }]}>
@@ -490,7 +490,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
             <View style={styles.heroFooterRowSpaced}>
               <Text style={styles.heroHint} numberOfLines={1}>
-                12 vragen · Min. 80% nodig
+                12 vragen (min. 80% nodig)
               </Text>
               <View style={styles.heroCtaBtn}>
                 <Text style={[styles.heroCtaText, { color: theme.primary }]}>Start Toets</Text>
@@ -542,16 +542,22 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           />
 
           <Text style={styles.heroTitleNl} numberOfLines={1}>
-            Les {lesson.orderIndex} · {shortTitle}
+            Les {lesson.orderIndex}: {shortTitle}
           </Text>
 
           <View style={styles.heroProgressWrap}>
             <View style={styles.heroProgressTrack}>
               <View style={[styles.heroProgressFill, { width: `${lesson.progressPercent}%` }]} />
             </View>
-            <Text style={styles.heroProgressMeta}>
-              Ronde {roundMeta.currentRound} van {roundMeta.totalRounds} · ± {estMinutes} min
-            </Text>
+            <View style={styles.heroProgressMetaRow}>
+              <Text style={styles.heroProgressMeta}>
+                Ronde {roundMeta.currentRound} van {roundMeta.totalRounds}
+              </Text>
+              <View style={styles.heroProgressDuration}>
+                <Clock size={11} color="rgba(255, 255, 255, 0.85)" />
+                <Text style={styles.heroProgressMeta}>± {estMinutes} min</Text>
+              </View>
+            </View>
           </View>
 
           <View style={styles.heroFooterRow}>
@@ -596,7 +602,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
             <Text style={styles.heroMainTitle}>Alle hoofdstukken gehaald</Text>
             <Text style={styles.heroSubText} numberOfLines={2}>
-              {action.passedPhases}/{action.totalPhases} fasetoetsen behaald · Houd je Surayt scherp
+              {action.passedPhases}/{action.totalPhases} fasetoetsen behaald. Houd je Surayt scherp
               met gespreide herhaling.
             </Text>
 
@@ -784,6 +790,16 @@ const styles = StyleSheet.create({
     height: "100%",
     borderRadius: 999,
     backgroundColor: "#FFFFFF",
+  },
+  heroProgressMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  heroProgressDuration: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
   },
   heroProgressMeta: {
     fontFamily: "NotoSans-Bold",

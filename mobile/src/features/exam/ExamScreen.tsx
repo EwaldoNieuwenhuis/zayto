@@ -112,7 +112,7 @@ export default function ExamScreen() {
       const next = nextProgress.primaryAction;
       if (next?.kind === "phase_exam") {
         nextActionLabel = next.needsRemediation
-          ? `Oefen fouten · Fasetoets ${next.phase.id}`
+          ? `Oefen fouten → Fasetoets ${next.phase.id}`
           : `Start Fasetoets ${next.phase.id}`;
         onNextAction = () =>
           router.replace(
@@ -122,11 +122,11 @@ export default function ExamScreen() {
           );
       } else if (next?.kind === "chapter_exam") {
         const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
-        nextActionLabel = `Hoofdstuktoets · ${shortTitle}`;
+        nextActionLabel = `Hoofdstuktoets → ${shortTitle}`;
         onNextAction = () => router.replace(`/exam/${next.examKey}` as any);
       } else if (next?.kind === "lesson") {
         const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
-        nextActionLabel = `Volgende les · ${shortTitle}`;
+        nextActionLabel = `Volgende les → ${shortTitle}`;
         onNextAction = () => router.replace(`/lesson/${next.lesson.id}` as any);
       } else if (next?.kind === "completed") {
         nextActionLabel = "Oefen flashcards";
@@ -170,7 +170,7 @@ export default function ExamScreen() {
   const promptLabels: Record<typeof q.type, string> = {
     serto_only_to_nl: "Lees het Serto en kies de vertaling",
     audio_only: "Luister goed en kies de vertaling",
-    dialogue_listen: "Dialoog · Wat hoor je?",
+    dialogue_listen: "Dialoog: wat hoor je?",
     nl_to_surayt_type: "Typ het Surayt-woord",
     serto_tile_build: "Bouw het woord in Serto",
   };

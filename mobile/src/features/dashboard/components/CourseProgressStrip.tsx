@@ -31,7 +31,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
       >
         <View style={styles.topRow}>
           <Text style={[styles.phaseTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            Deel 1 · Het Schrift
+            Deel 1: Het Schrift
           </Text>
 
           <View style={styles.rightMeta}>
@@ -117,7 +117,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
     >
       <View style={styles.topRow}>
         <Text style={[styles.phaseTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-          Fase {displayPhaseNumber} · {currentPhase.phase.title}
+          Fase {displayPhaseNumber}: {currentPhase.phase.title}
         </Text>
 
         <View style={styles.rightMeta}>

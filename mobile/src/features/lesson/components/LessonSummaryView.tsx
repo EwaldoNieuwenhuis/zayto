@@ -51,8 +51,8 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
           {isRemediationMode
             ? "Je toets is weer vrijgespeeld."
             : isRefreshMode
-              ? `${roundData.lesson.titleNl} · Snel opfrissen`
-              : `${roundData.lesson.titleNl} · Ronde ${roundData.roundNumber} van ${roundData.totalRounds}`}
+              ? `${roundData.lesson.titleNl} (snel opfrissen)`
+              : `${roundData.lesson.titleNl} (ronde ${roundData.roundNumber} van ${roundData.totalRounds})`}
         </Text>
 
         <View style={styles.summaryRow}>

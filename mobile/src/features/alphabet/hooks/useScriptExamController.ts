@@ -37,7 +37,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
   const [needsRemediationGate, setNeedsRemediationGate] = useState(false);
   const [lockMessageNl, setLockMessageNl] = useState<string | null>(null);
   const [examTitle, setExamTitle] = useState(
-    isPhaseMode ? "Fasetoets 1 · Het Schrift" : "Diagnostische Plaatsingstoets"
+    isPhaseMode ? "Fasetoets 1: Het Schrift" : "Diagnostische Plaatsingstoets"
   );
 
   const [questions, setQuestions] = useState<ScriptExamQuestion[]>([]);
@@ -187,7 +187,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
           const elapsed = Math.floor((Date.now() - activeSession.startedAt) / 1000);
           const rem = Math.max(0, activeSession.timeLimitSec - elapsed);
 
-          setExamTitle("Fasetoets 1 · Het Schrift (hervat)");
+          setExamTitle("Fasetoets 1: Het Schrift (hervat)");
           setQuestions(restoredQ);
           setAnswers(restoredA);
           setCurrentIndex(activeSession.currentIndex);

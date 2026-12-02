@@ -31,7 +31,9 @@ function CategoryBar({
         <Text style={[styles.catLabel, { color: theme.textPrimary }]}>{label}</Text>
         <Text style={[styles.catCount, { color: theme.textSecondary }]}>
           {progress.learned}/{progress.total}
-          {progress.mastered > 0 ? ` · ${progress.mastered} beheerst` : ""}
+          {progress.mastered > 0 && (
+            <Text style={{ color: theme.olive }}> ({progress.mastered} beheerst)</Text>
+          )}
         </Text>
       </View>
       <View style={[styles.track, { backgroundColor: theme.surface }]}>

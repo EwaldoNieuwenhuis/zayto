@@ -106,7 +106,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
                 fill={dailyGoalReached ? theme.olive : theme.saffron}
               />
               <Text style={[styles.goalTitle, { color: theme.textPrimary }]}>
-                Dagdoel · {currentStreak}d streak
+                Dagdoel ({currentStreak}d streak)
               </Text>
             </View>
             <Text style={[styles.goalMeta, { color: theme.textSecondary }]}>

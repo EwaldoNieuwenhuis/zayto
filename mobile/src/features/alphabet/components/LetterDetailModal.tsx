@@ -99,7 +99,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({ letter, on
                 {letter.nameLat}
               </Text>
               <Text style={[styles.letterSub, { color: theme.textSecondary }]}>
-                {letter.latinUpper} / {letter.latinChar} · klank: {letter.phoneticValue}
+                {letter.latinUpper} / {letter.latinChar} (klank: {letter.phoneticValue})
               </Text>
             </View>
             <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Sluiten">
