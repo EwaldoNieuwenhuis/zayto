@@ -2,11 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import {
-  padSertoText,
-  SERTO_LINE_HEIGHT_SCALE,
-  SURAYT_FONTS,
-} from "../../../theme/typography";
+import { padSertoText, SERTO_LINE_HEIGHT_SCALE, SURAYT_FONTS } from "../../../theme/typography";
 import { ActivePathCardModel } from "./activePathCardModel";
 
 interface ActivePathCardProps {
