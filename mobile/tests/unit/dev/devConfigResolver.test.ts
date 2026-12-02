@@ -74,6 +74,22 @@ describe("resolveDevExperienceConfig", () => {
     expect(scriptDone.scriptPhase.mastery).toBe("review");
     expect(scriptDone.chapters).toEqual({});
 
+    const phase2Done = resolveDevExperienceConfig({ enabled: true, preset: "phase_2_done" }, {});
+    expect(phase2Done.totalXp).toBe(totalXpForLevel(7));
+    expect(phase2Done.streakDays).toBe(10);
+    expect(phase2Done.scriptPhase.examState).toBe("passed");
+    expect(Object.keys(phase2Done.chapters)).toHaveLength(8);
+    expect(phase2Done.chapters[8]).toBe("passed");
+    expect(phase2Done.passedPhaseExams).toEqual([1, 2]);
+
+    const part2Done = resolveDevExperienceConfig({ enabled: true, preset: "part_2_done" }, {});
+    expect(part2Done.totalXp).toBe(totalXpForLevel(12));
+    expect(part2Done.streakDays).toBe(18);
+    expect(part2Done.scriptPhase.examState).toBe("passed");
+    expect(Object.keys(part2Done.chapters)).toHaveLength(16);
+    expect(part2Done.chapters[16]).toBe("passed");
+    expect(part2Done.passedPhaseExams).toEqual([1, 2, 3, 4]);
+
     const almostDone = resolveDevExperienceConfig({ enabled: true, preset: "almost_done" }, {});
     expect(almostDone.totalXp).toBe(totalXpForLevel(15));
     expect(almostDone.streakDays).toBe(25);

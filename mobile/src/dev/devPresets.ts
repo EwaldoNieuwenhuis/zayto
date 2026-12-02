@@ -68,6 +68,15 @@ export const DEV_PRESETS: Record<DevPresetName, Omit<DevExperienceConfig, "enabl
     chapters: {},
     passedPhaseExams: [1],
   },
+  phase_2_done: {
+    level: 7,
+    todayXp: 70,
+    streakDays: 10,
+    scriptPhase: "all",
+    completedThroughChapter: 8,
+    chapters: {},
+    passedPhaseExams: [1, 2],
+  },
   mid_course: {
     level: 9,
     todayXp: 80,
@@ -78,6 +87,15 @@ export const DEV_PRESETS: Record<DevPresetName, Omit<DevExperienceConfig, "enabl
       13: "ready_for_exam",
     },
     passedPhaseExams: [1, 2, 3],
+  },
+  part_2_done: {
+    level: 12,
+    todayXp: 85,
+    streakDays: 18,
+    scriptPhase: "all",
+    completedThroughChapter: 16,
+    chapters: {},
+    passedPhaseExams: [1, 2, 3, 4],
   },
   almost_done: {
     level: 15,

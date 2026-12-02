@@ -10,7 +10,9 @@ export type DevPresetName =
   | "script_done"
   | "mid_phase_1"
   | "phase_1_done"
+  | "phase_2_done"
   | "mid_course"
+  | "part_2_done"
   | "almost_done"
   | "advanced_all";
 
