@@ -5,14 +5,14 @@ export type ActivePathCardTone = "primary" | "terracotta" | "saffron";
 
 export interface ActivePathCardModel {
   tone: ActivePathCardTone;
-  kickerNl: string;
+  kickerNl?: string;
   titleNl: string;
   subtitleNl?: string;
   sertoText?: string;
   latinSubtitleNl?: string;
+  metaNl?: string;
   progressPercent?: number;
-  footerMetaNl: string;
-  ctaLabelNl: string;
+  accessibilityActionNl: string;
 }
 
 export interface ChapterActiveCardInput {
@@ -44,7 +44,8 @@ export interface ScriptLessonActiveCardInput {
 
 /**
  * Builds the view model for an active chapter card (lesson, ready for exam, or remediation).
- * Separates the task type and chapter number into the kicker so the chapter title never truncates.
+ * Regular lessons omit the chapter-number kicker because the rail node already displays the number.
+ * Exam and remediation states use a short kicker so the chapter title never gets a prefix or truncates.
  */
 export function buildChapterActiveCardModel(input: ChapterActiveCardInput): ActivePathCardModel {
   const {
@@ -66,8 +67,7 @@ export function buildChapterActiveCardModel(input: ChapterActiveCardInput): Acti
       kickerNl: `HOOFDSTUK ${orderIndex}: FOUTEN OEFENEN`,
       titleNl: shortTitle,
       subtitleNl: "5 fouten oefenen voor herkansing",
-      footerMetaNl: "Verplicht voor nieuwe poging",
-      ctaLabelNl: "Oefen fouten",
+      accessibilityActionNl: "Oefen fouten",
     };
   }
 
@@ -77,8 +77,7 @@ export function buildChapterActiveCardModel(input: ChapterActiveCardInput): Acti
       kickerNl: `HOOFDSTUK ${orderIndex}: TOETS`,
       titleNl: shortTitle,
       subtitleNl: "12 vragen, bewijs je beheersing",
-      footerMetaNl: "Min. 80% om te slagen",
-      ctaLabelNl: "Start toets",
+      accessibilityActionNl: "Start toets",
     };
   }
 
@@ -87,15 +86,14 @@ export function buildChapterActiveCardModel(input: ChapterActiveCardInput): Acti
 
   return {
     tone: "primary",
-    kickerNl: `HOOFDSTUK ${orderIndex}`,
     titleNl: shortTitle,
     sertoText: cleanedSerto || undefined,
     latinSubtitleNl: titleSuraytLat ? `(${titleSuraytLat})` : undefined,
-    progressPercent: hasProgress ? progressPercent : undefined,
-    footerMetaNl: hasProgress
+    metaNl: hasProgress
       ? `Ronde ${roundMeta.currentRound}/${roundMeta.totalRounds} (${learnedWords}/${totalWords})`
-      : `${totalWords} woorden in dit hoofdstuk`,
-    ctaLabelNl: hasProgress ? "Ga verder" : "Start les",
+      : undefined,
+    progressPercent: hasProgress ? progressPercent : undefined,
+    accessibilityActionNl: hasProgress ? "Ga verder met les" : "Start les",
   };
 }
 
@@ -113,8 +111,7 @@ export function buildPhaseExamActiveCardModel(
       kickerNl: `FASETOETS ${displayPhaseNum}: FOUTEN OEFENEN`,
       titleNl: phaseTitle,
       subtitleNl: "5 fouten oefenen voor herkansing",
-      footerMetaNl: "Verplicht voor nieuwe poging",
-      ctaLabelNl: "Oefen fouten",
+      accessibilityActionNl: "Oefen fouten",
     };
   }
 
@@ -125,24 +122,22 @@ export function buildPhaseExamActiveCardModel(
     subtitleNl: isScriptPhase
       ? "20 vragen, 4 pijlers → Ontgrendel Deel 2"
       : "20 vragen → Rond deze fase af",
-    footerMetaNl: `Eindtoets van fase ${displayPhaseNum}`,
-    ctaLabelNl: "Start toets",
+    accessibilityActionNl: "Start fasetoets",
   };
 }
 
 /**
  * Builds the view model for an active Part 1 script lesson card (S1..S5).
+ * Omits a duplicate S-number kicker because the rail node already displays S1..S5.
  */
 export function buildScriptLessonActiveCardModel(
   input: ScriptLessonActiveCardInput
 ): ActivePathCardModel {
   return {
     tone: "primary",
-    kickerNl: `SCHRIFTLES S${input.order}`,
     titleNl: input.dashboardTitleNl,
     subtitleNl: input.roundMetaNl,
     sertoText: input.sertoPreview || undefined,
-    footerMetaNl: "Deel 1 (Het Schrift)",
-    ctaLabelNl: "Start les",
+    accessibilityActionNl: `Start schriftles S${input.order}`,
   };
 }

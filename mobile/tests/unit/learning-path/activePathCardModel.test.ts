@@ -26,9 +26,9 @@ describe("activePathCardModel", () => {
     expect(model.kickerNl).toBe("HOOFDSTUK 13: TOETS");
     expect(model.titleNl).toBe("Feestdagen");
     expect(model.subtitleNl).toBe("12 vragen, bewijs je beheersing");
-    expect(model.footerMetaNl).toBe("Min. 80% om te slagen");
-    expect(model.ctaLabelNl).toBe("Start toets");
+    expect(model.metaNl).toBeUndefined();
     expect(model.progressPercent).toBeUndefined();
+    expect(model.accessibilityActionNl).toBe("Start toets");
   });
 
   it("builds terracotta remediation card with chapter number in kicker", () => {
@@ -48,37 +48,38 @@ describe("activePathCardModel", () => {
     expect(model.tone).toBe("terracotta");
     expect(model.kickerNl).toBe("HOOFDSTUK 18: FOUTEN OEFENEN");
     expect(model.titleNl).toBe("Klimaat & Water");
-    expect(model.ctaLabelNl).toBe("Oefen fouten");
+    expect(model.subtitleNl).toBe("5 fouten oefenen voor herkansing");
+    expect(model.accessibilityActionNl).toBe("Oefen fouten");
   });
 
-  it("builds in-progress lesson card with cleaned Serto text, Latin subtitle, and round progress", () => {
+  it("omits duplicate chapter-number kicker on regular in-progress lessons", () => {
     const model = buildChapterActiveCardModel({
-      orderIndex: 14,
-      shortTitle: SHORT_LESSON_TITLES[14],
-      titleSuraytSerto: "ܐܳܣܝܳܐ (ܐܬܹ)",
-      titleSuraytLat: "osyo",
-      learnedWords: 6,
-      totalWords: 16,
-      progressPercent: 38,
-      roundMeta: { totalRounds: 4, completedRounds: 1, currentRound: 2 },
+      orderIndex: 1,
+      shortTitle: SHORT_LESSON_TITLES[1],
+      titleSuraytSerto: "ܐܳܠܰܦܒܶܝܬ ܐ (ܐܬܹ)",
+      titleSuraytLat: "Olafbet I",
+      learnedWords: 8,
+      totalWords: 17,
+      progressPercent: 47,
+      roundMeta: { totalRounds: 5, completedRounds: 2, currentRound: 3 },
       isReadyForExam: false,
       isNeedsRemediation: false,
     });
 
     expect(model.tone).toBe("primary");
-    expect(model.kickerNl).toBe("HOOFDSTUK 14");
-    expect(model.titleNl).toBe("Bij de Dokter");
-    expect(model.sertoText).toBe("ܐܳܣܝܳܐ");
-    expect(model.latinSubtitleNl).toBe("(osyo)");
-    expect(model.progressPercent).toBe(38);
-    expect(model.footerMetaNl).toBe("Ronde 2/4 (6/16)");
-    expect(model.ctaLabelNl).toBe("Ga verder");
+    expect(model.kickerNl).toBeUndefined();
+    expect(model.titleNl).toBe("Eerste Woorden");
+    expect(model.sertoText).toBe("ܐܳܠܰܦܒܶܝܬ ܐ");
+    expect(model.latinSubtitleNl).toBe("(Olafbet I)");
+    expect(model.metaNl).toBe("Ronde 3/5 (8/17)");
+    expect(model.progressPercent).toBe(47);
+    expect(model.accessibilityActionNl).toBe("Ga verder met les");
   });
 
-  it("builds upcoming lesson card with word count footer and Start les CTA", () => {
+  it("keeps upcoming lesson card minimal with no kicker or progress line", () => {
     const model = buildChapterActiveCardModel({
-      orderIndex: 1,
-      shortTitle: SHORT_LESSON_TITLES[1],
+      orderIndex: 2,
+      shortTitle: SHORT_LESSON_TITLES[2],
       titleSuraytSerto: "ܫܠܳܡܳܐ",
       titleSuraytLat: "shlomo",
       learnedWords: 0,
@@ -89,9 +90,10 @@ describe("activePathCardModel", () => {
       isNeedsRemediation: false,
     });
 
+    expect(model.kickerNl).toBeUndefined();
+    expect(model.metaNl).toBeUndefined();
     expect(model.progressPercent).toBeUndefined();
-    expect(model.footerMetaNl).toBe("12 woorden in dit hoofdstuk");
-    expect(model.ctaLabelNl).toBe("Start les");
+    expect(model.accessibilityActionNl).toBe("Start les");
   });
 
   it("builds phase exam cards cleanly for regular and script phases", () => {
@@ -103,7 +105,7 @@ describe("activePathCardModel", () => {
     expect(regular.tone).toBe("saffron");
     expect(regular.kickerNl).toBe("FASETOETS 5");
     expect(regular.titleNl).toBe("Gesprekken");
-    expect(regular.ctaLabelNl).toBe("Start toets");
+    expect(regular.accessibilityActionNl).toBe("Start fasetoets");
 
     const scriptRemediation = buildPhaseExamActiveCardModel({
       displayPhaseNum: 1,
@@ -114,10 +116,10 @@ describe("activePathCardModel", () => {
     expect(scriptRemediation.tone).toBe("terracotta");
     expect(scriptRemediation.kickerNl).toBe("FASETOETS 1: FOUTEN OEFENEN");
     expect(scriptRemediation.titleNl).toBe("Het Schrift");
-    expect(scriptRemediation.ctaLabelNl).toBe("Oefen fouten");
+    expect(scriptRemediation.accessibilityActionNl).toBe("Oefen fouten");
   });
 
-  it("builds script lesson active card with order kicker and Serto preview", () => {
+  it("omits duplicate S-number kicker on script lessons", () => {
     const model = buildScriptLessonActiveCardModel({
       order: 2,
       dashboardTitleNl: "Zow'e klinkers",
@@ -125,13 +127,13 @@ describe("activePathCardModel", () => {
       sertoPreview: "ܰ ܶ ܺ ܳ ܽ",
     });
 
-    expect(model.kickerNl).toBe("SCHRIFTLES S2");
+    expect(model.kickerNl).toBeUndefined();
     expect(model.titleNl).toBe("Zow'e klinkers");
     expect(model.sertoText).toBe("ܰ ܶ ܺ ܳ ܽ");
-    expect(model.footerMetaNl).toBe("Deel 1 (Het Schrift)");
+    expect(model.accessibilityActionNl).toBe("Start schriftles S2");
   });
 
-  it("never emits forbidden UI punctuation across all 24 chapters and all phases", () => {
+  it("never emits forbidden UI punctuation across all 24 chapters and all states", () => {
     for (const [orderStr, shortTitle] of Object.entries(SHORT_LESSON_TITLES)) {
       const orderIndex = Number(orderStr);
       for (const state of [
@@ -154,13 +156,18 @@ describe("activePathCardModel", () => {
         });
 
         expect(model.titleNl).toBe(shortTitle);
-        expect(model.kickerNl).toContain(String(orderIndex));
+        if (state.isReadyForExam) {
+          expect(model.kickerNl).toContain(String(orderIndex));
+        } else {
+          expect(model.kickerNl).toBeUndefined();
+        }
+
         for (const text of [
-          model.kickerNl,
+          model.kickerNl ?? "",
           model.titleNl,
           model.subtitleNl ?? "",
-          model.footerMetaNl,
-          model.ctaLabelNl,
+          model.metaNl ?? "",
+          model.accessibilityActionNl,
         ]) {
           expect(text).not.toMatch(FORBIDDEN_UI_CHARS);
         }
