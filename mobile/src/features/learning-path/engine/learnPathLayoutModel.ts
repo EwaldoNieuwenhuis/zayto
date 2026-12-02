@@ -1,11 +1,5 @@
-import {
-  getDisplayPhaseNumber,
-  getShortLessonTitle,
-} from "../../../engine/learningPathMeta";
-import {
-  LearningProgressSnapshot,
-  PhaseProgressSummary,
-} from "../../../engine/learningProgress";
+import { getDisplayPhaseNumber, getShortLessonTitle } from "../../../engine/learningPathMeta";
+import { LearningProgressSnapshot, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { ScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
 
 export interface CurriculumPartDefinition {
@@ -63,9 +57,7 @@ export interface ActiveJumpTarget {
  * Groups resolved learning phases into curriculum parts (Part 2: Basiscursus, Part 3: Verdieping)
  * with milestone counts, average exam scores, and active-target detection.
  */
-export function buildCurriculumParts(
-  progress: LearningProgressSnapshot
-): CurriculumPartSummary[] {
+export function buildCurriculumParts(progress: LearningProgressSnapshot): CurriculumPartSummary[] {
   return CURRICULUM_PARTS.map((def) => {
     const phases = progress.phases.filter((p) => def.phaseIds.includes(p.phase.id));
     const totalChapters = phases.reduce((sum, p) => sum + p.totalChapters, 0);
@@ -96,8 +88,7 @@ export function buildCurriculumParts(
       totalPhaseExams > 0 &&
       passedPhaseExams === totalPhaseExams;
 
-    const isUnlocked =
-      !progress.isScriptGateActive && phases.some((p) => p.isPhaseUnlocked);
+    const isUnlocked = !progress.isScriptGateActive && phases.some((p) => p.isPhaseUnlocked);
 
     const hasActiveTarget = phases.some(
       (p) =>
@@ -238,9 +229,7 @@ export function getActiveJumpTarget(
   }
 
   if (progress.activePhaseExamKey) {
-    const activePhase = progress.phases.find(
-      (p) => p.phaseExamKey === progress.activePhaseExamKey
-    );
+    const activePhase = progress.phases.find((p) => p.phaseExamKey === progress.activePhaseExamKey);
     if (activePhase) {
       const displayNum = getDisplayPhaseNumber(activePhase.phase.id);
       return {

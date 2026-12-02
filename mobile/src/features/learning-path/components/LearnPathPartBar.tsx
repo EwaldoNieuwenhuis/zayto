@@ -23,10 +23,7 @@ interface LearnPathPartBarProps {
  * Compact 3-segment macro progress bar giving learners constant orientation across
  * Part 1 (Schrift), Part 2 (Basis), and Part 3 (Verdieping), with one-tap navigation.
  */
-export const LearnPathPartBar: React.FC<LearnPathPartBarProps> = ({
-  segments,
-  onSelectPart,
-}) => {
+export const LearnPathPartBar: React.FC<LearnPathPartBarProps> = ({ segments, onSelectPart }) => {
   const theme = useSuryoyeTheme();
 
   return (
