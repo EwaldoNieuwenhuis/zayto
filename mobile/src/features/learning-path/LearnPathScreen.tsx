@@ -2,10 +2,9 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Award, Check, ClipboardCheck, Lock, Play } from "lucide-react-native";
+import { Award, Check, ClipboardCheck, Lock } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { padSertoText } from "../../theme/typography";
 import {
   analyticsRepository,
   examRepository,
@@ -21,7 +20,11 @@ import {
   getShortLessonTitle,
 } from "../../engine/learningPathMeta";
 import { LearningProgressSnapshot, resolveLearningProgress } from "../../engine/learningProgress";
-import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
+import { ActivePathCard } from "./components/ActivePathCard";
+import {
+  buildChapterActiveCardModel,
+  buildPhaseExamActiveCardModel,
+} from "./components/activePathCardModel";
 import { ChapterActionModal } from "./components/ChapterActionModal";
 import { LearnPathScriptPhase } from "./components/LearnPathScriptPhase";
 import { ScriptLessonActionModal } from "./components/ScriptLessonActionModal";
@@ -473,77 +476,21 @@ export default function LearnPathScreen() {
 
                     <View style={styles.contentCol}>
                       {isCurrent ? (
-                        <View
-                          style={[
-                            styles.activeCardShell,
-                            {
-                              backgroundColor: isNeedsRemediation
-                                ? theme.terracotta
-                                : theme.primary,
-                            },
-                          ]}
-                        >
-                          <Pressable
-                            onPress={() => handleTapChapter(lesson)}
-                            style={({ pressed }) => [
-                              styles.activeBarInner,
-                              {
-                                opacity: pressed ? 0.9 : 1,
-                              },
-                            ]}
-                          >
-                            <View style={styles.activeTextWrap}>
-                              <Text style={styles.activeTitle} numberOfLines={1}>
-                                {isNeedsRemediation
-                                  ? `Fouten oefenen: ${shortTitle}`
-                                  : isReadyForExam
-                                    ? `Hoofdstuktoets: ${shortTitle}`
-                                    : shortTitle}
-                              </Text>
-                              <Text style={styles.activeSubtitle} numberOfLines={1}>
-                                {isNeedsRemediation ? (
-                                  "5 fouten oefenen voor herkansing"
-                                ) : isReadyForExam ? (
-                                  "12 vragen, bewijs je beheersing"
-                                ) : (
-                                  <>
-                                    <Text style={styles.activeSubtitleSerto}>
-                                      {padSertoText(cleanSertoDisplay(lesson.titleSuraytSerto))}
-                                    </Text>
-                                    {`  (${lesson.titleSuraytLat})`}
-                                  </>
-                                )}
-                              </Text>
-
-                              {!isReadyForExam && lesson.learnedWords > 0 && (
-                                <View style={styles.activeProgressRow}>
-                                  <View style={styles.activeProgressTrack}>
-                                    <View
-                                      style={[
-                                        styles.activeProgressFill,
-                                        { width: `${lesson.progressPercent}%` },
-                                      ]}
-                                    />
-                                  </View>
-                                  <Text style={styles.activeRoundMeta}>
-                                    Ronde {roundMeta.currentRound}/{roundMeta.totalRounds} (
-                                    {lesson.learnedWords}/{lesson.totalWords})
-                                  </Text>
-                                </View>
-                              )}
-                            </View>
-
-                            <View style={styles.playCircle}>
-                              {isNeedsRemediation ? (
-                                <Lock size={18} color={theme.terracotta} />
-                              ) : isReadyForExam ? (
-                                <ClipboardCheck size={19} color={theme.primary} />
-                              ) : (
-                                <Play size={18} color={theme.primary} fill={theme.primary} />
-                              )}
-                            </View>
-                          </Pressable>
-                        </View>
+                        <ActivePathCard
+                          model={buildChapterActiveCardModel({
+                            orderIndex: lesson.orderIndex,
+                            shortTitle,
+                            titleSuraytSerto: lesson.titleSuraytSerto,
+                            titleSuraytLat: lesson.titleSuraytLat,
+                            learnedWords: lesson.learnedWords,
+                            totalWords: lesson.totalWords,
+                            progressPercent: lesson.progressPercent,
+                            roundMeta,
+                            isReadyForExam,
+                            isNeedsRemediation,
+                          })}
+                          onPress={() => handleTapChapter(lesson)}
+                        />
                       ) : (
                         <Pressable
                           onPress={() => handleTapChapter(lesson)}
@@ -638,7 +585,12 @@ export default function LearnPathScreen() {
 
                 <View style={styles.contentCol}>
                   {isPhaseExamActive ? (
-                    <Pressable
+                    <ActivePathCard
+                      model={buildPhaseExamActiveCardModel({
+                        displayPhaseNum,
+                        phaseTitle: phase.title,
+                        needsRemediation: phaseExamNeedsRemediation,
+                      })}
                       onPress={() =>
                         handleTapPhaseExam(
                           phaseExamKey,
@@ -648,38 +600,7 @@ export default function LearnPathScreen() {
                           lastPhaseLessonId
                         )
                       }
-                      style={({ pressed }) => [
-                        styles.activeCardShell,
-                        styles.activeBarInner,
-                        {
-                          backgroundColor: theme.saffron,
-                          opacity: pressed ? 0.93 : 1,
-                          transform: [{ scale: pressed ? 0.985 : 1 }],
-                        },
-                      ]}
-                    >
-                      <View style={styles.activeTextWrap}>
-                        <Text style={[styles.activeTitle, { color: "#231F1C" }]} numberOfLines={1}>
-                          Fasetoets {displayPhaseNum}: {phase.title}
-                        </Text>
-                        <Text
-                          style={[styles.activeSubtitle, { color: "rgba(35, 31, 28, 0.8)" }]}
-                          numberOfLines={1}
-                        >
-                          {phaseExamNeedsRemediation
-                            ? "5 fouten oefenen voor herkansing"
-                            : "20 vragen → Rond deze fase af"}
-                        </Text>
-                      </View>
-
-                      <View style={[styles.playCircle, { backgroundColor: "#231F1C" }]}>
-                        {phaseExamNeedsRemediation ? (
-                          <Lock size={17} color="#FAF6F0" />
-                        ) : (
-                          <Award size={19} color="#FAF6F0" />
-                        )}
-                      </View>
-                    </Pressable>
+                    />
                   ) : (
                     <Pressable
                       onPress={() =>
@@ -859,67 +780,6 @@ const styles = StyleSheet.create({
   },
   nodeActiveNum: { fontFamily: "NotoSans-Bold", fontSize: 11, color: "#FFFFFF" },
   contentCol: { flex: 1, justifyContent: "center", paddingVertical: 5 },
-  activeCardShell: {
-    borderRadius: 18,
-    marginVertical: 4,
-    elevation: 3,
-    overflow: "hidden",
-  },
-  activeBarInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  activeCardFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(255, 255, 255, 0.25)",
-    backgroundColor: "rgba(0, 0, 0, 0.12)",
-  },
-  activeCardFooterText: {
-    flex: 1,
-    fontFamily: "NotoSans-Bold",
-    fontSize: 12,
-    color: "rgba(255, 255, 255, 0.94)",
-  },
-  activeTextWrap: { flex: 1, paddingRight: 12 },
-  activeTitle: { fontFamily: "NotoSans-Bold", fontSize: 17, color: "#FFFFFF" },
-  activeSubtitle: {
-    fontFamily: "NotoSans-Regular",
-    fontSize: 13,
-    color: "rgba(255, 255, 255, 0.85)",
-    marginTop: 2,
-  },
-  activeSubtitleSerto: {
-    fontFamily: "NotoSansSyriacWestern-Regular",
-    fontSize: 18,
-    color: "rgba(255, 255, 255, 0.95)",
-    writingDirection: "rtl",
-  },
-  activeProgressRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
-  activeProgressTrack: {
-    flex: 1,
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: "rgba(255, 255, 255, 0.28)",
-    overflow: "hidden",
-  },
-  activeProgressFill: { height: "100%", borderRadius: 999, backgroundColor: "#FFFFFF" },
-  activeRoundMeta: { fontFamily: "NotoSans-Bold", fontSize: 11, color: "rgba(255, 255, 255, 0.9)" },
-  playCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   plainRow: {
     flexDirection: "row",
     alignItems: "center",

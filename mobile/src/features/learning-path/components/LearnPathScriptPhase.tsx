@@ -1,17 +1,14 @@
 import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import {
-  Award,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Lock,
-  Play,
-} from "lucide-react-native";
+import { Award, Check, ChevronDown, ChevronRight, ChevronUp, Lock, Play } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { SURAYT_FONTS } from "../../../theme/typography";
+import { ActivePathCard } from "./ActivePathCard";
+import {
+  buildPhaseExamActiveCardModel,
+  buildScriptLessonActiveCardModel,
+} from "./activePathCardModel";
 import {
   ScriptLessonId,
   ScriptLessonStatusItem,
@@ -226,32 +223,15 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
 
             <View style={styles.contentCol}>
               {isActive ? (
-                <Pressable
+                <ActivePathCard
+                  model={buildScriptLessonActiveCardModel({
+                    order: item.lesson.order,
+                    dashboardTitleNl: item.lesson.dashboardTitleNl,
+                    roundMetaNl: item.lesson.roundMetaNl,
+                    sertoPreview: item.lesson.sertoPreview,
+                  })}
                   onPress={handlePressRow}
-                  style={({ pressed }) => [
-                    styles.activeCardShell,
-                    {
-                      backgroundColor: theme.primary,
-                      opacity: pressed ? 0.92 : 1,
-                      transform: [{ scale: pressed ? 0.985 : 1 }],
-                    },
-                  ]}
-                >
-                  <View style={styles.activeTextWrap}>
-                    <Text style={styles.activeTitle} numberOfLines={1}>
-                      {item.lesson.dashboardTitleNl}
-                    </Text>
-                    <Text style={styles.activeSubtitle} numberOfLines={1}>
-                      {item.lesson.roundMetaNl}
-                    </Text>
-                    <Text style={styles.activeSertoPreview} numberOfLines={1}>
-                      {padSertoText(item.lesson.sertoPreview)}
-                    </Text>
-                  </View>
-                  <View style={styles.playCircle}>
-                    <Play size={18} color={theme.primary} fill={theme.primary} />
-                  </View>
-                </Pressable>
+                />
               ) : (
                 <Pressable
                   onPress={handlePressRow}
@@ -369,60 +349,15 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
 
         <View style={styles.contentCol}>
           {isPhaseExamActive && showActiveHighlight ? (
-            <Pressable
+            <ActivePathCard
+              model={buildPhaseExamActiveCardModel({
+                displayPhaseNum: 1,
+                phaseTitle: "Het Schrift",
+                needsRemediation: summary.phaseExamNeedsRemediation,
+                isScriptPhase: true,
+              })}
               onPress={handleTapPhaseExam}
-              style={({ pressed }) => [
-                styles.activeCardShell,
-                {
-                  backgroundColor: summary.phaseExamNeedsRemediation
-                    ? theme.terracotta
-                    : theme.saffron,
-                  opacity: pressed ? 0.93 : 1,
-                  transform: [{ scale: pressed ? 0.985 : 1 }],
-                },
-              ]}
-            >
-              <View style={styles.activeTextWrap}>
-                <Text
-                  style={[
-                    styles.activeTitle,
-                    { color: summary.phaseExamNeedsRemediation ? "#FFFFFF" : "#231F1C" },
-                  ]}
-                  numberOfLines={1}
-                >
-                  Fasetoets 1: Het Schrift
-                </Text>
-                <Text
-                  style={[
-                    styles.activeSubtitle,
-                    {
-                      color: summary.phaseExamNeedsRemediation
-                        ? "rgba(255, 255, 255, 0.9)"
-                        : "rgba(35, 31, 28, 0.8)",
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {summary.phaseExamNeedsRemediation
-                    ? "5 fouten oefenen voor herkansing"
-                    : "20 vragen, 4 pijlers → Ontgrendel Deel 2"}
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.playCircle,
-                  {
-                    backgroundColor: summary.phaseExamNeedsRemediation ? "#FFFFFF" : "#231F1C",
-                  },
-                ]}
-              >
-                {summary.phaseExamNeedsRemediation ? (
-                  <Lock size={17} color={theme.terracotta} />
-                ) : (
-                  <Award size={19} color="#FAF6F0" />
-                )}
-              </View>
-            </Pressable>
+            />
           ) : (
             <Pressable
               onPress={handleTapPhaseExam}
@@ -548,42 +483,6 @@ const styles = StyleSheet.create({
   },
   nodeActiveNum: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10, color: "#FFFFFF" },
   contentCol: { flex: 1, justifyContent: "center", paddingVertical: 4 },
-  activeCardShell: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderRadius: 18,
-    marginVertical: 4,
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-    minHeight: 72,
-    elevation: 3,
-  },
-  activeTextWrap: { flex: 1, paddingRight: 12 },
-  activeTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, color: "#FFFFFF" },
-  activeSubtitle: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    color: "rgba(255, 255, 255, 0.88)",
-    marginTop: 2,
-  },
-  activeSertoPreview: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 19,
-    lineHeight: 28,
-    color: "rgba(255, 255, 255, 0.94)",
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    marginTop: 2,
-  },
-  playCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   plainRow: {
     flexDirection: "row",
     alignItems: "center",
