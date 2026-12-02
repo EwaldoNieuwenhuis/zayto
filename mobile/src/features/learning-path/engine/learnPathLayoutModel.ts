@@ -121,57 +121,29 @@ export function buildCurriculumParts(progress: LearningProgressSnapshot): Curric
 }
 
 /**
- * Formats a concise Dutch milestone subtitle for a completed part anchor card.
+ * Formats a concise Dutch milestone subtitle for a completed part anchor card
+ * short enough to fit cleanly on a single mobile line without truncation.
  */
 export function buildPartMilestoneSubtitle(part: CurriculumPartSummary): string {
-  const parts: string[] = [
-    `${part.passedChapters}/${part.totalChapters} hoofdstukken`,
-    `${part.passedPhaseExams} fasetoetsen`,
-  ];
   if (part.averageScore !== null) {
-    parts.push(`gem. ${part.averageScore}%`);
+    return `${part.passedChapters}/${part.totalChapters} hoofdstukken, gem. ${part.averageScore}%`;
   }
-  return parts.join(", ");
+  return `${part.passedChapters}/${part.totalChapters} hoofdstukken, ${part.passedPhaseExams} fasetoetsen`;
 }
 
 /**
- * Builds the top header subtitle reflecting the learner's exact part-level completion state.
+ * Builds the top header subtitle without repeating part completion badges
+ * already shown by the collapsed anchor cards below.
  */
 export function buildLearnPathHeaderSubtitle(
   progress: LearningProgressSnapshot,
-  scriptSummary: ScriptPhaseSummary,
-  parts: CurriculumPartSummary[]
+  scriptSummary: ScriptPhaseSummary
 ): string {
   if (progress.isScriptGateActive) {
     return `Deel 1: ${scriptSummary.completedCount}/${scriptSummary.totalCount} lessen voor Fasetoets 1`;
   }
 
   const totalChapters = progress.totalChaptersCount || 24;
-  const passedPartNumbers: number[] = [];
-  if (scriptSummary.isPhaseFullyPassed) {
-    passedPartNumbers.push(1);
-  }
-  for (const part of parts) {
-    if (part.isFullyPassed) {
-      passedPartNumbers.push(part.partNumber);
-    }
-  }
-
-  const allPartsCount = 1 + parts.length;
-  if (passedPartNumbers.length === allPartsCount && allPartsCount > 1) {
-    return `${progress.passedChaptersCount} van ${totalChapters} hoofdstukken (alle delen behaald)`;
-  }
-
-  if (passedPartNumbers.length === 1 && passedPartNumbers[0] === 1) {
-    return `${progress.passedChaptersCount} van ${totalChapters} hoofdstukken (Schrift behaald)`;
-  }
-
-  if (passedPartNumbers.length >= 2) {
-    const last = passedPartNumbers[passedPartNumbers.length - 1];
-    const head = passedPartNumbers.slice(0, -1).join(", ");
-    return `${progress.passedChaptersCount} van ${totalChapters} hoofdstukken (Deel ${head} en ${last} behaald)`;
-  }
-
   return `${progress.passedChaptersCount} van ${totalChapters} hoofdstukken behaald`;
 }
 

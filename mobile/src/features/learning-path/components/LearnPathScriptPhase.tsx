@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Award, Check, ChevronDown, ChevronRight, ChevronUp, Lock } from "lucide-react-native";
+import { Award, BookOpen, Check, ChevronRight, ChevronUp, Lock } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { ActivePathCard } from "./ActivePathCard";
+import { CompletedPartAnchorCard } from "./CompletedPartAnchorCard";
 import {
   buildPhaseExamActiveCardModel,
   buildScriptLessonActiveCardModel,
@@ -26,6 +27,9 @@ interface LearnPathScriptPhaseProps {
   onOpenPhaseExam: () => void;
   onOpenRemediation: () => void;
   onOpenPlacement: () => void;
+  onOpenAlphabetReference: () => void;
+  onMeasurePartLayout?: (partNumber: 1, y: number) => void;
+  onMeasureActiveInPart?: (partNumber: 1, yRelativeToPart: number, height: number) => void;
 }
 
 /**
@@ -44,6 +48,9 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   onOpenPhaseExam,
   onOpenRemediation,
   onOpenPlacement,
+  onOpenAlphabetReference,
+  onMeasurePartLayout,
+  onMeasureActiveInPart,
 }) => {
   const theme = useSuryoyeTheme();
   const isAnchorByDefault = summary.isPhaseFullyPassed;
@@ -59,35 +66,12 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
       scriptTotalCount > 0 ? `, ${scriptMasteredCount}/${scriptTotalCount} tekens beheerst` : "";
 
     return (
-      <View style={styles.anchorWrap}>
-        <Pressable
-          onPress={() => {
-            Haptics.selectionAsync();
-            setManualExpanded(true);
-          }}
-          style={({ pressed }) => [
-            styles.anchorCard,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: theme.olive,
-              opacity: pressed ? 0.86 : 1,
-            },
-          ]}
-        >
-          <View style={[styles.anchorIcon, { backgroundColor: theme.olive }]}>
-            <Check size={14} color="#FFFFFF" strokeWidth={3} />
-          </View>
-          <View style={styles.anchorTextWrap}>
-            <Text style={[styles.anchorTitle, { color: theme.textPrimary }]}>
-              Schrift-fundament (Deel 1)
-            </Text>
-            <Text style={[styles.anchorSub, { color: theme.textSecondary }]} numberOfLines={1}>
-              {scoreMeta}
-              {srsMeta}
-            </Text>
-          </View>
-          <ChevronDown size={18} color={theme.textMuted} />
-        </Pressable>
+      <View onLayout={(e) => onMeasurePartLayout?.(1, e.nativeEvent.layout.y)}>
+        <CompletedPartAnchorCard
+          titleNl="Schrift-fundament (Deel 1)"
+          subtitleNl={`${scoreMeta}${srsMeta}`}
+          onExpand={() => setManualExpanded(true)}
+        />
       </View>
     );
   }
@@ -109,7 +93,10 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   };
 
   return (
-    <View style={styles.sectionWrap}>
+    <View
+      style={styles.sectionWrap}
+      onLayout={(e) => onMeasurePartLayout?.(1, e.nativeEvent.layout.y)}
+    >
       <View style={styles.headerBlock}>
         <Text style={[styles.partHeader, { color: theme.primary }]}>DEEL 1: HET SCHRIFT</Text>
         <View style={styles.phaseHeaderRow}>
@@ -132,6 +119,29 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
             </Pressable>
           )}
         </View>
+
+        {isAnchorByDefault && (
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              onOpenAlphabetReference();
+            }}
+            style={({ pressed }) => [
+              styles.placementStrip,
+              {
+                backgroundColor: theme.surfaceElevated,
+                borderColor: theme.border,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <BookOpen size={14} color={theme.primary} />
+            <Text style={[styles.placementStripText, { color: theme.textPrimary }]}>
+              Open alfabet en klinkers naslagwerk
+            </Text>
+            <ChevronRight size={15} color={theme.primary} />
+          </Pressable>
+        )}
 
         {summary.isPlacementRelevant && (
           <Pressable
@@ -186,7 +196,16 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
         };
 
         return (
-          <View key={item.lesson.id} style={styles.nodeRow}>
+          <View
+            key={item.lesson.id}
+            style={styles.nodeRow}
+            onLayout={
+              isActive
+                ? (e) =>
+                    onMeasureActiveInPart?.(1, e.nativeEvent.layout.y, e.nativeEvent.layout.height)
+                : undefined
+            }
+          >
             <View style={styles.railCol}>
               <View style={[styles.railHalf, { backgroundColor: topLineColor }]} />
               {isActive ? (
@@ -278,7 +297,15 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
       })}
 
       {/* Closing Phase 1 Exam Row (Fasetoets 1: Het Schrift) matching Part 2+ Phase Exams */}
-      <View style={styles.nodeRow}>
+      <View
+        style={styles.nodeRow}
+        onLayout={
+          isPhaseExamActive && showActiveHighlight
+            ? (e) =>
+                onMeasureActiveInPart?.(1, e.nativeEvent.layout.y, e.nativeEvent.layout.height)
+            : undefined
+        }
+      >
         <View style={styles.railCol}>
           <View
             style={[
@@ -403,26 +430,6 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
 };
 
 const styles = StyleSheet.create({
-  anchorWrap: { marginBottom: 16 },
-  anchorCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-    gap: 11,
-  },
-  anchorIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  anchorTextWrap: { flex: 1 },
-  anchorTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
-  anchorSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, marginTop: 1 },
   sectionWrap: { marginBottom: 16 },
   headerBlock: { marginBottom: 8, gap: 4 },
   partHeader: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11, letterSpacing: 1.2 },
