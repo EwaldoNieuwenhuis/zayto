@@ -357,7 +357,8 @@ export function useScriptExamController(mode: ScriptExamMode) {
     );
   }, [finalizeExam, isPhaseMode]);
 
-  const isRunning = !loading && !needsRemediationGate && !lockMessageNl && !evaluation && questions.length > 0;
+  const isRunning =
+    !loading && !needsRemediationGate && !lockMessageNl && !evaluation && questions.length > 0;
 
   useEffect(() => {
     if (!isRunning) return;

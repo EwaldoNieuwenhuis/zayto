@@ -185,7 +185,10 @@ export default function DashboardScreen() {
               },
             ]}
           >
-            <Text style={[styles.placementPrompt, { color: theme.textSecondary }]} numberOfLines={1}>
+            <Text
+              style={[styles.placementPrompt, { color: theme.textSecondary }]}
+              numberOfLines={1}
+            >
               Kun je het schrift al lezen?
             </Text>
             <View style={styles.placementAction}>

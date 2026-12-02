@@ -248,7 +248,9 @@ export default function AlphabetHubScreen() {
               </View>
             </View>
             <Text style={[styles.audioLegendNote, { color: theme.textMuted }]}>
-              {"Luidspreker = gesproken letternaam (22 klassieke letters)\ni = voorbeeldwoorden in detailweergave"}
+              {
+                "Luidspreker = gesproken letternaam (22 klassieke letters)\ni = voorbeeldwoorden in detailweergave"
+              }
             </Text>
           </>
         ) : (

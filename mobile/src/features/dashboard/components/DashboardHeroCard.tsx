@@ -234,7 +234,9 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
           <View style={styles.heroCtaFull}>
             <Text style={[styles.heroCtaText, { color: theme.primary }]}>
-              {completedCount > 0 ? `Ga verder met les ${lesson.order}` : `Start les ${lesson.order}`}
+              {completedCount > 0
+                ? `Ga verder met les ${lesson.order}`
+                : `Start les ${lesson.order}`}
             </Text>
             <ArrowRight size={16} color={theme.primary} />
           </View>
@@ -301,12 +303,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               >
                 Min. 80% totaal, 60% per pijler
               </Text>
-              <View
-                style={[styles.heroCtaBtn, { backgroundColor: isRem ? "#FFFFFF" : darkInk }]}
-              >
-                <Text
-                  style={[styles.heroCtaText, { color: isRem ? theme.terracotta : "#FAF6F0" }]}
-                >
+              <View style={[styles.heroCtaBtn, { backgroundColor: isRem ? "#FFFFFF" : darkInk }]}>
+                <Text style={[styles.heroCtaText, { color: isRem ? theme.terracotta : "#FAF6F0" }]}>
                   {isRem ? "Fouten oefenen" : "Start toets"}
                 </Text>
                 <ArrowRight size={15} color={isRem ? theme.terracotta : "#FAF6F0"} />

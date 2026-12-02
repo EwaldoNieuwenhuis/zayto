@@ -172,8 +172,7 @@ function buildPillarQuestions(
   const variantLetters = letters.filter((l) => SCRIPT_VARIANT_ORDERS.has(l.orderSyriac));
   const joiningLetters = letters.filter(
     (l) =>
-      Boolean(l.sertoMedial || l.sertoFinal) &&
-      (l.sertoMedial || l.sertoFinal) !== l.sertoIsolated
+      Boolean(l.sertoMedial || l.sertoFinal) && (l.sertoMedial || l.sertoFinal) !== l.sertoIsolated
   );
   const suraytVowels = vowels.filter(
     (v) => v.system === "surayt" && Boolean(v.symbolSerto && v.latinValue)
@@ -278,7 +277,12 @@ function buildPillarQuestions(
   const fallbackVowelId = shuffledVowels[0]?.id ?? "vowel_ftoho";
   for (let i = 0; i < syllableTargetCount && i < shuffledSyllables.length; i++) {
     result.push(
-      buildSyllableReadingQuestion(shuffledSyllables[i], rng, startIdx + result.length, fallbackVowelId)
+      buildSyllableReadingQuestion(
+        shuffledSyllables[i],
+        rng,
+        startIdx + result.length,
+        fallbackVowelId
+      )
     );
   }
 

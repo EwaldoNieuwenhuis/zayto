@@ -12,13 +12,7 @@ interface ScriptMasteryCardProps {
   onOpenAlphabet: () => void;
 }
 
-function CategoryBar({
-  label,
-  progress,
-}: {
-  label: string;
-  progress: ScriptCategoryProgress;
-}) {
+function CategoryBar({ label, progress }: { label: string; progress: ScriptCategoryProgress }) {
   const theme = useSuryoyeTheme();
   const safeTotal = Math.max(1, progress.total);
   const masteredPct = (progress.mastered / safeTotal) * 100;
@@ -61,10 +55,7 @@ export const ScriptMasteryCard: React.FC<ScriptMasteryCardProps> = ({
 
   return (
     <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
+      style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
     >
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Schriftbeheersing</Text>

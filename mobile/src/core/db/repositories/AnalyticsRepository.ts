@@ -391,7 +391,10 @@ export class AnalyticsRepository extends BaseRepository {
     }
 
     const weakItems = allItems
-      .filter((item) => item.totalReviews > 0 && (item.lapses > 0 || item.totalCorrect < item.totalReviews))
+      .filter(
+        (item) =>
+          item.totalReviews > 0 && (item.lapses > 0 || item.totalCorrect < item.totalReviews)
+      )
       .sort((a, b) => {
         if (b.lapses !== a.lapses) return b.lapses - a.lapses;
         return b.errorRatePercent - a.errorRatePercent;

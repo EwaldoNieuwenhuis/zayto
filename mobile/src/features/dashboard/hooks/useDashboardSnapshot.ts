@@ -37,7 +37,13 @@ function readDashboardSnapshot(nowMs = Date.now()): DashboardSnapshot {
     studyContentRepository.isScriptPhaseSkipped(),
     examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
   );
-  const progress = resolveLearningProgress(lessons, examResults, activeSessions, nowMs, scriptPhase);
+  const progress = resolveLearningProgress(
+    lessons,
+    examResults,
+    activeSessions,
+    nowMs,
+    scriptPhase
+  );
   const breakdown = analyticsRepository.getVocabularyBreakdown(nowMs);
   const dictionaryWordCount = wordRepository.getTotalWordCount();
   const wordOfTheDay = wordRepository.getWordOfTheDay();

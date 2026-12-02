@@ -113,7 +113,10 @@ export default function LearnPathScreen() {
       const next = readLearnPathSnapshot(nextScriptSummary);
       const nextMastery = analyticsRepository.getScriptMasteryBreakdown();
       setScriptSummary(nextScriptSummary);
-      setScriptMasteryCounts({ mastered: nextMastery.masteredTotal, total: nextMastery.totalItems });
+      setScriptMasteryCounts({
+        mastered: nextMastery.masteredTotal,
+        total: nextMastery.totalItems,
+      });
       setProgress(next);
       setAlphabetQuizBest(studyContentRepository.getAlphabetQuizBestScore());
       if (next.activeLessonId && !hasAutoScrolledRef.current) {

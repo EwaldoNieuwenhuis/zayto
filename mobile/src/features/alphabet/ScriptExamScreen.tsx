@@ -23,10 +23,7 @@ import {
   SCRIPT_PLACEMENT_PILLAR_PASS_PCT,
   ScriptExamMode,
 } from "./engine/scriptExamEngine";
-import {
-  MAX_SCRIPT_AUDIO_PLAYS,
-  useScriptExamController,
-} from "./hooks/useScriptExamController";
+import { MAX_SCRIPT_AUDIO_PLAYS, useScriptExamController } from "./hooks/useScriptExamController";
 
 function formatClock(sec: number): string {
   const clamped = Math.max(0, Math.floor(sec));
@@ -125,7 +122,10 @@ export default function ScriptExamScreen() {
         style={[styles.safeArea, { backgroundColor: theme.background }]}
         edges={["top", "bottom"]}
       >
-        <ScrollView contentContainerStyle={styles.reportScroll} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.reportScroll}
+          showsVerticalScrollIndicator={false}
+        >
           <View
             style={[
               styles.badgeCircle,
@@ -167,30 +167,20 @@ export default function ScriptExamScreen() {
           >
             <View style={styles.scoreHeader}>
               <Text style={[styles.scoreLabel, { color: theme.textSecondary }]}>Eindscore</Text>
-              <Text
-                style={[styles.scoreBig, { color: ev.passed ? theme.olive : theme.primary }]}
-              >
+              <Text style={[styles.scoreBig, { color: ev.passed ? theme.olive : theme.primary }]}>
                 {ev.totalPct}% ({ev.totalCorrect}/{ev.totalQuestions})
               </Text>
             </View>
 
             {ev.pillarScores.map((ps) => (
-              <View
-                key={ps.pillar}
-                style={[styles.pillarRow, { borderTopColor: theme.border }]}
-              >
+              <View key={ps.pillar} style={[styles.pillarRow, { borderTopColor: theme.border }]}>
                 {ps.passed ? (
                   <CheckCircle2 size={16} color={theme.olive} />
                 ) : (
                   <XCircle size={16} color={theme.error} />
                 )}
                 <Text style={[styles.pillarLabel, { color: theme.textPrimary }]}>{ps.label}</Text>
-                <Text
-                  style={[
-                    styles.pillarPct,
-                    { color: ps.passed ? theme.olive : theme.error },
-                  ]}
-                >
+                <Text style={[styles.pillarPct, { color: ps.passed ? theme.olive : theme.error }]}>
                   {ps.pct}% ({ps.correct}/{ps.total})
                 </Text>
               </View>
@@ -293,10 +283,7 @@ export default function ScriptExamScreen() {
             },
           ]}
         >
-          <Clock
-            size={13}
-            color={ctrl.remainingSec <= 45 ? theme.error : theme.textSecondary}
-          />
+          <Clock size={13} color={ctrl.remainingSec <= 45 ? theme.error : theme.textSecondary} />
           <Text
             style={[
               styles.timerText,
@@ -346,10 +333,7 @@ export default function ScriptExamScreen() {
                     },
                   ]}
                 >
-                  <Volume2
-                    size={22}
-                    color={audioRemaining > 0 ? theme.primary : theme.textMuted}
-                  />
+                  <Volume2 size={22} color={audioRemaining > 0 ? theme.primary : theme.textMuted} />
                   <Text
                     style={[
                       styles.audioBtnText,

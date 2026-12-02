@@ -1,7 +1,14 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import { ArrowRight, BookOpen, ChevronDown, ChevronUp, PenLine, Volume2 } from "lucide-react-native";
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
+  PenLine,
+  Volume2,
+} from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TAB_ICONS } from "../../../theme/navigationIcons";
 import { ReviewEmptyCopy } from "../reviewLobbyModel";
@@ -56,10 +63,7 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
 
   return (
     <View
-      style={[
-        styles.card,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
+      style={[styles.card, { backgroundColor: theme.surfaceElevated, borderColor: theme.border }]}
     >
       <View style={[styles.iconCircle, { backgroundColor: theme.primarySoft }]}>
         <ReviewTabIcon size={30} color={theme.primary} />
@@ -116,10 +120,7 @@ export function ReviewEmptyStateCard({ copy, onGoToLearnPath }: ReviewEmptyState
 
       {showHowItWorks && (
         <View
-          style={[
-            styles.howPanel,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
+          style={[styles.howPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}
         >
           {HOW_IT_WORKS_ITEMS.map(({ key, title, description, Icon }) => (
             <View key={key} style={styles.howRow}>

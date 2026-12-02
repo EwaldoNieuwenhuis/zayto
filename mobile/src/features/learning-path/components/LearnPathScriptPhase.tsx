@@ -1,6 +1,14 @@
 import React, { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Award, Check, ChevronDown, ChevronRight, ChevronUp, Lock, Play } from "lucide-react-native";
+import {
+  Award,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Lock,
+  Play,
+} from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";

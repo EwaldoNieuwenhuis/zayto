@@ -92,10 +92,7 @@ export default function ReviewLobbyScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          vm.isEmptyState && styles.scrollContentEmpty,
-        ]}
+        contentContainerStyle={[styles.scrollContent, vm.isEmptyState && styles.scrollContentEmpty]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.headerRow}>
