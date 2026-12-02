@@ -36,7 +36,7 @@ export const LearnPathCurriculumTail: React.FC<LearnPathCurriculumTailProps> = (
         <View style={styles.section}>
           <View style={styles.partHeaderRow}>
             <Text style={[styles.partHeader, { color: theme.primary }]}>
-              DEEL 3 · QËRYONO LEESTEKSTEN (B1+)
+              DEEL 3: QËRYONO LEESTEKSTEN (B1+)
             </Text>
             <Text style={[styles.progressTag, { color: theme.olive }]}>
               {readCount} / {readings.length} gelezen
@@ -105,7 +105,7 @@ export const LearnPathCurriculumTail: React.FC<LearnPathCurriculumTailProps> = (
                 >
                   <View style={styles.titleCol}>
                     <Text style={[styles.rowTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-                      {story.sourceSection} · {story.titleNl}
+                      {story.sourceSection}: {story.titleNl}
                     </Text>
                     <Text style={[styles.rowSub, { color: theme.textMuted }]} numberOfLines={1}>
                       {story.titleSuraytLat}
@@ -149,7 +149,7 @@ export const LearnPathCurriculumTail: React.FC<LearnPathCurriculumTailProps> = (
       {surcofoCount > 0 && (
         <View style={styles.section}>
           <Text style={[styles.partHeader, { color: theme.primary }]}>
-            DEEL 4 · SURCOFO GRAMMATICA (B1–B2)
+            DEEL 4: SURCOFO GRAMMATICA (B1–B2)
           </Text>
           <Pressable
             onPress={() => {

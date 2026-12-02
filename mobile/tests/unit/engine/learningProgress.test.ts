@@ -5,6 +5,11 @@ import {
   LessonWithProgress,
 } from "../../../src/core/db/repositories";
 import { resolveLearningProgress } from "../../../src/engine/learningProgress";
+import {
+  resolveScriptPhaseSummary,
+  SCRIPT_LESSONS,
+  ScriptPhaseSummary,
+} from "../../../src/features/alphabet/engine/scriptCurriculum";
 
 function makeLesson(
   orderIndex: number,
@@ -516,5 +521,68 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(afterSnap.phases[4].isPhaseUnlocked).toBe(true);
     expect(afterSnap.chapterLocks["lesson_17"].isLocked).toBe(false);
     expect(afterSnap.chapterLocks["lesson_18"].isLocked).toBe(true);
+  });
+
+  test("21. Active Part 1 (Het Schrift) promotes script_lesson as primaryAction and gates upcoming Chapter 1", () => {
+    const lessons = makeCourse16();
+    const scriptPhase: ScriptPhaseSummary = resolveScriptPhaseSummary({}, false);
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000, scriptPhase);
+
+    expect(snap.isScriptGateActive).toBe(true);
+    expect(snap.primaryAction?.kind).toBe("script_lesson");
+    if (snap.primaryAction?.kind === "script_lesson") {
+      expect(snap.primaryAction.lesson.id).toBe("script_01_letters_a");
+      expect(snap.primaryAction.completedCount).toBe(0);
+      expect(snap.primaryAction.totalCount).toBe(5);
+    }
+    expect(snap.chapterLocks["lesson_01"]).toMatchObject({
+      isLocked: true,
+      reason: "script_phase_incomplete",
+    });
+  });
+
+  test("22. Backwards compatibility: learners with existing Chapter 1 progress are never locked out by script gate", () => {
+    const lessons = makeCourse16({ 1: { learnedWords: 2, totalWords: 10 } });
+    const scriptPhase: ScriptPhaseSummary = resolveScriptPhaseSummary({}, false);
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000, scriptPhase);
+
+    expect(snap.isScriptGateActive).toBe(false);
+    expect(snap.chapterLocks["lesson_01"].isLocked).toBe(false);
+    expect(snap.primaryAction?.kind).toBe("lesson");
+    if (snap.primaryAction?.kind === "lesson") {
+      expect(snap.primaryAction.lesson.id).toBe("lesson_01");
+    }
+  });
+
+  test("23. Passing placement check (isSkipped = true) or completing all 5 script lessons unlocks Chapter 1", () => {
+    const lessons = makeCourse16();
+    const skippedScript: ScriptPhaseSummary = resolveScriptPhaseSummary({}, true);
+    const snapSkipped = resolveLearningProgress(lessons, {}, [], 1_000_000, skippedScript);
+
+    expect(snapSkipped.isScriptGateActive).toBe(false);
+    expect(snapSkipped.chapterLocks["lesson_01"].isLocked).toBe(false);
+    expect(snapSkipped.primaryAction?.kind).toBe("lesson");
+  });
+
+  test("24. Completing all 5 script lessons without Fasetoets 1 omits placement test from Chapter 1 lock message", () => {
+    const lessons = makeCourse16();
+    const allLessonsDone: ScriptPhaseSummary = resolveScriptPhaseSummary(
+      Object.fromEntries(
+        SCRIPT_LESSONS.map((l) => [l.id, { status: "completed" as const, bestScore: 100 }])
+      ),
+      false
+    );
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000, allLessonsDone);
+
+    expect(snap.isScriptGateActive).toBe(true);
+    expect(snap.primaryAction?.kind).toBe("script_phase_exam");
+    expect(snap.chapterLocks["lesson_01"]).toMatchObject({
+      isLocked: true,
+      reason: "script_phase_incomplete",
+    });
+    expect(snap.chapterLocks["lesson_01"].messageNl).toContain("Fasetoets 1");
+    expect(snap.chapterLocks["lesson_01"].messageNl?.toLowerCase()).not.toContain(
+      "plaatsingstoets"
+    );
   });
 });

@@ -314,7 +314,7 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
   return {
     examKey: `chapter_${lessonId}`,
     examType: "chapter",
-    title: `Hoofdstuktoets · Les ${lesson.orderIndex}`,
+    title: `Hoofdstuktoets: Les ${lesson.orderIndex}`,
     subtitle: lesson.titleNl,
     timeLimitSec: 240,
     targetLessonId: lessonId,
@@ -416,7 +416,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
   return {
     examKey: `phase_${phase.id}`,
     examType: "phase",
-    title: `Fasetoets ${phase.id} · ${phase.title}`,
+    title: `Fasetoets ${phase.id}: ${phase.title}`,
     subtitle: `Hoofdstuk ${phase.minOrder} t/m ${phase.maxOrder} (${phase.cefrLabel})`,
     timeLimitSec: 420,
     targetLessonId: phaseLessons[phaseLessons.length - 1].id,

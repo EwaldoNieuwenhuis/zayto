@@ -2,9 +2,17 @@ import React from "react";
 import { View } from "react-native";
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Home, Compass, Layers, Search, BarChart3 } from "lucide-react-native";
+import { TAB_ICONS } from "../../theme/navigationIcons";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
+
+const {
+  start: StartIcon,
+  learn: LearnIcon,
+  review: ReviewIcon,
+  dictionary: DictionaryIcon,
+  stats: StatsIcon,
+} = TAB_ICONS;
 
 function TabIcon({
   focused,
@@ -70,7 +78,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: "Start",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
-              <Home size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
+              <StartIcon size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
             </TabIcon>
           ),
         }}
@@ -82,7 +90,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: "Leerpad",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
-              <Compass size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
+              <LearnIcon size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
             </TabIcon>
           ),
         }}
@@ -94,7 +102,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: "Oefenen",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
-              <Layers size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
+              <ReviewIcon size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
             </TabIcon>
           ),
         }}
@@ -106,7 +114,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: "Woordenboek",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
-              <Search size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
+              <DictionaryIcon size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
             </TabIcon>
           ),
         }}
@@ -118,7 +126,7 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: "Voortgang",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
-              <BarChart3 size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
+              <StatsIcon size={21} color={color} strokeWidth={focused ? 2.4 : 2} />
             </TabIcon>
           ),
         }}

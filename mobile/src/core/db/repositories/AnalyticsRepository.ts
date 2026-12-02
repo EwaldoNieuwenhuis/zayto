@@ -1,9 +1,12 @@
-import { and, desc, eq, gt, inArray, lte, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lte, ne } from "drizzle-orm";
 import {
+  alphabetLetters,
+  alphabetVowels,
   dailyActivity,
   SkillPillar,
   srsCards,
   srsReviewLogs,
+  SrsStatus,
   WordRow,
   words,
 } from "../../../db/schema";
@@ -49,6 +52,38 @@ export interface HeatmapDayCell {
   xpEarned: number;
   intensity: 0 | 1 | 2 | 3 | 4;
 }
+
+export interface ScriptCategoryProgress {
+  learned: number;
+  mastered: number;
+  total: number;
+}
+
+export interface ScriptMasteryItem {
+  id: string;
+  kind: "base_letter" | "variant" | "vowel";
+  serto: string;
+  sound: string;
+  nameLat: string;
+  status: SrsStatus;
+  lapses: number;
+  totalReviews: number;
+  totalCorrect: number;
+  errorRatePercent: number;
+}
+
+export interface ScriptMasteryBreakdown {
+  baseLetters: ScriptCategoryProgress;
+  variants: ScriptCategoryProgress;
+  vowels: ScriptCategoryProgress;
+  totalItems: number;
+  learnedTotal: number;
+  masteredTotal: number;
+  weakItems: ScriptMasteryItem[];
+  allItems: ScriptMasteryItem[];
+}
+
+const SCRIPT_VARIANT_ORDERS = new Set([3, 5, 6, 8, 12, 17, 24, 29, 31]);
 
 const REVIEW_STATUS_ORDER: Record<string, number> = {
   learning: 1,
@@ -166,7 +201,7 @@ export class AnalyticsRepository extends BaseRepository {
   }
 
   getVocabularyBreakdown(nowMs = Date.now()): VocabularyBreakdown {
-    const cards = this.db.select().from(srsCards).all();
+    const cards = this.db.select().from(srsCards).where(eq(srsCards.itemType, "word")).all();
     let newCount = 0;
     let learningCount = 0;
     let reviewCount = 0;
@@ -274,5 +309,107 @@ export class AnalyticsRepository extends BaseRepository {
     }
 
     return result;
+  }
+
+  getScriptMasteryBreakdown(): ScriptMasteryBreakdown {
+    const letters = this.db
+      .select()
+      .from(alphabetLetters)
+      .orderBy(asc(alphabetLetters.orderSyriac))
+      .all();
+    const vowels = this.db
+      .select()
+      .from(alphabetVowels)
+      .where(eq(alphabetVowels.system, "surayt"))
+      .orderBy(asc(alphabetVowels.orderIndex))
+      .all()
+      .filter((v) => Boolean(v.symbolSerto && v.latinValue));
+
+    const cards = this.db
+      .select()
+      .from(srsCards)
+      .where(inArray(srsCards.itemType, ["letter", "vowel"]))
+      .all();
+    const cardById = new Map(cards.map((c) => [c.itemId, c]));
+
+    const baseLetters: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
+    const variants: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
+    const vowelProg: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
+    const allItems: ScriptMasteryItem[] = [];
+
+    for (const letter of letters) {
+      const isVariant = SCRIPT_VARIANT_ORDERS.has(letter.orderSyriac);
+      const bucket = isVariant ? variants : baseLetters;
+      bucket.total += 1;
+
+      const card = cardById.get(letter.id);
+      const status: SrsStatus = card?.status ?? "new";
+      const isLearned = Boolean(card && (card.repetitions >= 1 || card.status !== "new"));
+      if (isLearned) bucket.learned += 1;
+      if (status === "mastered") bucket.mastered += 1;
+
+      const totalReviews = card?.totalReviews ?? 0;
+      const totalCorrect = card?.totalCorrect ?? 0;
+      allItems.push({
+        id: letter.id,
+        kind: isVariant ? "variant" : "base_letter",
+        serto: letter.sertoIsolated,
+        sound: letter.latinChar,
+        nameLat: letter.nameLat,
+        status,
+        lapses: card?.lapses ?? 0,
+        totalReviews,
+        totalCorrect,
+        errorRatePercent:
+          totalReviews > 0 ? Math.round(((totalReviews - totalCorrect) / totalReviews) * 100) : 0,
+      });
+    }
+
+    for (const vowel of vowels) {
+      vowelProg.total += 1;
+      const card = cardById.get(vowel.id);
+      const status: SrsStatus = card?.status ?? "new";
+      const isLearned = Boolean(card && (card.repetitions >= 1 || card.status !== "new"));
+      if (isLearned) vowelProg.learned += 1;
+      if (status === "mastered") vowelProg.mastered += 1;
+
+      const totalReviews = card?.totalReviews ?? 0;
+      const totalCorrect = card?.totalCorrect ?? 0;
+      allItems.push({
+        id: vowel.id,
+        kind: "vowel",
+        serto: vowel.symbolSerto,
+        sound: vowel.latinValue,
+        nameLat: vowel.nameLat,
+        status,
+        lapses: card?.lapses ?? 0,
+        totalReviews,
+        totalCorrect,
+        errorRatePercent:
+          totalReviews > 0 ? Math.round(((totalReviews - totalCorrect) / totalReviews) * 100) : 0,
+      });
+    }
+
+    const weakItems = allItems
+      .filter(
+        (item) =>
+          item.totalReviews > 0 && (item.lapses > 0 || item.totalCorrect < item.totalReviews)
+      )
+      .sort((a, b) => {
+        if (b.lapses !== a.lapses) return b.lapses - a.lapses;
+        return b.errorRatePercent - a.errorRatePercent;
+      })
+      .slice(0, 5);
+
+    return {
+      baseLetters,
+      variants,
+      vowels: vowelProg,
+      totalItems: baseLetters.total + variants.total + vowelProg.total,
+      learnedTotal: baseLetters.learned + variants.learned + vowelProg.learned,
+      masteredTotal: baseLetters.mastered + variants.mastered + vowelProg.mastered,
+      weakItems,
+      allItems,
+    };
   }
 }

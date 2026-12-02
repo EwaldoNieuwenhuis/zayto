@@ -85,7 +85,7 @@ export default function AlphabetHubScreen() {
         >
           <Play size={13} color="#FFFFFF" fill="#FFFFFF" />
           <Text style={styles.practicePillText}>
-            {bestQuizScore !== null ? `Oefenen · ${bestQuizScore}%` : "Oefenen"}
+            {bestQuizScore !== null ? `Oefenen (${bestQuizScore}%)` : "Oefenen"}
           </Text>
         </Pressable>
       </View>
@@ -248,8 +248,9 @@ export default function AlphabetHubScreen() {
               </View>
             </View>
             <Text style={[styles.audioLegendNote, { color: theme.textMuted }]}>
-              Luidspreker = gesproken letternaam (22 klassieke letters) · i = voorbeeldwoorden in
-              detailweergave
+              {
+                "Luidspreker = gesproken letternaam (22 klassieke letters)\ni = voorbeeldwoorden in detailweergave"
+              }
             </Text>
           </>
         ) : (

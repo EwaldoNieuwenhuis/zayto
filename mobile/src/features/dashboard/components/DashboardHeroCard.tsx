@@ -11,16 +11,24 @@ import {
   RotateCcw,
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { LearningNextAction } from "../../../engine/learningProgress";
-import { getLessonRoundMeta, getShortLessonTitle } from "../../../engine/learningPathMeta";
+import {
+  estimateRoundMinutes,
+  getDisplayPhaseNumber,
+  getLessonRoundMeta,
+  getShortLessonTitle,
+} from "../../../engine/learningPathMeta";
 import { LessonWithProgress } from "../../../core/db/repositories";
+import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
 
 interface DashboardHeroCardProps {
   action: LearningNextAction;
   onOpenLesson: (lessonId: string, query?: string) => void;
   onOpenExam: (examKey: string) => void;
   onOpenReview: () => void;
+  onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
 }
 
 function formatRemaining(sec: number): string {
@@ -35,6 +43,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
   onOpenLesson,
   onOpenExam,
   onOpenReview,
+  onOpenScriptLesson,
 }) => {
   const theme = useSuryoyeTheme();
 
@@ -118,8 +127,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               {action.titleNl}
             </Text>
             <Text style={styles.heroSubText} numberOfLines={1}>
-              {action.subtitleNl} · Vraag {action.session.currentIndex + 1} van{" "}
-              {action.session.totalQuestions}
+              {action.subtitleNl} (vraag {action.session.currentIndex + 1} van{" "}
+              {action.session.totalQuestions})
             </Text>
 
             <View style={styles.heroFooterRow}>
@@ -176,8 +185,139 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
         </View>
       );
 
+    case "script_lesson": {
+      const { lesson, completedCount, totalCount } = action;
+      const extraCount = Math.max(0, lesson.previewTotalCount - lesson.previewPairs.length);
+
+      return (
+        <Pressable
+          onPress={() => onOpenScriptLesson(lesson.id)}
+          style={({ pressed }) => [
+            styles.heroCard,
+            {
+              backgroundColor: theme.primary,
+              shadowColor: theme.primary,
+              opacity: pressed ? 0.94 : 1,
+              transform: [{ scale: pressed ? 0.985 : 1 }],
+            },
+          ]}
+        >
+          <View style={styles.heroTopRow}>
+            <Text style={styles.heroKicker}>
+              LES {lesson.order} VAN {totalCount}
+            </Text>
+            <View style={styles.heroPill}>
+              <Text style={styles.heroPillText}>Fase 1: Het Schrift</Text>
+            </View>
+          </View>
+
+          <View style={styles.scriptTilesRow}>
+            {lesson.previewPairs.map((pair) => (
+              <View key={`${lesson.id}_${pair.serto}`} style={styles.scriptPreviewTile}>
+                <Text style={styles.scriptPreviewGlyph}>{padSertoText(pair.serto)}</Text>
+                <Text style={styles.scriptPreviewSound}>{pair.sound}</Text>
+              </View>
+            ))}
+            {extraCount > 0 && (
+              <View style={styles.scriptPreviewMore}>
+                <Text style={styles.scriptPreviewMoreText}>+{extraCount}</Text>
+              </View>
+            )}
+          </View>
+
+          <Text style={styles.scriptHeroTitle} numberOfLines={1}>
+            {lesson.dashboardTitleNl}
+          </Text>
+          <Text style={styles.scriptHeroActivity} numberOfLines={1}>
+            {lesson.shortActivityNl}
+          </Text>
+
+          <View style={styles.heroCtaFull}>
+            <Text style={[styles.heroCtaText, { color: theme.primary }]}>
+              {completedCount > 0
+                ? `Ga verder met les ${lesson.order}`
+                : `Start les ${lesson.order}`}
+            </Text>
+            <ArrowRight size={16} color={theme.primary} />
+          </View>
+        </Pressable>
+      );
+    }
+
+    case "script_phase_exam": {
+      const darkInk = "#231F1C";
+      const isRem = action.needsRemediation;
+      return (
+        <View
+          style={[
+            styles.heroCard,
+            {
+              backgroundColor: isRem ? theme.terracotta : theme.saffron,
+              shadowColor: isRem ? theme.terracotta : theme.saffron,
+            },
+          ]}
+        >
+          <Pressable
+            onPress={() => onOpenExam(action.examKey)}
+            style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
+          >
+            <View style={styles.heroTopRow}>
+              <View style={styles.kickerRow}>
+                {isRem ? <Lock size={13} color="#FFFFFF" /> : <Award size={13} color={darkInk} />}
+                <Text style={[styles.heroKicker, { color: isRem ? "#FFFFFF" : darkInk }]}>
+                  {isRem ? "HERKANSING VEREIST" : "FASETOETS 1 KLAAR"}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.heroPill,
+                  { backgroundColor: isRem ? "rgba(255,255,255,0.22)" : "rgba(35,31,28,0.12)" },
+                ]}
+              >
+                <Text style={[styles.heroPillText, { color: isRem ? "#FFFFFF" : darkInk }]}>
+                  {isRem ? "5 fouten" : "20 vragen"}
+                </Text>
+              </View>
+            </View>
+
+            <Text style={[styles.heroMainTitle, { color: isRem ? "#FFFFFF" : darkInk }]}>
+              Fasetoets 1: Het Schrift
+            </Text>
+            <Text
+              style={[
+                styles.heroSubText,
+                { color: isRem ? "rgba(255,255,255,0.9)" : "rgba(35,31,28,0.8)" },
+              ]}
+            >
+              {isRem
+                ? "Oefen eerst je gemiste tekens om Fasetoets 1 opnieuw te doen."
+                : "Bewijs je schriftbeheersing op 4 pijlers en ontgrendel Deel 2."}
+            </Text>
+
+            <View style={styles.heroFooterRow}>
+              <Text
+                style={[
+                  styles.heroHint,
+                  { color: isRem ? "rgba(255,255,255,0.84)" : "rgba(35,31,28,0.72)" },
+                ]}
+              >
+                Min. 80% totaal, 60% per pijler
+              </Text>
+              <View style={[styles.heroCtaBtn, { backgroundColor: isRem ? "#FFFFFF" : darkInk }]}>
+                <Text style={[styles.heroCtaText, { color: isRem ? theme.terracotta : "#FAF6F0" }]}>
+                  {isRem ? "Fouten oefenen" : "Start toets"}
+                </Text>
+                <ArrowRight size={15} color={isRem ? theme.terracotta : "#FAF6F0"} />
+              </View>
+            </View>
+          </Pressable>
+        </View>
+      );
+    }
+
     case "phase_exam": {
       const darkInk = "#231F1C";
+      const displayPhaseNum = getDisplayPhaseNumber(action.phase.id);
       const targetRoute = action.needsRemediation
         ? () =>
             onOpenLesson(
@@ -199,8 +339,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 <Award size={14} color={darkInk} />
                 <Text style={[styles.heroKicker, { color: "rgba(35, 31, 28, 0.8)" }]}>
                   {action.needsRemediation
-                    ? `FASETOETS ${action.phase.id} · FOUTEN OEFENEN`
-                    : `FASETOETS ${action.phase.id} KLAAR`}
+                    ? `FASETOETS ${displayPhaseNum}: FOUTEN OEFENEN`
+                    : `FASETOETS ${displayPhaseNum} KLAAR`}
                 </Text>
               </View>
               <View style={[styles.heroPill, { backgroundColor: "rgba(35, 31, 28, 0.14)" }]}>
@@ -211,7 +351,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             </View>
 
             <Text style={[styles.heroMainTitle, { color: darkInk }]} numberOfLines={2}>
-              Fase {action.phase.id} · {action.phase.title}
+              Fase {displayPhaseNum}: {action.phase.title}
             </Text>
             <Text
               style={[styles.heroSubText, { color: "rgba(35, 31, 28, 0.82)" }]}
@@ -227,7 +367,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
                 style={[styles.heroHint, { color: "rgba(35, 31, 28, 0.78)" }]}
                 numberOfLines={1}
               >
-                {action.needsRemediation ? "5 gerichte vragen" : "20 vragen · Min. 80%"}
+                {action.needsRemediation ? "5 gerichte vragen" : "20 vragen (min. 80%)"}
               </Text>
               <View style={[styles.heroCtaBtn, { backgroundColor: darkInk }]}>
                 <Text style={[styles.heroCtaText, { color: "#FAF6F0" }]}>
@@ -348,7 +488,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
             <View style={styles.heroFooterRowSpaced}>
               <Text style={styles.heroHint} numberOfLines={1}>
-                12 vragen · Min. 80% nodig
+                12 vragen (min. 80% nodig)
               </Text>
               <View style={styles.heroCtaBtn}>
                 <Text style={[styles.heroCtaText, { color: theme.primary }]}>Start Toets</Text>
@@ -365,6 +505,8 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
     case "lesson": {
       const { lesson } = action;
       const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
+      const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
+      const estMinutes = estimateRoundMinutes(lesson.totalWords, lesson.learnedWords, 4);
 
       return (
         <Pressable
@@ -398,22 +540,29 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
           />
 
           <Text style={styles.heroTitleNl} numberOfLines={1}>
-            {lesson.titleNl}
+            Les {lesson.orderIndex}: {shortTitle}
           </Text>
 
           <View style={styles.heroProgressWrap}>
             <View style={styles.heroProgressTrack}>
               <View style={[styles.heroProgressFill, { width: `${lesson.progressPercent}%` }]} />
             </View>
-            <Text style={styles.heroProgressMeta}>
-              Ronde {roundMeta.currentRound}/{roundMeta.totalRounds} · {lesson.learnedWords}/
-              {lesson.totalWords}
-            </Text>
+            <View style={styles.heroProgressMetaRow}>
+              <Text style={styles.heroProgressMeta}>
+                Ronde {roundMeta.currentRound} van {roundMeta.totalRounds}
+              </Text>
+              <View style={styles.heroProgressDuration}>
+                <Clock size={11} color="rgba(255, 255, 255, 0.85)" />
+                <Text style={styles.heroProgressMeta}>± {estMinutes} min</Text>
+              </View>
+            </View>
           </View>
 
           <View style={styles.heroFooterRow}>
             <Text style={styles.heroHint} numberOfLines={1}>
-              {lesson.locationTheme}
+              {lesson.learnedWords > 0
+                ? `${lesson.learnedWords} van ${lesson.totalWords} woorden`
+                : `${lesson.totalWords} nieuwe woorden`}
             </Text>
             <View style={styles.heroCtaBtn}>
               <Text style={[styles.heroCtaText, { color: theme.primary }]}>
@@ -451,7 +600,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
 
             <Text style={styles.heroMainTitle}>Alle hoofdstukken gehaald</Text>
             <Text style={styles.heroSubText} numberOfLines={2}>
-              {action.passedPhases}/{action.totalPhases} fasetoetsen behaald · Houd je Surayt scherp
+              {action.passedPhases}/{action.totalPhases} fasetoetsen behaald. Houd je Surayt scherp
               met gespreide herhaling.
             </Text>
 
@@ -549,6 +698,72 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 16,
   },
+  scriptTilesRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  scriptPreviewTile: {
+    minWidth: 48,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.14)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scriptPreviewGlyph: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: 22,
+    lineHeight: 32,
+    color: "#FFFFFF",
+    paddingHorizontal: 4,
+    includeFontPadding: true,
+    writingDirection: "rtl",
+  },
+  scriptPreviewSound: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+    color: "rgba(255, 255, 255, 0.86)",
+    marginTop: -2,
+  },
+  scriptPreviewMore: {
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scriptPreviewMoreText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+    color: "rgba(255, 255, 255, 0.88)",
+  },
+  scriptHeroTitle: {
+    fontFamily: "NotoSans-Bold",
+    fontSize: 21,
+    color: "#FFFFFF",
+  },
+  scriptHeroActivity: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 13,
+    color: "rgba(255, 255, 255, 0.86)",
+    marginTop: 3,
+    marginBottom: 16,
+  },
+  heroCtaFull: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "100%",
+    minHeight: 46,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 999,
+    gap: 8,
+  },
   heroTitleNl: {
     fontFamily: "NotoSans-Bold",
     fontSize: 16,
@@ -573,6 +788,16 @@ const styles = StyleSheet.create({
     height: "100%",
     borderRadius: 999,
     backgroundColor: "#FFFFFF",
+  },
+  heroProgressMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  heroProgressDuration: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
   },
   heroProgressMeta: {
     fontFamily: "NotoSans-Bold",

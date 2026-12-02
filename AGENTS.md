@@ -6,6 +6,7 @@ This file defines mandatory constraints for AI coding agents working in **Zayto*
 - **English only** for all code, comments, JSDoc, Python docstrings, developer logs (`console.*`, `logger.*`), error messages, test descriptions, `README.md`, and `docs/`.
 - **Dutch only** for learner-facing app UI strings (buttons, headings, prompts, alerts, exam banners, pillar labels) and Dutch translations in `surayt.db`.
 - **Strictly zero emojis** anywhere (UI, code, comments, docs, commits, or replies). Use `lucide-react-native` icons or custom SVGs (`LevelBadge`).
+- **No middle dots (`·`, U+00B7) or em dashes (`—`, U+2014)** anywhere in code or app UI strings. Use colons (`:`) for hierarchical titles/labels, parentheses `(...)` for secondary metadata/CEFR/translations, arrows (`→`) for actions/progression, natural Dutch phrasing (`,`, `;`, `in`, `met`), or visual layout separation (pills, `lucide-react-native` icons, color contrast, stacked lines, or flex alignment).
 
 ## 2. Architecture, ORM & Dependencies
 - **100% Drizzle ORM + OOP Repositories:** All application queries must go through Drizzle ORM inside `mobile/src/core/db/repositories/` (`BaseRepository` subclasses). Never call `getRawSqlite()` or write raw SQLite queries in screens, hooks, or engines — `getRawSqlite()` is restricted exclusively to `mobile/src/db/client.ts` and `client.web.ts` bootstrap/DDL.

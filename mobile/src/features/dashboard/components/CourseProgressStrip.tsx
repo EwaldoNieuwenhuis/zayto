@@ -1,7 +1,8 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Award, ChevronRight } from "lucide-react-native";
+import { Award, BookOpen, ChevronRight } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../../engine/learningProgress";
 
 interface CourseProgressStripProps {
@@ -11,12 +12,92 @@ interface CourseProgressStripProps {
 
 export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progress, onPress }) => {
   const theme = useSuryoyeTheme();
+
+  if (progress.isScriptGateActive && progress.scriptPhase) {
+    const scriptPhase = progress.scriptPhase;
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`Deel 1: Het Schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald`}
+        style={({ pressed }) => [
+          styles.container,
+          {
+            backgroundColor: theme.surfaceElevated,
+            borderColor: theme.border,
+            opacity: pressed ? 0.88 : 1,
+          },
+        ]}
+      >
+        <View style={styles.topRow}>
+          <Text style={[styles.phaseTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+            Deel 1: Het Schrift
+          </Text>
+
+          <View style={styles.rightMeta}>
+            <Text style={[styles.chapterCount, { color: theme.textSecondary }]}>
+              {scriptPhase.completedCount}/{scriptPhase.totalCount} lessen
+            </Text>
+            <ChevronRight size={14} color={theme.textMuted} />
+          </View>
+        </View>
+
+        <View style={styles.segmentsRow}>
+          {scriptPhase.lessons.map((item) => {
+            const isCompleted = item.state === "completed";
+            const isActive = item.state === "active";
+            const isInProgress = item.state === "in_progress";
+
+            return (
+              <View
+                key={item.lesson.id}
+                style={[
+                  styles.segmentTrack,
+                  {
+                    backgroundColor: isCompleted ? theme.olive : theme.surface,
+                    borderWidth: isActive ? 1.5 : 0,
+                    borderColor: isActive ? theme.primary : "transparent",
+                  },
+                ]}
+              >
+                {isInProgress && (
+                  <View
+                    style={[
+                      styles.segmentPartialFill,
+                      {
+                        width: "50%",
+                        backgroundColor: theme.primary,
+                      },
+                    ]}
+                  />
+                )}
+              </View>
+            );
+          })}
+
+          <View
+            style={[
+              styles.phaseNode,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              },
+            ]}
+          >
+            <BookOpen size={11} color={theme.textMuted} />
+          </View>
+        </View>
+      </Pressable>
+    );
+  }
+
   const currentPhase = progress.currentPhase;
 
   if (!currentPhase || progress.totalChaptersCount === 0) {
     return null;
   }
 
+  const displayPhaseNumber = getDisplayPhaseNumber(currentPhase.phase.id);
   const phaseExamPassed = currentPhase.phaseExamPassed;
   const phaseExamReady = currentPhase.isPhaseExamReady;
 
@@ -24,7 +105,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Fase ${currentPhase.phase.id}: ${currentPhase.phase.title}, ${progress.passedChaptersCount} van ${progress.totalChaptersCount} hoofdstukken gehaald`}
+      accessibilityLabel={`Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald`}
       style={({ pressed }) => [
         styles.container,
         {
@@ -36,7 +117,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
     >
       <View style={styles.topRow}>
         <Text style={[styles.phaseTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-          Fase {currentPhase.phase.id} · {currentPhase.phase.title}
+          Fase {displayPhaseNumber}: {currentPhase.phase.title}
         </Text>
 
         <View style={styles.rightMeta}>
@@ -50,7 +131,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
             </View>
           )}
           <Text style={[styles.chapterCount, { color: theme.textSecondary }]}>
-            {progress.passedChaptersCount}/{progress.totalChaptersCount}
+            {currentPhase.passedChapters}/{currentPhase.totalChapters} hoofdstukken
           </Text>
           <ChevronRight size={14} color={theme.textMuted} />
         </View>

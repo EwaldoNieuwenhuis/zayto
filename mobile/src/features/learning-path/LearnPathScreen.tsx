@@ -1,21 +1,22 @@
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import {
-  Award,
-  BookOpen,
-  BookText,
-  Check,
-  ChevronRight,
-  ClipboardCheck,
-  Lock,
-  Play,
-} from "lucide-react-native";
+import { ArrowDown, ArrowUp } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { padSertoText } from "../../theme/typography";
+import { SURAYT_FONTS } from "../../theme/typography";
 import {
+  analyticsRepository,
   examRepository,
   lessonRepository,
   LessonWithProgress,
@@ -23,29 +24,52 @@ import {
   wordRepository,
 } from "../../core/db/repositories";
 import { WordRow } from "../../db/schema";
-import { getLessonRoundMeta, getShortLessonTitle } from "../../engine/learningPathMeta";
 import { LearningProgressSnapshot, resolveLearningProgress } from "../../engine/learningProgress";
-import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
+import {
+  buildCurriculumParts,
+  buildLearnPathHeaderSubtitle,
+  getActiveJumpTarget,
+} from "./engine/learnPathLayoutModel";
 import { ChapterActionModal } from "./components/ChapterActionModal";
-import { LearnPathCurriculumTail } from "./components/LearnPathCurriculumTail";
+import { LearnPathPartSection } from "./components/LearnPathPartSection";
 import { LearnPathScriptPhase } from "./components/LearnPathScriptPhase";
+import { ScriptLessonActionModal } from "./components/ScriptLessonActionModal";
 import {
   resolveScriptPhaseSummary,
   ScriptLessonId,
+  ScriptLessonStatusItem,
   ScriptPhaseSummary,
 } from "../alphabet/engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
 
-function readLearnPathSnapshot(): LearningProgressSnapshot {
+function readLearnPathSnapshot(scriptSummary: ScriptPhaseSummary): LearningProgressSnapshot {
   const lessons = lessonRepository.getAllWithProgress();
   const examResults = examRepository.getAllResults();
   const activeSessions = examRepository.getActiveSessionSummaries();
-  return resolveLearningProgress(lessons, examResults, activeSessions);
+  return resolveLearningProgress(lessons, examResults, activeSessions, Date.now(), scriptSummary);
 }
 
 export default function LearnPathScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const [progress, setProgress] = useState<LearningProgressSnapshot>(() => readLearnPathSnapshot());
+
+  const [scriptSummary, setScriptSummary] = useState<ScriptPhaseSummary>(() =>
+    resolveScriptPhaseSummary(
+      studyContentRepository.getScriptLessonProgress(),
+      studyContentRepository.isScriptPhaseSkipped(),
+      examRepository.getResult(SCRIPT_PHASE_EXAM_KEY)
+    )
+  );
+  const [scriptMasteryCounts, setScriptMasteryCounts] = useState(() => {
+    const m = analyticsRepository.getScriptMasteryBreakdown();
+    return { mastered: m.masteredTotal, total: m.totalItems };
+  });
+  const [selectedScriptLesson, setSelectedScriptLesson] = useState<ScriptLessonStatusItem | null>(
+    null
+  );
+  const [progress, setProgress] = useState<LearningProgressSnapshot>(() =>
+    readLearnPathSnapshot(scriptSummary)
+  );
 
   const [selectedChapter, setSelectedChapter] = useState<LessonWithProgress | null>(null);
   const [wordListMode, setWordListMode] = useState(false);
@@ -53,44 +77,108 @@ export default function LearnPathScreen() {
   const [alphabetQuizBest, setAlphabetQuizBest] = useState<number | null>(() =>
     studyContentRepository.getAlphabetQuizBestScore()
   );
-  const [completedReadingIds, setCompletedReadingIds] = useState<Set<string>>(() =>
-    studyContentRepository.getCompletedReadingIds()
-  );
-  const [scriptSummary, setScriptSummary] = useState<ScriptPhaseSummary>(() =>
-    resolveScriptPhaseSummary(
-      studyContentRepository.getScriptLessonProgress(),
-      studyContentRepository.isScriptPhaseSkipped()
-    )
-  );
 
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const phaseYMapRef = useRef<Record<number, number>>({});
-  const lessonYMapRef = useRef<Record<string, { phaseId: number; y: number }>>({});
-  const pendingAutoScrollRef = useRef<{ lessonId: string; orderIndex: number } | null>(null);
+  const partYMapRef = useRef<Partial<Record<1 | 2 | 3, number>>>({});
+  const activeInPartRef = useRef<{ partNumber: 1 | 2 | 3; y: number; height: number } | null>(null);
+  const scrollYRef = useRef(0);
+  const viewportHeightRef = useRef(0);
   const hasAutoScrolledRef = useRef(false);
+  const [jumpDirection, setJumpDirection] = useState<"up" | "down" | null>(null);
 
-  const tryPerformAutoScroll = useCallback(() => {
+  const curriculumParts = useMemo(() => buildCurriculumParts(progress), [progress]);
+  const headerSubtitle = useMemo(
+    () => buildLearnPathHeaderSubtitle(progress, scriptSummary),
+    [progress, scriptSummary]
+  );
+  const activeJumpTarget = useMemo(
+    () => getActiveJumpTarget(progress, scriptSummary),
+    [progress, scriptSummary]
+  );
+
+  const computeActiveAbsoluteRect = useCallback((): { y: number; height: number } | null => {
+    const active = activeInPartRef.current;
+    if (!active) return null;
+    const partY = partYMapRef.current[active.partNumber];
+    if (typeof partY !== "number") return null;
+    return { y: partY + active.y, height: active.height };
+  }, []);
+
+  const updateJumpVisibility = useCallback(() => {
+    const rect = computeActiveAbsoluteRect();
+    const viewH = viewportHeightRef.current;
+    if (!rect || viewH <= 0) {
+      setJumpDirection(null);
+      return;
+    }
+    const topEdge = scrollYRef.current;
+    const bottomEdge = topEdge + viewH;
+    const targetTop = rect.y;
+    const targetBottom = rect.y + rect.height;
+
+    if (targetBottom < topEdge + 24) {
+      setJumpDirection("up");
+    } else if (targetTop > bottomEdge - 48) {
+      setJumpDirection("down");
+    } else {
+      setJumpDirection(null);
+    }
+  }, [computeActiveAbsoluteRect]);
+
+  const tryPerformInitialAutoScroll = useCallback(() => {
     if (hasAutoScrolledRef.current) return;
-    const target = pendingAutoScrollRef.current;
-    if (!target || target.orderIndex <= 2) return;
-    const lessonLoc = lessonYMapRef.current[target.lessonId];
-    if (!lessonLoc) return;
-    const phaseY = phaseYMapRef.current[lessonLoc.phaseId];
-    if (typeof phaseY !== "number") return;
+    const rect = computeActiveAbsoluteRect();
+    const viewH = viewportHeightRef.current;
+    if (!rect || viewH <= 0) return;
+
     hasAutoScrolledRef.current = true;
+    if (rect.y + rect.height > viewH - 40) {
+      scrollViewRef.current?.scrollTo({
+        y: Math.max(0, rect.y - 110),
+        animated: true,
+      });
+    }
+  }, [computeActiveAbsoluteRect]);
+
+  const handleMeasurePartLayout = useCallback(
+    (partNumber: 1 | 2 | 3, y: number) => {
+      partYMapRef.current[partNumber] = y;
+      tryPerformInitialAutoScroll();
+      updateJumpVisibility();
+    },
+    [tryPerformInitialAutoScroll, updateJumpVisibility]
+  );
+
+  const handleMeasureActiveInPart = useCallback(
+    (partNumber: 1 | 2 | 3, yRelativeToPart: number, height: number) => {
+      activeInPartRef.current = { partNumber, y: yRelativeToPart, height };
+      tryPerformInitialAutoScroll();
+      updateJumpVisibility();
+    },
+    [tryPerformInitialAutoScroll, updateJumpVisibility]
+  );
+
+  const handleScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      scrollYRef.current = e.nativeEvent.contentOffset.y;
+      viewportHeightRef.current = e.nativeEvent.layoutMeasurement.height;
+      updateJumpVisibility();
+    },
+    [updateJumpVisibility]
+  );
+
+  const handleJumpToActive = useCallback(() => {
+    const rect = computeActiveAbsoluteRect();
+    if (!rect) return;
+    Haptics.selectionAsync();
     scrollViewRef.current?.scrollTo({
-      y: Math.max(0, phaseY + lessonLoc.y - 120),
+      y: Math.max(0, rect.y - 110),
       animated: true,
     });
-  }, []);
+  }, [computeActiveAbsoluteRect]);
 
   const allGrammar = useMemo(() => studyContentRepository.getAllGrammarSections(), []);
   const allCulture = useMemo(() => studyContentRepository.getAllCultureNotes(), []);
-  const readings = useMemo(() => studyContentRepository.getAllReadingTexts(), []);
-  const surcofoCount = useMemo(
-    () => allGrammar.filter((g) => g.sourceSection.startsWith("4.")).length,
-    [allGrammar]
-  );
 
   const lessonIdsWithNotes = useMemo(() => {
     const ids = new Set<string>();
@@ -105,29 +193,21 @@ export default function LearnPathScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      const next = readLearnPathSnapshot();
+      const nextScriptSummary = resolveScriptPhaseSummary(
+        studyContentRepository.getScriptLessonProgress(),
+        studyContentRepository.isScriptPhaseSkipped(),
+        examRepository.getResult(SCRIPT_PHASE_EXAM_KEY)
+      );
+      const next = readLearnPathSnapshot(nextScriptSummary);
+      const nextMastery = analyticsRepository.getScriptMasteryBreakdown();
+      setScriptSummary(nextScriptSummary);
+      setScriptMasteryCounts({
+        mastered: nextMastery.masteredTotal,
+        total: nextMastery.totalItems,
+      });
       setProgress(next);
       setAlphabetQuizBest(studyContentRepository.getAlphabetQuizBestScore());
-      setCompletedReadingIds(studyContentRepository.getCompletedReadingIds());
-      setScriptSummary(
-        resolveScriptPhaseSummary(
-          studyContentRepository.getScriptLessonProgress(),
-          studyContentRepository.isScriptPhaseSkipped()
-        )
-      );
-      if (next.activeLessonId && !hasAutoScrolledRef.current) {
-        const activeLesson = next.phases
-          .flatMap((p) => p.lessons)
-          .find((l) => l.id === next.activeLessonId);
-        if (activeLesson && activeLesson.orderIndex > 2) {
-          pendingAutoScrollRef.current = {
-            lessonId: activeLesson.id,
-            orderIndex: activeLesson.orderIndex,
-          };
-          tryPerformAutoScroll();
-        }
-      }
-    }, [tryPerformAutoScroll])
+    }, [])
   );
 
   const openLesson = async (lessonId: string, query?: string) => {
@@ -141,10 +221,70 @@ export default function LearnPathScreen() {
     router.push(`/exam/${examKey}` as any);
   };
 
+  const handleOpenScriptLesson = async (lessonId: ScriptLessonId) => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push(`/alphabet/lesson/${lessonId}` as any);
+  };
+
+  const handleOpenPlacement = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push("/alphabet/exam?mode=placement" as any);
+  };
+
+  const handleOpenScriptPhaseExam = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    router.push("/alphabet/exam?mode=phase" as any);
+  };
+
+  const handleOpenScriptRemediation = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push(
+      `/alphabet/lesson/script_01_letters_a?mode=remediation&examKey=${SCRIPT_PHASE_EXAM_KEY}` as any
+    );
+  };
+
   const handleTapChapter = (lesson: LessonWithProgress) => {
     const lockInfo = progress.chapterLocks[lesson.id];
     if (lockInfo?.isLocked) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      if (lockInfo.reason === "script_phase_incomplete") {
+        const primaryAction = scriptSummary.phaseExamNeedsRemediation
+          ? {
+              text: "Oefen zwakke punten",
+              onPress: () => handleOpenScriptRemediation(),
+            }
+          : scriptSummary.isPhaseExamReady
+            ? {
+                text: "Start Fasetoets 1",
+                onPress: () => handleOpenScriptPhaseExam(),
+              }
+            : {
+                text: "Start Het Schrift",
+                onPress: () =>
+                  handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
+              };
+
+        Alert.alert(
+          "Rond eerst Deel 1 af",
+          lockInfo.messageNl ??
+            (scriptSummary.isPlacementRelevant
+              ? "Rond eerst Deel 1 (Het Schrift) en Fasetoets 1 af, of haal de plaatsingstoets."
+              : "Rond eerst Fasetoets 1 (Het Schrift) af om Deel 2 vrij te spelen."),
+          [
+            { text: "Annuleren", style: "cancel" },
+            ...(scriptSummary.isPlacementRelevant
+              ? [
+                  {
+                    text: "Plaatsingstoets",
+                    onPress: () => router.push("/alphabet/exam?mode=placement" as any),
+                  },
+                ]
+              : []),
+            primaryAction,
+          ]
+        );
+        return;
+      }
       Alert.alert(
         "Hoofdstuk vergrendeld",
         lockInfo.messageNl ?? "Rond eerst je vorige stap af om dit hoofdstuk vrij te spelen."
@@ -193,18 +333,6 @@ export default function LearnPathScreen() {
     openExam(phaseExamKey);
   };
 
-  const handleOpenScriptLesson = async (lessonId: ScriptLessonId) => {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push(`/alphabet/lesson/${lessonId}` as any);
-  };
-
-  const handleToggleScriptSkipped = (skipped: boolean) => {
-    studyContentRepository.setScriptPhaseSkipped(skipped);
-    setScriptSummary(
-      resolveScriptPhaseSummary(studyContentRepository.getScriptLessonProgress(), skipped)
-    );
-  };
-
   const closeModal = () => {
     setSelectedChapter(null);
     setWordListMode(false);
@@ -217,496 +345,76 @@ export default function LearnPathScreen() {
         ref={scrollViewRef}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        onLayout={(e) => {
+          viewportHeightRef.current = e.nativeEvent.layout.height;
+          tryPerformInitialAutoScroll();
+          updateJumpVisibility();
+        }}
       >
         <View style={styles.topHeader}>
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Leerpad</Text>
-          <Text style={[styles.counterSub, { color: theme.textSecondary }]}>
-            {progress.passedChaptersCount} van {progress.totalChaptersCount || 24} hoofdstukken
-            behaald
-          </Text>
+          <Text style={[styles.counterSub, { color: theme.textSecondary }]}>{headerSubtitle}</Text>
         </View>
 
         <LearnPathScriptPhase
           summary={scriptSummary}
+          showActiveHighlight={progress.isScriptGateActive}
+          isPhaseExamActive={progress.activePhaseExamKey === SCRIPT_PHASE_EXAM_KEY}
+          scriptMasteredCount={scriptMasteryCounts.mastered}
+          scriptTotalCount={scriptMasteryCounts.total}
           onOpenScriptLesson={handleOpenScriptLesson}
-          onOpenAlphabetHub={() => {
-            Haptics.selectionAsync();
-            router.push("/alphabet" as any);
-          }}
-          onToggleSkipped={handleToggleScriptSkipped}
+          onOpenCompletedLesson={setSelectedScriptLesson}
+          onOpenPhaseExam={handleOpenScriptPhaseExam}
+          onOpenRemediation={handleOpenScriptRemediation}
+          onOpenPlacement={handleOpenPlacement}
+          onOpenAlphabetReference={() => router.push("/alphabet?tab=letters" as any)}
+          onMeasurePartLayout={handleMeasurePartLayout}
+          onMeasureActiveInPart={handleMeasureActiveInPart}
         />
 
-        {progress.phases.map((phaseSummary) => {
-          const {
-            phase,
-            lessons: phaseLessons,
-            phaseExamKey,
-            phaseExamPassed: phasePassed,
-            phaseExamNeedsRemediation,
-            phaseExamBestScore,
-            allChaptersPassed,
-            isPhaseUnlocked,
-            isPhaseExamUnlocked,
-            phaseExamLockMessageNl,
-          } = phaseSummary;
-          const isPhaseExamActive = progress.activePhaseExamKey === phaseExamKey;
-          const lastPhaseLessonId = phaseLessons[phaseLessons.length - 1]?.id ?? "";
-
-          return (
-            <View
-              key={phase.id}
-              style={styles.phaseSection}
-              onLayout={(e) => {
-                phaseYMapRef.current[phase.id] = e.nativeEvent.layout.y;
-                tryPerformAutoScroll();
-              }}
-            >
-              {phase.id === 1 && (
-                <Text style={[styles.partHeader, { color: theme.primary }]}>
-                  DEEL 1 · BASISCURSUS (A1–A2)
-                </Text>
-              )}
-              {phase.id === 5 && (
-                <Text style={[styles.partHeader, { color: theme.primary }]}>
-                  DEEL 2 · VERDIEPING (B1–B2)
-                </Text>
-              )}
-              <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
-                FASE {phase.id} · {phase.title.toUpperCase()}
-                {!isPhaseUnlocked ? " · VERGRENDELD" : ""}
-              </Text>
-
-              {phaseLessons.map((lesson, idx) => {
-                const lockInfo = progress.chapterLocks[lesson.id];
-                const isLocked = Boolean(lockInfo?.isLocked);
-                const isPassed = lesson.chapterState === "passed";
-                const isNeedsRemediation = lesson.chapterState === "needs_remediation";
-                const isReadyForExam =
-                  lesson.chapterState === "ready_for_exam" || isNeedsRemediation;
-                const isCurrent = progress.activeLessonId === lesson.id && !isPassed;
-                const isFirst = idx === 0;
-                const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
-                const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
-
-                return (
-                  <View
-                    key={lesson.id}
-                    style={styles.stopRow}
-                    onLayout={(e) => {
-                      lessonYMapRef.current[lesson.id] = {
-                        phaseId: phase.id,
-                        y: e.nativeEvent.layout.y,
-                      };
-                      tryPerformAutoScroll();
-                    }}
-                  >
-                    <View style={styles.railCol}>
-                      <View
-                        style={[
-                          styles.railHalf,
-                          {
-                            backgroundColor: isFirst
-                              ? "transparent"
-                              : isPassed || isCurrent || isReadyForExam
-                                ? theme.olive
-                                : theme.border,
-                          },
-                        ]}
-                      />
-                      {isPassed ? (
-                        <View
-                          style={[
-                            styles.nodeSmall,
-                            {
-                              backgroundColor: theme.olive,
-                              borderColor: theme.olive,
-                            },
-                          ]}
-                        >
-                          <Check size={13} color="#FFFFFF" strokeWidth={3} />
-                        </View>
-                      ) : isCurrent ? (
-                        <View
-                          style={[
-                            styles.nodeActiveRing,
-                            {
-                              backgroundColor: isNeedsRemediation
-                                ? theme.terracottaSoft
-                                : theme.primarySoft,
-                            },
-                          ]}
-                        >
-                          <View
-                            style={[
-                              styles.nodeActiveDot,
-                              {
-                                backgroundColor: isNeedsRemediation
-                                  ? theme.terracotta
-                                  : theme.primary,
-                              },
-                            ]}
-                          >
-                            {isNeedsRemediation ? (
-                              <Lock size={12} color="#FFFFFF" />
-                            ) : isReadyForExam ? (
-                              <ClipboardCheck size={13} color="#FFFFFF" />
-                            ) : (
-                              <Text style={styles.nodeActiveNum}>{lesson.orderIndex}</Text>
-                            )}
-                          </View>
-                        </View>
-                      ) : (
-                        <View
-                          style={[
-                            styles.nodeSmall,
-                            {
-                              backgroundColor: isLocked ? theme.surface : theme.background,
-                              borderColor: isLocked
-                                ? theme.border
-                                : isNeedsRemediation
-                                  ? theme.terracotta
-                                  : isReadyForExam
-                                    ? theme.primary
-                                    : theme.border,
-                            },
-                          ]}
-                        >
-                          {isLocked ? (
-                            <Lock size={11} color={theme.textMuted} />
-                          ) : (
-                            <Text
-                              style={[
-                                styles.nodeUpcomingNum,
-                                {
-                                  color: isNeedsRemediation
-                                    ? theme.terracotta
-                                    : isReadyForExam
-                                      ? theme.primary
-                                      : theme.textMuted,
-                                },
-                              ]}
-                            >
-                              {lesson.orderIndex}
-                            </Text>
-                          )}
-                        </View>
-                      )}
-                      <View
-                        style={[
-                          styles.railHalf,
-                          {
-                            backgroundColor: isPassed ? theme.olive : theme.border,
-                          },
-                        ]}
-                      />
-                    </View>
-
-                    <View style={styles.contentCol}>
-                      {isCurrent ? (
-                        <View
-                          style={[
-                            styles.activeCardShell,
-                            {
-                              backgroundColor: isNeedsRemediation
-                                ? theme.terracotta
-                                : theme.primary,
-                            },
-                          ]}
-                        >
-                          <Pressable
-                            onPress={() => handleTapChapter(lesson)}
-                            style={({ pressed }) => [
-                              styles.activeBarInner,
-                              {
-                                opacity: pressed ? 0.9 : 1,
-                              },
-                            ]}
-                          >
-                            <View style={styles.activeTextWrap}>
-                              <Text style={styles.activeTitle} numberOfLines={1}>
-                                {isNeedsRemediation
-                                  ? `Fouten oefenen · ${shortTitle}`
-                                  : isReadyForExam
-                                    ? `Hoofdstuktoets · ${shortTitle}`
-                                    : shortTitle}
-                              </Text>
-                              <Text style={styles.activeSubtitle} numberOfLines={1}>
-                                {isNeedsRemediation ? (
-                                  "5 fouten oefenen voor herkansing"
-                                ) : isReadyForExam ? (
-                                  "12 vragen · Bewijs je beheersing"
-                                ) : (
-                                  <>
-                                    <Text style={styles.activeSubtitleSerto}>
-                                      {padSertoText(cleanSertoDisplay(lesson.titleSuraytSerto))}
-                                    </Text>
-                                    {` · ${lesson.titleSuraytLat}`}
-                                  </>
-                                )}
-                              </Text>
-
-                              {!isReadyForExam && lesson.learnedWords > 0 && (
-                                <View style={styles.activeProgressRow}>
-                                  <View style={styles.activeProgressTrack}>
-                                    <View
-                                      style={[
-                                        styles.activeProgressFill,
-                                        { width: `${lesson.progressPercent}%` },
-                                      ]}
-                                    />
-                                  </View>
-                                  <Text style={styles.activeRoundMeta}>
-                                    Ronde {roundMeta.currentRound}/{roundMeta.totalRounds} ·{" "}
-                                    {lesson.learnedWords}/{lesson.totalWords}
-                                  </Text>
-                                </View>
-                              )}
-                            </View>
-
-                            <View style={styles.playCircle}>
-                              {isNeedsRemediation ? (
-                                <Lock size={18} color={theme.terracotta} />
-                              ) : isReadyForExam ? (
-                                <ClipboardCheck size={19} color={theme.primary} />
-                              ) : (
-                                <Play size={18} color={theme.primary} fill={theme.primary} />
-                              )}
-                            </View>
-                          </Pressable>
-
-                          {lesson.orderIndex === 1 ||
-                          lesson.orderIndex === 2 ||
-                          lessonIdsWithNotes.has(lesson.id) ? (
-                            <Pressable
-                              onPress={() => {
-                                Haptics.selectionAsync();
-                                if (lesson.orderIndex === 1) {
-                                  router.push("/alphabet?tab=letters" as any);
-                                } else if (lesson.orderIndex === 2) {
-                                  router.push("/alphabet?tab=vowels" as any);
-                                } else {
-                                  router.push(`/chapter-notes/${lesson.id}` as any);
-                                }
-                              }}
-                              style={({ pressed }) => [
-                                styles.activeCardFooter,
-                                { opacity: pressed ? 0.78 : 1 },
-                              ]}
-                            >
-                              {lesson.orderIndex <= 2 ? (
-                                <BookOpen size={14} color="rgba(255,255,255,0.92)" />
-                              ) : (
-                                <BookText size={14} color="rgba(255,255,255,0.92)" />
-                              )}
-                              <Text style={styles.activeCardFooterText} numberOfLines={1}>
-                                {lesson.orderIndex === 1
-                                  ? `31 Letters & verbindingsvormen${alphabetQuizBest !== null ? ` · Quiz ${alphabetQuizBest}%` : ""}`
-                                  : lesson.orderIndex === 2
-                                    ? `20 Klinkers & Zow'e bekijken${alphabetQuizBest !== null ? ` · Quiz ${alphabetQuizBest}%` : ""}`
-                                    : "Grammatica & Cultuur bekijken"}
-                              </Text>
-                              <ChevronRight size={14} color="rgba(255,255,255,0.8)" />
-                            </Pressable>
-                          ) : null}
-                        </View>
-                      ) : (
-                        <Pressable
-                          onPress={() => handleTapChapter(lesson)}
-                          style={({ pressed }) => [
-                            styles.plainRow,
-                            { opacity: pressed ? 0.65 : isLocked ? 0.65 : 1 },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.plainTitle,
-                              {
-                                color: isLocked
-                                  ? theme.textMuted
-                                  : isPassed
-                                    ? theme.textSecondary
-                                    : theme.textPrimary,
-                              },
-                            ]}
-                            numberOfLines={1}
-                          >
-                            {shortTitle}
-                          </Text>
-
-                          {isPassed && lesson.bestExamScore !== null && (
-                            <Text style={[styles.tag, { color: theme.olive }]}>
-                              {lesson.bestExamScore}%
-                            </Text>
-                          )}
-                          {isNeedsRemediation && (
-                            <Text style={[styles.tag, { color: theme.terracotta }]}>Fouten</Text>
-                          )}
-                          {!isNeedsRemediation && isReadyForExam && (
-                            <Text style={[styles.tag, { color: theme.primary }]}>Toets</Text>
-                          )}
-                          {!isPassed && !isReadyForExam && lesson.learnedWords > 0 && (
-                            <Text style={[styles.tag, { color: theme.primary }]}>
-                              {lesson.progressPercent}%
-                            </Text>
-                          )}
-                        </Pressable>
-                      )}
-                    </View>
-                  </View>
-                );
-              })}
-
-              <View style={styles.stopRow}>
-                <View style={styles.railCol}>
-                  <View
-                    style={[
-                      styles.railHalf,
-                      {
-                        backgroundColor: allChaptersPassed ? theme.olive : theme.border,
-                      },
-                    ]}
-                  />
-                  {isPhaseExamActive ? (
-                    <View style={[styles.nodeActiveRing, { backgroundColor: theme.goldSoft }]}>
-                      <View style={[styles.nodeActiveDot, { backgroundColor: theme.saffron }]}>
-                        <Award size={13} color="#231F1C" />
-                      </View>
-                    </View>
-                  ) : (
-                    <View
-                      style={[
-                        styles.nodeSmall,
-                        {
-                          backgroundColor: phasePassed
-                            ? theme.olive
-                            : allChaptersPassed
-                              ? theme.saffron
-                              : theme.background,
-                          borderColor: phasePassed
-                            ? theme.olive
-                            : allChaptersPassed
-                              ? theme.saffron
-                              : theme.border,
-                        },
-                      ]}
-                    >
-                      <Award
-                        size={13}
-                        color={
-                          phasePassed ? "#FFFFFF" : allChaptersPassed ? "#231F1C" : theme.textMuted
-                        }
-                      />
-                    </View>
-                  )}
-                  <View style={[styles.railHalf, { backgroundColor: "transparent" }]} />
-                </View>
-
-                <View style={styles.contentCol}>
-                  {isPhaseExamActive ? (
-                    <Pressable
-                      onPress={() =>
-                        handleTapPhaseExam(
-                          phaseExamKey,
-                          isPhaseExamUnlocked,
-                          phaseExamLockMessageNl,
-                          phaseExamNeedsRemediation,
-                          lastPhaseLessonId
-                        )
-                      }
-                      style={({ pressed }) => [
-                        styles.activeCardShell,
-                        styles.activeBarInner,
-                        {
-                          backgroundColor: theme.saffron,
-                          opacity: pressed ? 0.93 : 1,
-                          transform: [{ scale: pressed ? 0.985 : 1 }],
-                        },
-                      ]}
-                    >
-                      <View style={styles.activeTextWrap}>
-                        <Text style={[styles.activeTitle, { color: "#231F1C" }]} numberOfLines={1}>
-                          Fasetoets {phase.id} · {phase.title}
-                        </Text>
-                        <Text
-                          style={[styles.activeSubtitle, { color: "rgba(35, 31, 28, 0.8)" }]}
-                          numberOfLines={1}
-                        >
-                          {phaseExamNeedsRemediation
-                            ? "5 fouten oefenen voor herkansing"
-                            : "20 vragen · Rond deze fase af"}
-                        </Text>
-                      </View>
-
-                      <View style={[styles.playCircle, { backgroundColor: "#231F1C" }]}>
-                        {phaseExamNeedsRemediation ? (
-                          <Lock size={17} color="#FAF6F0" />
-                        ) : (
-                          <Award size={19} color="#FAF6F0" />
-                        )}
-                      </View>
-                    </Pressable>
-                  ) : (
-                    <Pressable
-                      onPress={() =>
-                        handleTapPhaseExam(
-                          phaseExamKey,
-                          isPhaseExamUnlocked,
-                          phaseExamLockMessageNl,
-                          phaseExamNeedsRemediation,
-                          lastPhaseLessonId
-                        )
-                      }
-                      style={({ pressed }) => [
-                        styles.phaseExamRow,
-                        { opacity: pressed ? 0.65 : isPhaseExamUnlocked ? 1 : 0.65 },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.phaseExamTitle,
-                          {
-                            color: phasePassed
-                              ? theme.olive
-                              : allChaptersPassed && isPhaseUnlocked
-                                ? theme.textPrimary
-                                : theme.textMuted,
-                          },
-                        ]}
-                      >
-                        Fasetoets {phase.id} · {phase.title}
-                      </Text>
-
-                      {phasePassed ? (
-                        <Text style={[styles.tag, { color: theme.olive }]}>
-                          {phaseExamBestScore ?? 100}%
-                        </Text>
-                      ) : isPhaseExamUnlocked ? (
-                        <Text style={[styles.tag, { color: theme.primary }]}>Start</Text>
-                      ) : (
-                        <View style={styles.phaseLockedMeta}>
-                          <Lock size={11} color={theme.textMuted} />
-                          <Text style={[styles.phaseMetaTag, { color: theme.textMuted }]}>
-                            20 vragen
-                          </Text>
-                        </View>
-                      )}
-                    </Pressable>
-                  )}
-                </View>
-              </View>
-            </View>
-          );
-        })}
-
-        <LearnPathCurriculumTail
-          readings={readings}
-          completedReadingIds={completedReadingIds}
-          surcofoCount={surcofoCount}
-          onOpenReading={(readingId) => router.push(`/reading/${readingId}` as any)}
-          onOpenAllReadings={() => router.push("/reading" as any)}
-          onOpenSurcofo={() => router.push("/reading?tab=surcofo" as any)}
-        />
+        {curriculumParts.map((part) => (
+          <LearnPathPartSection
+            key={part.partNumber}
+            part={part}
+            chapterLocks={progress.chapterLocks}
+            activeLessonId={progress.activeLessonId}
+            activePhaseExamKey={progress.activePhaseExamKey}
+            isScriptGateActive={progress.isScriptGateActive}
+            onTapChapter={handleTapChapter}
+            onTapPhaseExam={handleTapPhaseExam}
+            onMeasurePartLayout={handleMeasurePartLayout}
+            onMeasureActiveInPart={handleMeasureActiveInPart}
+          />
+        ))}
       </ScrollView>
+
+      {jumpDirection !== null && activeJumpTarget !== null && (
+        <View style={styles.jumpWrap} pointerEvents="box-none">
+          <Pressable
+            onPress={handleJumpToActive}
+            accessibilityRole="button"
+            accessibilityLabel={activeJumpTarget.labelNl}
+            style={({ pressed }) => [
+              styles.jumpPill,
+              {
+                backgroundColor: theme.primary,
+                opacity: pressed ? 0.88 : 1,
+              },
+            ]}
+          >
+            {jumpDirection === "up" ? (
+              <ArrowUp size={14} color="#FFFFFF" strokeWidth={2.5} />
+            ) : (
+              <ArrowDown size={14} color="#FFFFFF" strokeWidth={2.5} />
+            )}
+            <Text style={styles.jumpPillText} numberOfLines={1}>
+              {activeJumpTarget.labelNl}
+            </Text>
+          </Pressable>
+        </View>
+      )}
 
       <ChapterActionModal
         chapter={selectedChapter}
@@ -722,7 +430,7 @@ export default function LearnPathScreen() {
         }
         alphabetActionSub={
           alphabetQuizBest !== null
-            ? `Alfabet-overzicht & audio · Beste quiz: ${alphabetQuizBest}%`
+            ? `Alfabet-overzicht & audio (beste quiz: ${alphabetQuizBest}%)`
             : "Interactief alfabet-overzicht, vormen & audio"
         }
         onClose={closeModal}
@@ -752,6 +460,13 @@ export default function LearnPathScreen() {
           router.push(`/alphabet?tab=${targetTab}` as any);
         }}
       />
+      <ScriptLessonActionModal
+        item={selectedScriptLesson}
+        isPhaseExamUnlocked={scriptSummary.isPhaseExamUnlocked}
+        onClose={() => setSelectedScriptLesson(null)}
+        onRepeatLesson={handleOpenScriptLesson}
+        onOpenPhaseExam={handleOpenScriptPhaseExam}
+      />
     </SafeAreaView>
   );
 }
@@ -764,134 +479,42 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     paddingHorizontal: 18,
     paddingTop: 12,
-    paddingBottom: 32,
+    paddingBottom: 64,
   },
   topHeader: {
     marginBottom: 16,
   },
-  screenTitle: { fontFamily: "NotoSans-Bold", fontSize: 24 },
-  counterSub: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 2 },
-  phaseSection: { marginBottom: 20 },
-  phaseLabel: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 11,
-    letterSpacing: 1.2,
-    marginBottom: 8,
-    paddingLeft: 4,
+  screenTitle: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 24,
   },
-  stopRow: { flexDirection: "row", alignItems: "stretch" },
-  railCol: { width: 34, alignItems: "center", marginRight: 12 },
-  railHalf: { width: 2, flex: 1 },
-  nodeSmall: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeUpcomingNum: { fontFamily: "NotoSans-Bold", fontSize: 11 },
-  nodeActiveRing: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeActiveDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nodeActiveNum: { fontFamily: "NotoSans-Bold", fontSize: 11, color: "#FFFFFF" },
-  contentCol: { flex: 1, justifyContent: "center", paddingVertical: 5 },
-  activeCardShell: {
-    borderRadius: 18,
-    marginVertical: 4,
-    elevation: 3,
-    overflow: "hidden",
-  },
-  activeBarInner: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  activeCardFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: "rgba(255, 255, 255, 0.25)",
-    backgroundColor: "rgba(0, 0, 0, 0.12)",
-  },
-  activeCardFooterText: {
-    flex: 1,
-    fontFamily: "NotoSans-Bold",
-    fontSize: 12,
-    color: "rgba(255, 255, 255, 0.94)",
-  },
-  activeTextWrap: { flex: 1, paddingRight: 12 },
-  activeTitle: { fontFamily: "NotoSans-Bold", fontSize: 17, color: "#FFFFFF" },
-  activeSubtitle: {
-    fontFamily: "NotoSans-Regular",
+  counterSub: {
+    fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
-    color: "rgba(255, 255, 255, 0.85)",
     marginTop: 2,
   },
-  activeSubtitleSerto: {
-    fontFamily: "NotoSansSyriacWestern-Regular",
-    fontSize: 18,
-    color: "rgba(255, 255, 255, 0.95)",
-    writingDirection: "rtl",
+  jumpWrap: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 14,
+    alignItems: "center",
+    paddingHorizontal: 18,
   },
-  activeProgressRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
-  activeProgressTrack: {
-    flex: 1,
-    height: 4,
+  jumpPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
     borderRadius: 999,
-    backgroundColor: "rgba(255, 255, 255, 0.28)",
-    overflow: "hidden",
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    elevation: 4,
+    maxWidth: "92%",
   },
-  activeProgressFill: { height: "100%", borderRadius: 999, backgroundColor: "#FFFFFF" },
-  activeRoundMeta: { fontFamily: "NotoSans-Bold", fontSize: 11, color: "rgba(255, 255, 255, 0.9)" },
-  playCircle: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  plainRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 12,
-    paddingRight: 6,
-  },
-  plainTitle: { fontFamily: "NotoSans-Bold", fontSize: 15, flex: 1 },
-  tag: { fontFamily: "NotoSans-Bold", fontSize: 12, marginLeft: 8 },
-  phaseExamRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 11,
-    paddingRight: 6,
-  },
-  phaseExamTitle: { fontFamily: "NotoSans-Bold", fontSize: 14, flex: 1 },
-  phaseLockedMeta: { flexDirection: "row", alignItems: "center", gap: 4, marginLeft: 8 },
-  phaseMetaTag: { fontFamily: "NotoSans-Regular", fontSize: 12 },
-  partHeader: {
-    fontFamily: "NotoSans-Bold",
-    fontSize: 11,
-    letterSpacing: 1.2,
-    marginTop: 4,
-    marginBottom: 8,
+  jumpPillText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
+    color: "#FFFFFF",
+    flexShrink: 1,
   },
 });

@@ -9,6 +9,7 @@ export function cleanSertoDisplay(raw?: string | null): string {
   return raw
     .replace(/\s*\([^)]*\)/g, "")
     .replace(/\u0640/g, "")
+    .replace(/(?:^|\s)[IVXLCDM]+(?=\s|$)/g, " ")
     .replace(/\s{2,}/g, " ")
     .trim();
 }

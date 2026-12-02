@@ -129,7 +129,7 @@ export function buildSertoToLatinQuestion(
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({
       id: l.id,
-      label: `${l.latinUpper} · ${l.latinChar}`,
+      label: `${l.latinUpper} / ${l.latinChar}`,
       sublabel: l.nameLat,
       isSerto: false,
     })),
@@ -214,7 +214,7 @@ export function buildJoiningToLetterQuestion(
     [target, ...distractors].map((l) => ({
       id: l.id,
       label: l.sertoIsolated,
-      sublabel: `${l.latinChar} · ${l.nameLat}`,
+      sublabel: `${l.latinChar} (${l.nameLat})`,
       isSerto: true,
     })),
     rng

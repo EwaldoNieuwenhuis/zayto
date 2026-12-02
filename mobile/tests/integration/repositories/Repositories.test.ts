@@ -148,6 +148,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     }
 
     // All 4 words have repetitions >= 1, exam not yet passed -> ready_for_exam
+    expect(wordRepo.getTotalWordCount()).toBe(SAMPLE_WORDS.length);
     const beforeExam = lessonRepo.getAllWithProgress();
     expect(beforeExam).toHaveLength(1);
     expect(beforeExam[0].learnedWords).toBe(4);

@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { dailyActivity, SkillPillar, srsCards, srsReviewLogs } from "../db/schema";
+import { dailyActivity, SkillPillar, srsCards, SrsItemType, srsReviewLogs } from "../db/schema";
 import { calculateNextSrsState, deriveRatingFromPerformance, ReviewRating } from "./srs";
 import { getLevelProgress } from "./levels";
 import { SyncedUserStats, useAppStore } from "../store/useAppStore";
@@ -124,6 +124,7 @@ function checkAndQueueLevelUp(
 
 export interface RecordExerciseParams {
   itemId: string;
+  itemType?: SrsItemType;
   skillPillar: SkillPillar;
   isCorrect: boolean;
   responseTimeMs: number;
@@ -151,9 +152,10 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     .where(eq(srsCards.itemId, params.itemId))
     .limit(1);
 
+  const resolvedItemType: SrsItemType = existingCards[0]?.itemType ?? params.itemType ?? "word";
   const currentCard = existingCards[0] ?? {
     itemId: params.itemId,
-    itemType: "word" as const,
+    itemType: resolvedItemType,
     status: "new" as const,
     easinessFactor: 2.5,
     stability: 0.0,
@@ -176,13 +178,24 @@ export async function recordExerciseAttempt(params: RecordExerciseParams) {
     nowMs,
   });
 
-  // Multi-Channel Mastery Gate: only 'mastered' after >= 3 unique passed skill pillars
+  // Multi-Channel Mastery Gate:
+  // Words require >= 3 unique passed skill pillars; script letters/vowels require >= 2
+  const isScriptItem = resolvedItemType === "letter" || resolvedItemType === "vowel";
+  const requiredPillars = isScriptItem ? 2 : 3;
+  if (
+    isScriptItem &&
+    nextState.status === "review" &&
+    nextState.intervalDays >= 14 &&
+    nextState.correctStreak >= 3
+  ) {
+    nextState.status = "mastered";
+  }
   if (nextState.status === "mastered") {
     const passedPillars = new Set<SkillPillar>(getPassedPillarsForItem(params.itemId));
     if (params.isCorrect) {
       passedPillars.add(params.skillPillar);
     }
-    if (passedPillars.size < 3) {
+    if (passedPillars.size < requiredPillars) {
       nextState.status = "review";
     }
   }

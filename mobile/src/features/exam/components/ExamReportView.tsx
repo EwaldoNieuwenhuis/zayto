@@ -60,7 +60,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           {evaluation.passed ? "Toets gehaald!" : "Nog niet gehaald"}
         </Text>
         <Text style={[styles.reportSub, { color: theme.textSecondary }]}>
-          {examTitle} · {evaluation.totalCorrect}/{evaluation.totalQuestions} goed (
+          {examTitle}: {evaluation.totalCorrect}/{evaluation.totalQuestions} goed (
           {evaluation.totalPct}%)
         </Text>
 

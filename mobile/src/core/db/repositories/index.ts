@@ -47,6 +47,9 @@ export {
   VocabularyBreakdown,
   StruggleWordItem,
   HeatmapDayCell,
+  ScriptCategoryProgress,
+  ScriptMasteryItem,
+  ScriptMasteryBreakdown,
 } from "./AnalyticsRepository";
 
 export const alphabetRepository = new AlphabetRepository();

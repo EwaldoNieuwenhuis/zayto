@@ -203,9 +203,8 @@ export const LevelUpModal: React.FC = () => {
             <Text style={styles.levelHeading}>Level {toLevel}</Text>
 
             <Text style={styles.sertoTitle}>{padSertoText(tier.titleSuraytSerto)}</Text>
-            <Text style={styles.rankSub}>
-              {tier.titleSuraytLat} · {tier.titleNl}
-            </Text>
+            <Text style={styles.rankSub}>{tier.titleSuraytLat}</Text>
+            <Text style={styles.rankNl}>{tier.titleNl}</Text>
 
             <Pressable
               onPress={() => {
@@ -285,8 +284,14 @@ const styles = StyleSheet.create({
   rankSub: {
     fontFamily: "NotoSans-Bold",
     fontSize: 16,
-    color: "rgba(245, 239, 230, 0.78)",
+    color: "rgba(245, 239, 230, 0.9)",
     marginTop: 4,
+  },
+  rankNl: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 14,
+    color: "rgba(245, 239, 230, 0.68)",
+    marginTop: 2,
     marginBottom: 34,
   },
   continueBtn: {

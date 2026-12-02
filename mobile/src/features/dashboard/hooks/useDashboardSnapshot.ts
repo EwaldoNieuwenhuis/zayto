@@ -18,10 +18,12 @@ import {
   resolveScriptPhaseSummary,
   ScriptPhaseSummary,
 } from "../../alphabet/engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 
 export interface DashboardSnapshot {
   progress: LearningProgressSnapshot;
   breakdown: VocabularyBreakdown;
+  dictionaryWordCount: number;
   wordOfTheDay: WordRow | null;
   scriptPhase: ScriptPhaseSummary;
 }
@@ -30,17 +32,26 @@ function readDashboardSnapshot(nowMs = Date.now()): DashboardSnapshot {
   const lessons = lessonRepository.getAllWithProgress();
   const examResults = examRepository.getAllResults();
   const activeSessions = examRepository.getActiveSessionSummaries();
-  const progress = resolveLearningProgress(lessons, examResults, activeSessions, nowMs);
-  const breakdown = analyticsRepository.getVocabularyBreakdown(nowMs);
-  const wordOfTheDay = wordRepository.getWordOfTheDay();
   const scriptPhase = resolveScriptPhaseSummary(
     studyContentRepository.getScriptLessonProgress(),
-    studyContentRepository.isScriptPhaseSkipped()
+    studyContentRepository.isScriptPhaseSkipped(),
+    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
   );
+  const progress = resolveLearningProgress(
+    lessons,
+    examResults,
+    activeSessions,
+    nowMs,
+    scriptPhase
+  );
+  const breakdown = analyticsRepository.getVocabularyBreakdown(nowMs);
+  const dictionaryWordCount = wordRepository.getTotalWordCount();
+  const wordOfTheDay = wordRepository.getWordOfTheDay();
 
   return {
     progress,
     breakdown,
+    dictionaryWordCount,
     wordOfTheDay,
     scriptPhase,
   };
