@@ -178,7 +178,7 @@ export const lessonExercises = sqliteTable("lesson_exercises", {
 });
 
 export type SrsStatus = "new" | "learning" | "review" | "mastered";
-export type SrsItemType = "word" | "sentence" | "conjugation";
+export type SrsItemType = "word" | "sentence" | "conjugation" | "letter" | "vowel";
 export type SkillPillar = "serto_reading" | "listening" | "vocabulary" | "grammar_roots";
 
 export const srsCards = sqliteTable(
@@ -231,7 +231,7 @@ export const dailyActivity = sqliteTable("daily_activity", {
   xpEarned: integer("xp_earned").notNull().default(0),
 });
 
-export type ExamType = "chapter" | "phase";
+export type ExamType = "chapter" | "phase" | "script_phase";
 export type ExamSessionStatus = "in_progress" | "abandoned" | "completed";
 
 export const examResults = sqliteTable("exam_results", {

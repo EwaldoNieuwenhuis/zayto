@@ -76,11 +76,15 @@ export default function DashboardScreen() {
 
   const openScriptPlacement = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push("/alphabet/practice?mode=placement" as any);
+    router.push("/alphabet/exam?mode=placement" as any);
   };
 
   const openExam = async (examKey: string) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    if (examKey === "phase_script") {
+      router.push("/alphabet/exam?mode=phase" as any);
+      return;
+    }
     router.push(`/exam/${examKey}` as any);
   };
 

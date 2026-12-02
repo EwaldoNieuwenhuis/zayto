@@ -2,13 +2,26 @@ import {
   analyticsRepository,
   DueReviewCard,
   HeatmapDayCell,
+  ScriptMasteryBreakdown,
+  ScriptMasteryItem,
   StruggleWordItem,
   VocabularyBreakdown,
   wordRepository,
 } from "../../core/db/repositories";
 import { WordRow } from "../schema";
 
-export type { DueReviewCard, VocabularyBreakdown, StruggleWordItem, HeatmapDayCell };
+export type {
+  DueReviewCard,
+  VocabularyBreakdown,
+  StruggleWordItem,
+  HeatmapDayCell,
+  ScriptMasteryBreakdown,
+  ScriptMasteryItem,
+};
+
+export function getScriptMasteryBreakdown(): ScriptMasteryBreakdown {
+  return analyticsRepository.getScriptMasteryBreakdown();
+}
 
 export function getReviewDistractorPool(limit = 80): WordRow[] {
   return wordRepository.getDistractorPool(limit);

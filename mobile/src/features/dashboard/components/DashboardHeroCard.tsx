@@ -207,7 +207,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
               LES {lesson.order} VAN {totalCount}
             </Text>
             <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>± {lesson.estimatedMinutes} min</Text>
+              <Text style={styles.heroPillText}>Fase 1 · Het Schrift</Text>
             </View>
           </View>
 
@@ -239,6 +239,81 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
             <ArrowRight size={16} color={theme.primary} />
           </View>
         </Pressable>
+      );
+    }
+
+    case "script_phase_exam": {
+      const darkInk = "#231F1C";
+      const isRem = action.needsRemediation;
+      return (
+        <View
+          style={[
+            styles.heroCard,
+            {
+              backgroundColor: isRem ? theme.terracotta : theme.saffron,
+              shadowColor: isRem ? theme.terracotta : theme.saffron,
+            },
+          ]}
+        >
+          <Pressable
+            onPress={() => onOpenExam(action.examKey)}
+            style={({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })}
+          >
+            <View style={styles.heroTopRow}>
+              <View style={styles.kickerRow}>
+                {isRem ? <Lock size={13} color="#FFFFFF" /> : <Award size={13} color={darkInk} />}
+                <Text style={[styles.heroKicker, { color: isRem ? "#FFFFFF" : darkInk }]}>
+                  {isRem ? "HERKANSING VEREIST" : "FASETOETS 1 KLAAR"}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.heroPill,
+                  { backgroundColor: isRem ? "rgba(255,255,255,0.22)" : "rgba(35,31,28,0.12)" },
+                ]}
+              >
+                <Text style={[styles.heroPillText, { color: isRem ? "#FFFFFF" : darkInk }]}>
+                  {isRem ? "5 fouten" : "20 vragen"}
+                </Text>
+              </View>
+            </View>
+
+            <Text style={[styles.heroMainTitle, { color: isRem ? "#FFFFFF" : darkInk }]}>
+              Fasetoets 1 · Het Schrift
+            </Text>
+            <Text
+              style={[
+                styles.heroSubText,
+                { color: isRem ? "rgba(255,255,255,0.9)" : "rgba(35,31,28,0.8)" },
+              ]}
+            >
+              {isRem
+                ? "Oefen eerst je gemiste tekens om Fasetoets 1 opnieuw te doen."
+                : "Bewijs je schriftbeheersing op 4 pijlers en ontgrendel Deel 2."}
+            </Text>
+
+            <View style={styles.heroFooterRow}>
+              <Text
+                style={[
+                  styles.heroHint,
+                  { color: isRem ? "rgba(255,255,255,0.84)" : "rgba(35,31,28,0.72)" },
+                ]}
+              >
+                Min. 80% totaal · 60% per pijler
+              </Text>
+              <View
+                style={[styles.heroCtaBtn, { backgroundColor: isRem ? "#FFFFFF" : darkInk }]}
+              >
+                <Text
+                  style={[styles.heroCtaText, { color: isRem ? theme.terracotta : "#FAF6F0" }]}
+                >
+                  {isRem ? "Fouten oefenen" : "Start toets"}
+                </Text>
+                <ArrowRight size={15} color={isRem ? theme.terracotta : "#FAF6F0"} />
+              </View>
+            </View>
+          </Pressable>
+        </View>
       );
     }
 

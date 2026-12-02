@@ -1,6 +1,7 @@
 import {
   AlphabetLetterItem,
   AlphabetVowelItem,
+  ExamResultRow,
   ScriptLessonProgressEntry,
 } from "../../../core/db/repositories";
 import {
@@ -12,6 +13,11 @@ import {
   buildVowelToSoundQuestion,
   formatVowelCarrierSerto,
 } from "./alphabetQuiz";
+import {
+  buildSyllableReadingQuestion,
+  SCRIPT_PHASE_EXAM_KEY,
+  VOCALIZED_SYLLABLES,
+} from "./scriptExamEngine";
 
 export type ScriptLessonId =
   | "script_01_letters_a"
@@ -32,6 +38,7 @@ export interface ScriptLessonDefinition {
   titleNl: string;
   dashboardTitleNl: string;
   subtitleNl: string;
+  roundMetaNl: string;
   shortActivityNl: string;
   learningOutcomeNl: string;
   estimatedMinutes: number;
@@ -60,6 +67,7 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
     titleNl: "Letters: Olaf – Zay",
     dashboardTitleNl: "Je eerste 7 letters",
     subtitleNl: "7 basisletters · korte rondes",
+    roundMetaNl: "7 basisletters · 3 rondes",
     shortActivityNl: "Luister, herken en oefen je eerste letters",
     learningOutcomeNl: "Herken en spreek de eerste 7 Serto-letters uit.",
     estimatedMinutes: 2,
@@ -82,6 +90,7 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
     titleNl: "Letters: Ḥeṯ – Semkaṯ",
     dashboardTitleNl: "De volgende 8 letters",
     subtitleNl: "8 basisletters · + herhaling",
+    roundMetaNl: "8 basisletters · 3 rondes",
     shortActivityNl: "Leer 8 nieuwe letters met directe herhaling",
     learningOutcomeNl: "Leer de volgende 8 basisletters met directe herhaling.",
     estimatedMinutes: 3,
@@ -104,6 +113,7 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
     titleNl: "Letters: Ce – Taw",
     dashboardTitleNl: "De laatste 7 letters",
     subtitleNl: "7 basisletters · + herhaling",
+    roundMetaNl: "7 basisletters · 3 rondes",
     shortActivityNl: "Maak het basisalfabet van 22 letters compleet",
     learningOutcomeNl: "Maak het volledige basisalfabet van 22 letters compleet.",
     estimatedMinutes: 3,
@@ -126,6 +136,7 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
     titleNl: "Vormen & Begadkefat",
     dashboardTitleNl: "Vormen & klankvarianten",
     subtitleNl: "Verbinden & 9 klankvarianten",
+    roundMetaNl: "9 varianten & vormen · 3 rondes",
     shortActivityNl: "Herken verbonden letters en 9 klankvarianten",
     learningOutcomeNl: "Begrijp verbindingsvormen van rechts naar links en 9 klankvarianten.",
     estimatedMinutes: 3,
@@ -146,8 +157,9 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
     order: 5,
     cefrLevel: "Pre-A1",
     titleNl: "Klinkers (Zow'e)",
-    dashboardTitleNl: "Klinkers lezen",
-    subtitleNl: "7 Surayt-klinkers op dragerletter",
+    dashboardTitleNl: "Klinkers & lettergrepen",
+    subtitleNl: "7 Surayt-klinkers & korte lettergrepen",
+    roundMetaNl: "7 klinkers & lettergrepen · 3 rondes",
     shortActivityNl: "Lees de 7 klinkertekens op een dragerletter",
     learningOutcomeNl: "Lees de 7 Surayt-klinkertekens en begin direct met echte woorden.",
     estimatedMinutes: 2,
@@ -272,6 +284,13 @@ export interface ScriptPhaseSummary {
   isCompleted: boolean;
   isSkipped: boolean;
   activeLesson: ScriptLessonDefinition | null;
+  phaseExamKey: string;
+  phaseExamPassed: boolean;
+  phaseExamBestScore: number | null;
+  phaseExamNeedsRemediation: boolean;
+  isPhaseExamUnlocked: boolean;
+  isPhaseExamReady: boolean;
+  isPhaseFullyPassed: boolean;
 }
 
 export function getScriptLessonById(id: string): ScriptLessonDefinition | null {
@@ -286,7 +305,8 @@ export function getNextScriptLesson(currentId: string): ScriptLessonDefinition |
 
 export function resolveScriptPhaseSummary(
   progressMap: Record<string, ScriptLessonProgressEntry>,
-  isSkipped: boolean
+  isSkipped: boolean,
+  phaseExamResult: ExamResultRow | null = null
 ): ScriptPhaseSummary {
   let completedCount = 0;
   let activeLesson: ScriptLessonDefinition | null = null;
@@ -326,13 +346,27 @@ export function resolveScriptPhaseSummary(
     };
   });
 
+  const isCompleted = completedCount === SCRIPT_LESSONS.length;
+  const phaseExamPassed = Boolean(phaseExamResult?.passed);
+  const phaseExamNeedsRemediation = !phaseExamPassed && Boolean(phaseExamResult?.needsRemediation);
+  const isPhaseExamUnlocked = isCompleted || phaseExamPassed || isSkipped;
+  const isPhaseExamReady = isCompleted && !phaseExamPassed && !isSkipped;
+  const isPhaseFullyPassed = phaseExamPassed || isSkipped;
+
   return {
     lessons: items,
     completedCount,
     totalCount: SCRIPT_LESSONS.length,
-    isCompleted: completedCount === SCRIPT_LESSONS.length,
+    isCompleted,
     isSkipped,
     activeLesson,
+    phaseExamKey: SCRIPT_PHASE_EXAM_KEY,
+    phaseExamPassed,
+    phaseExamBestScore: phaseExamResult ? phaseExamResult.bestScore : null,
+    phaseExamNeedsRemediation,
+    isPhaseExamUnlocked,
+    isPhaseExamReady,
+    isPhaseFullyPassed,
   };
 }
 
@@ -385,20 +419,14 @@ function buildLetterIntroCard(
     acrophonicParts: buildAcrophonicParts(letter.nameLat, letter.latinChar),
     phoneticMirrorNl: PHONETIC_MIRROR_BY_ORDER[letter.orderSyriac] ?? null,
     contrastHint: includeFormsAndWord ? null : (CONTRAST_TWIN_BY_ORDER[letter.orderSyriac] ?? null),
-    joiningRuleNl: includeFormsAndWord
-      ? isRightOnly
-        ? "Verbindt alleen naar rechts"
-        : "Verbindt twee kanten op"
-      : undefined,
-    joiningType: includeFormsAndWord ? letter.joiningType : undefined,
-    forms: includeFormsAndWord
-      ? {
-          isolated: letter.sertoIsolated,
-          initial: letter.sertoInitial || letter.sertoIsolated,
-          medial: letter.sertoMedial || "",
-          final: letter.sertoFinal || letter.sertoIsolated,
-        }
-      : undefined,
+    joiningRuleNl: isRightOnly ? "Verbindt alleen naar rechts" : "Verbindt twee kanten op",
+    joiningType: letter.joiningType,
+    forms: {
+      isolated: letter.sertoIsolated,
+      initial: letter.sertoInitial || letter.sertoIsolated,
+      medial: letter.sertoMedial || "",
+      final: letter.sertoFinal || letter.sertoIsolated,
+    },
     exampleWord: includeFormsAndWord ? pickExampleForLetter(letter) : undefined,
     audioUrl: hasLetterNameAudio ? letter.audioUrl : null,
     audioAltUrl: hasLetterNameAudio ? letter.audioAltUrl : null,
@@ -530,9 +558,13 @@ export function buildScriptLessonDeck(
       }
     }
 
-    // Short mixed reinforcement burst at the end
-    for (const v of pickUnique(vowelPool, Math.min(3, vowelPool.length), rng)) {
+    // Short mixed reinforcement burst + vocalized syllable decoding bridge toward Deel 2
+    for (const v of pickUnique(vowelPool, Math.min(2, vowelPool.length), rng)) {
       pushQuestion(buildVowelToSoundQuestion(v, vowelPool, rng, questions.length));
+    }
+    const fallbackVowelId = vowelPool[0]?.id ?? "vowel_ftoho";
+    for (const syl of pickUnique(VOCALIZED_SYLLABLES, 3, rng)) {
+      pushQuestion(buildSyllableReadingQuestion(syl, rng, questions.length, fallbackVowelId));
     }
 
     return {
@@ -636,4 +668,59 @@ export function buildScriptLessonDeck(
     questions,
     totalQuizQuestions: questions.length,
   };
+}
+
+/**
+ * Builds a focused 5-question remediation or weak-character practice deck
+ * targeting missed letter/vowel IDs (from Fasetoets 1 or SRS weak items).
+ */
+export function buildScriptRemediationDeck(
+  targetItemIds: readonly string[],
+  allLetters: readonly AlphabetLetterItem[],
+  allVowels: readonly AlphabetVowelItem[],
+  options: { silentMode?: boolean; rng?: () => number; count?: number } = {}
+): AlphabetQuizQuestion[] {
+  const { silentMode = false, rng = Math.random, count = 5 } = options;
+  const letterById = new Map(allLetters.map((l) => [l.id, l]));
+  const vowelById = new Map(allVowels.map((v) => [v.id, v]));
+  const suraytVowels = allVowels.filter(
+    (v) => v.system === "surayt" && Boolean(v.symbolSerto && v.latinValue)
+  );
+  const vowelPool = suraytVowels.length >= 4 ? suraytVowels : allVowels;
+
+  const questions: AlphabetQuizQuestion[] = [];
+  const uniqueIds = Array.from(new Set(targetItemIds));
+
+  for (let i = 0; i < uniqueIds.length && questions.length < count; i++) {
+    const id = uniqueIds[i];
+    const letter = letterById.get(id);
+    if (letter) {
+      let q: AlphabetQuizQuestion | null = null;
+      if (!silentMode && i % 3 === 0 && letter.audioKind === "letter_name" && letter.audioUrl) {
+        q = buildAudioToSertoQuestion(letter, allLetters, rng, questions.length);
+      } else if (i % 3 === 1) {
+        q = buildLatinToSertoQuestion(letter, allLetters, rng, questions.length);
+      }
+      if (!q) q = buildSertoToLatinQuestion(letter, allLetters, rng, questions.length);
+      if (q) questions.push(q);
+      continue;
+    }
+
+    const vowel = vowelById.get(id);
+    if (vowel) {
+      const q = buildVowelToSoundQuestion(vowel, vowelPool, rng, questions.length);
+      if (q) questions.push(q);
+    }
+  }
+
+  // Pad up to `count` questions with base letters if fewer than 5 specific items were missed
+  const fallbackPool = pickUnique(allLetters, Math.max(count, 6), rng);
+  let cursor = 0;
+  while (questions.length < count && cursor < fallbackPool.length) {
+    const q = buildSertoToLatinQuestion(fallbackPool[cursor], allLetters, rng, questions.length);
+    if (q) questions.push(q);
+    cursor += 1;
+  }
+
+  return questions;
 }

@@ -34,7 +34,7 @@ import { DevExperienceConfig } from "./devProfileTypes";
  *    }
  */
 export const DEV_STARTUP_CONFIG: DevExperienceConfig = {
-  enabled: false,
-  applyMode: "on_change", // set to "always" to reset on every reload
+  enabled: true,
+  applyMode: "always", // set to "always" to reset on every reload
   preset: "fresh",
 };

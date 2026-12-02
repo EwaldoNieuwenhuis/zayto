@@ -7,6 +7,7 @@ import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText } from "../../theme/typography";
 import {
+  analyticsRepository,
   examRepository,
   lessonRepository,
   LessonWithProgress,
@@ -23,11 +24,14 @@ import { LearningProgressSnapshot, resolveLearningProgress } from "../../engine/
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { ChapterActionModal } from "./components/ChapterActionModal";
 import { LearnPathScriptPhase } from "./components/LearnPathScriptPhase";
+import { ScriptLessonActionModal } from "./components/ScriptLessonActionModal";
 import {
   resolveScriptPhaseSummary,
   ScriptLessonId,
+  ScriptLessonStatusItem,
   ScriptPhaseSummary,
 } from "../alphabet/engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
 
 function readLearnPathSnapshot(scriptSummary: ScriptPhaseSummary): LearningProgressSnapshot {
   const lessons = lessonRepository.getAllWithProgress();
@@ -42,8 +46,16 @@ export default function LearnPathScreen() {
   const [scriptSummary, setScriptSummary] = useState<ScriptPhaseSummary>(() =>
     resolveScriptPhaseSummary(
       studyContentRepository.getScriptLessonProgress(),
-      studyContentRepository.isScriptPhaseSkipped()
+      studyContentRepository.isScriptPhaseSkipped(),
+      examRepository.getResult(SCRIPT_PHASE_EXAM_KEY)
     )
+  );
+  const [scriptMasteryCounts, setScriptMasteryCounts] = useState(() => {
+    const m = analyticsRepository.getScriptMasteryBreakdown();
+    return { mastered: m.masteredTotal, total: m.totalItems };
+  });
+  const [selectedScriptLesson, setSelectedScriptLesson] = useState<ScriptLessonStatusItem | null>(
+    null
   );
   const [progress, setProgress] = useState<LearningProgressSnapshot>(() =>
     readLearnPathSnapshot(scriptSummary)
@@ -95,10 +107,13 @@ export default function LearnPathScreen() {
     useCallback(() => {
       const nextScriptSummary = resolveScriptPhaseSummary(
         studyContentRepository.getScriptLessonProgress(),
-        studyContentRepository.isScriptPhaseSkipped()
+        studyContentRepository.isScriptPhaseSkipped(),
+        examRepository.getResult(SCRIPT_PHASE_EXAM_KEY)
       );
       const next = readLearnPathSnapshot(nextScriptSummary);
+      const nextMastery = analyticsRepository.getScriptMasteryBreakdown();
       setScriptSummary(nextScriptSummary);
+      setScriptMasteryCounts({ mastered: nextMastery.masteredTotal, total: nextMastery.totalItems });
       setProgress(next);
       setAlphabetQuizBest(studyContentRepository.getAlphabetQuizBestScore());
       if (next.activeLessonId && !hasAutoScrolledRef.current) {
@@ -134,17 +149,20 @@ export default function LearnPathScreen() {
       if (lockInfo.reason === "script_phase_incomplete") {
         Alert.alert(
           "Rond eerst Deel 1 af",
-          lockInfo.messageNl ?? "Leer eerst het Serto-schrift lezen of doe de snelle leestest.",
+          lockInfo.messageNl ??
+            "Rond eerst Deel 1 (Het Schrift) en Fasetoets 1 af, of haal de plaatsingstoets.",
           [
             { text: "Annuleren", style: "cancel" },
             {
-              text: "Snelle leestest",
-              onPress: () => router.push("/alphabet/practice?mode=placement" as any),
+              text: "Plaatsingstoets",
+              onPress: () => router.push("/alphabet/exam?mode=placement" as any),
             },
             {
-              text: "Start Het Schrift",
+              text: scriptSummary.isPhaseExamReady ? "Start Fasetoets 1" : "Start Het Schrift",
               onPress: () =>
-                handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
+                scriptSummary.isPhaseExamReady
+                  ? handleOpenScriptPhaseExam()
+                  : handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
             },
           ]
         );
@@ -205,7 +223,19 @@ export default function LearnPathScreen() {
 
   const handleOpenPlacement = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push("/alphabet/practice?mode=placement" as any);
+    router.push("/alphabet/exam?mode=placement" as any);
+  };
+
+  const handleOpenScriptPhaseExam = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    router.push("/alphabet/exam?mode=phase" as any);
+  };
+
+  const handleOpenScriptRemediation = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push(
+      `/alphabet/lesson/script_01_letters_a?mode=remediation&examKey=${SCRIPT_PHASE_EXAM_KEY}` as any
+    );
   };
 
   const closeModal = () => {
@@ -225,14 +255,23 @@ export default function LearnPathScreen() {
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Leerpad</Text>
           <Text style={[styles.counterSub, { color: theme.textSecondary }]}>
             {progress.isScriptGateActive
-              ? `Deel 1 · ${scriptSummary.completedCount} van ${scriptSummary.totalCount} lessen behaald`
-              : `${progress.passedChaptersCount} van ${progress.totalChaptersCount || 24} hoofdstukken behaald`}
+              ? `Deel 1 · ${scriptSummary.completedCount}/${scriptSummary.totalCount} lessen · Fasetoets 1`
+              : scriptSummary.isPhaseFullyPassed
+                ? `${progress.passedChaptersCount} van ${progress.totalChaptersCount || 24} hoofdstukken · Schrift behaald`
+                : `${progress.passedChaptersCount} van ${progress.totalChaptersCount || 24} hoofdstukken behaald`}
           </Text>
         </View>
 
         <LearnPathScriptPhase
           summary={scriptSummary}
+          showActiveHighlight={progress.isScriptGateActive}
+          isPhaseExamActive={progress.activePhaseExamKey === SCRIPT_PHASE_EXAM_KEY}
+          scriptMasteredCount={scriptMasteryCounts.mastered}
+          scriptTotalCount={scriptMasteryCounts.total}
           onOpenScriptLesson={handleOpenScriptLesson}
+          onOpenCompletedLesson={setSelectedScriptLesson}
+          onOpenPhaseExam={handleOpenScriptPhaseExam}
+          onOpenRemediation={handleOpenScriptRemediation}
           onOpenPlacement={handleOpenPlacement}
         />
 
@@ -710,6 +749,13 @@ export default function LearnPathScreen() {
           Haptics.selectionAsync();
           router.push(`/alphabet?tab=${targetTab}` as any);
         }}
+      />
+      <ScriptLessonActionModal
+        item={selectedScriptLesson}
+        isPhaseExamUnlocked={scriptSummary.isPhaseExamUnlocked}
+        onClose={() => setSelectedScriptLesson(null)}
+        onRepeatLesson={handleOpenScriptLesson}
+        onOpenPhaseExam={handleOpenScriptPhaseExam}
       />
     </SafeAreaView>
   );

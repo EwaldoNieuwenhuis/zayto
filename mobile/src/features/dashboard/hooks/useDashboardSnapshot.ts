@@ -18,6 +18,7 @@ import {
   resolveScriptPhaseSummary,
   ScriptPhaseSummary,
 } from "../../alphabet/engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 
 export interface DashboardSnapshot {
   progress: LearningProgressSnapshot;
@@ -33,7 +34,8 @@ function readDashboardSnapshot(nowMs = Date.now()): DashboardSnapshot {
   const activeSessions = examRepository.getActiveSessionSummaries();
   const scriptPhase = resolveScriptPhaseSummary(
     studyContentRepository.getScriptLessonProgress(),
-    studyContentRepository.isScriptPhaseSkipped()
+    studyContentRepository.isScriptPhaseSkipped(),
+    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
   );
   const progress = resolveLearningProgress(lessons, examResults, activeSessions, nowMs, scriptPhase);
   const breakdown = analyticsRepository.getVocabularyBreakdown(nowMs);

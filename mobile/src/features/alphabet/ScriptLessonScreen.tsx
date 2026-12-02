@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -13,18 +13,27 @@ import {
   XCircle,
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { alphabetRepository, studyContentRepository } from "../../core/db/repositories";
+import {
+  alphabetRepository,
+  analyticsRepository,
+  examRepository,
+  studyContentRepository,
+} from "../../core/db/repositories";
+import { SkillPillar, SrsItemType } from "../../db/schema";
 import { suraytAudio } from "../../engine/audio";
-import { recordLessonCompletion } from "../../engine/tracker";
+import { recordExerciseAttempt, recordLessonCompletion } from "../../engine/tracker";
 import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import {
   buildScriptLessonDeck,
+  buildScriptRemediationDeck,
   getNextScriptLesson,
+  SCRIPT_LESSONS,
   SCRIPT_PASS_THRESHOLD_PCT,
   ScriptLessonStep,
 } from "./engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "./engine/scriptExamEngine";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 
 type QueuedStep = ScriptLessonStep & { isRetry?: boolean };
@@ -37,7 +46,14 @@ type QueuedStep = ScriptLessonStep & { isRetry?: boolean };
 export default function ScriptLessonScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, mode, examKey } = useLocalSearchParams<{
+    id: string;
+    mode?: string;
+    examKey?: string;
+  }>();
+  const isRemediationMode = mode === "remediation";
+  const isWeakMode = mode === "weak";
+  const isTargetedMode = isRemediationMode || isWeakMode;
 
   const silentMode = useAppStore((s) => s.reviewSilentMode);
   const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
@@ -48,8 +64,28 @@ export default function ScriptLessonScreen() {
   const [runSeed, setRunSeed] = useState(0);
   const deck = useMemo(() => {
     void runSeed;
+    if (isTargetedMode) {
+      const targetExamKey = examKey || SCRIPT_PHASE_EXAM_KEY;
+      const targetIds = isRemediationMode
+        ? (examRepository.getResult(targetExamKey)?.remediationWordIds ?? [])
+        : analyticsRepository.getScriptMasteryBreakdown().weakItems.map((i) => i.id);
+      const questions = buildScriptRemediationDeck(targetIds, letters, vowels, {
+        silentMode,
+        count: 5,
+      });
+      return {
+        lesson: {
+          ...SCRIPT_LESSONS[0],
+          titleNl: isRemediationMode ? "Fouten oefenen · Het Schrift" : "Zwakke tekens oefenen",
+        },
+        steps: questions.map((question): ScriptLessonStep => ({ kind: "quiz", question })),
+        introCards: [],
+        questions,
+        totalQuizQuestions: questions.length,
+      };
+    }
     return id ? buildScriptLessonDeck(id, letters, vowels, { silentMode }) : null;
-  }, [id, letters, vowels, silentMode, runSeed]);
+  }, [id, isTargetedMode, isRemediationMode, examKey, letters, vowels, silentMode, runSeed]);
 
   const [queue, setQueue] = useState<QueuedStep[]>(() => (deck ? [...deck.steps] : []));
   const [stepIndex, setStepIndex] = useState(0);
@@ -60,10 +96,15 @@ export default function ScriptLessonScreen() {
     passed: boolean;
     earnedXp: number;
   } | null>(null);
+  const stepStartRef = useRef<number>(Date.now());
 
   const activeStep = queue[stepIndex] ?? null;
   const nextStep = queue[stepIndex + 1] ?? null;
-  const nextScriptLesson = deck ? getNextScriptLesson(deck.lesson.id) : null;
+  const nextScriptLesson = !isTargetedMode && deck ? getNextScriptLesson(deck.lesson.id) : null;
+
+  useEffect(() => {
+    stepStartRef.current = Date.now();
+  }, [stepIndex]);
 
   useEffect(() => {
     if (!activeStep || summaryMeta || silentMode) return;
@@ -119,11 +160,17 @@ export default function ScriptLessonScreen() {
       10,
       finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0)
     );
-    const { passed } = studyContentRepository.recordScriptLessonCompletion(
-      deck.lesson.id,
-      accuracyPct,
-      SCRIPT_PASS_THRESHOLD_PCT
-    );
+    let passed = true;
+    if (isRemediationMode) {
+      examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY);
+    } else if (!isWeakMode) {
+      const res = studyContentRepository.recordScriptLessonCompletion(
+        deck.lesson.id,
+        accuracyPct,
+        SCRIPT_PASS_THRESHOLD_PCT
+      );
+      passed = res.passed;
+    }
     setSummaryMeta({ accuracyPct, passed, earnedXp });
     recordLessonCompletion(earnedXp).catch((err) => {
       console.warn("Failed to record script lesson XP:", err);
@@ -143,7 +190,28 @@ export default function ScriptLessonScreen() {
   const handleSelectOption = (optionId: string) => {
     if (!activeStep || activeStep.kind !== "quiz" || selectedId !== null) return;
     setSelectedId(optionId);
-    const isRight = optionId === activeStep.question.correctOptionId;
+    const q = activeStep.question;
+    const isRight = optionId === q.correctOptionId;
+    const responseTimeMs = Math.max(400, Date.now() - stepStartRef.current);
+
+    if (!activeStep.isRetry && q.correctOptionId && !q.correctOptionId.startsWith("syl_")) {
+      const itemType: SrsItemType = q.type === "vowel_to_sound" ? "vowel" : "letter";
+      const skillPillar: SkillPillar =
+        q.type === "audio_to_serto"
+          ? "listening"
+          : q.type === "joining_to_letter"
+            ? "grammar_roots"
+            : "serto_reading";
+      recordExerciseAttempt({
+        itemId: q.correctOptionId,
+        itemType,
+        skillPillar,
+        isCorrect: isRight,
+        responseTimeMs,
+        isRetry: false,
+      }).catch(() => {});
+    }
+
     if (isRight) {
       if (!activeStep.isRetry) {
         setFirstPassCorrect((prev) => prev + 1);
@@ -194,12 +262,22 @@ export default function ScriptLessonScreen() {
             <Award size={36} color={passedThisRun ? theme.olive : theme.saffron} />
           </View>
           <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
-            {passedThisRun ? "Schriftles behaald" : "Bijna behaald"}
+            {isRemediationMode
+              ? "Fouten geoefend"
+              : isWeakMode
+                ? "Zwakke tekens geoefend"
+                : passedThisRun
+                  ? "Schriftles behaald"
+                  : "Bijna behaald"}
           </Text>
           <Text style={[styles.summarySub, { color: theme.textSecondary }]}>
-            {passedThisRun
-              ? `Je beheerst "${deck.lesson.titleNl}".`
-              : `Behaal minimaal ${SCRIPT_PASS_THRESHOLD_PCT}% om deze schriftles af te ronden.`}
+            {isRemediationMode
+              ? "Fasetoets 1 · Het Schrift staat weer open voor een nieuwe poging."
+              : isWeakMode
+                ? "Je schrift-SRS is bijgewerkt op basis van deze oefenronde."
+                : passedThisRun
+                  ? `Je beheerst "${deck.lesson.titleNl}".`
+                  : `Behaal minimaal ${SCRIPT_PASS_THRESHOLD_PCT}% om deze schriftles af te ronden.`}
           </Text>
 
           <View style={styles.statsRow}>
@@ -225,7 +303,31 @@ export default function ScriptLessonScreen() {
             </View>
           </View>
 
-          {passedThisRun && nextScriptLesson ? (
+          {isRemediationMode ? (
+            <Pressable
+              onPress={() => router.replace("/alphabet/exam?mode=phase" as any)}
+              style={({ pressed }) => [
+                styles.primaryBtn,
+                { backgroundColor: theme.saffron, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <Text style={[styles.primaryBtnText, { color: "#231F1C" }]}>
+                Start Fasetoets 1 · Het Schrift
+              </Text>
+              <ArrowRight size={16} color="#231F1C" />
+            </Pressable>
+          ) : isWeakMode ? (
+            <Pressable
+              onPress={() => router.back()}
+              style={({ pressed }) => [
+                styles.primaryBtn,
+                { backgroundColor: theme.olive, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <Text style={styles.primaryBtnText}>Terug naar Voortgang</Text>
+              <ArrowRight size={16} color="#FFFFFF" />
+            </Pressable>
+          ) : passedThisRun && nextScriptLesson ? (
             <Pressable
               onPress={() => router.replace(`/alphabet/lesson/${nextScriptLesson.id}` as any)}
               style={({ pressed }) => [
@@ -238,14 +340,16 @@ export default function ScriptLessonScreen() {
             </Pressable>
           ) : passedThisRun ? (
             <Pressable
-              onPress={() => router.replace("/(tabs)/learn" as any)}
+              onPress={() => router.replace("/alphabet/exam?mode=phase" as any)}
               style={({ pressed }) => [
                 styles.primaryBtn,
-                { backgroundColor: theme.olive, opacity: pressed ? 0.85 : 1 },
+                { backgroundColor: theme.saffron, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>Naar het Leerpad (Eerste Woorden)</Text>
-              <ArrowRight size={16} color="#FFFFFF" />
+              <Text style={[styles.primaryBtnText, { color: "#231F1C" }]}>
+                Start Fasetoets 1 · Het Schrift
+              </Text>
+              <ArrowRight size={16} color="#231F1C" />
             </Pressable>
           ) : (
             <Pressable

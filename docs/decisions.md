@@ -71,3 +71,14 @@
   2. Replace the 1-tap `Overslaan` skip with an interactive 10-question placement check (`AlphabetPracticeScreen?mode=placement`, `>= 80%` threshold) accessible from both the Start hero card and the Learning Path.
   3. Shift display phase numbers (`getDisplayPhaseNumber(phase.id) => phase.id + 1`) so Part 2 (`Basis`, `A1`) through Part 3 (`Maatschappij`, `B2`) follow Part 1 cleanly while keeping internal `phase_1..phase_6` SQLite exam keys unchanged.
 - **Consequences:** Single primary CTA on Start, matching phase-level segment progress (`0/5 lessen` or `passedChapters/totalChapters`), honest empty state on the Review tile, progressive greeting scaffolding (`latin_first` -> `serto_first`), and zero breaking SQLite migrations.
+
+---
+
+## ADR-010: Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath
+- **Context:** Even after ADR-009, Part 1 (*Het Schrift*) lacked a formal proctored phase exam, framed script lessons as quick `± 2-3 min` tasks with a collapsible onboarding header, allowed a light 10-question placement bypass, omitted individual SRS tracking for the 31 letters and 7 Zow'e vowels, and rendered two competing red active cards on `LearnPathScreen` whenever a learner already had progress in Part 2.
+- **Decision:**
+  1. Introduced **Fasetoets 1 · Het Schrift** (`examKey: "phase_script"`, `examType: "script_phase"`) in `scriptExamEngine.ts` + `ScriptExamScreen.tsx` using the same proctoring (`useExamProctoring`), `exam_sessions` persistence, conjunctive scoring (`>= 80%` total and `>= 60%` across 4 pillars: `base_letters`, `joining_forms`, `variants`, `vowels`), and mandatory 5-mistake remediation as Part 2+ phase exams.
+  2. Upgraded the placement check to a 24-question diagnostic exam (`/alphabet/exam?mode=placement`, 6 questions per pillar, `>= 80%` total and `>= 67%` per pillar) with partial per-block lesson credit.
+  3. Extended `SrsItemType` non-destructively with `"letter" | "vowel"`, recording per-character attempts via `recordExerciseAttempt()`, isolating `getVocabularyBreakdown()` to `"word"`, and surfacing `ScriptMasteryCard` on the Progress screen.
+  4. Unified `LearnPathScriptPhase` with `S1..S5` badges, round/item metadata (no minute labels), joining forms from Lesson 1, vocalized syllable decoding in Lesson 5, a closing `Fasetoets 1` medal row, `ScriptLessonActionModal`, a permanent post-pass anchor card, and a strict single-active-card invariant across Part 1 and Part 2.
+- **Consequences:** Part 1 is now a true mastery-gated foundation with zero destructive SQLite migrations, honest character-level SRS retention, and visual/structural parity with all subsequent phases.

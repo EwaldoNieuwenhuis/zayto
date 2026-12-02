@@ -8,14 +8,17 @@ import { useAppStore } from "../../store/useAppStore";
 import { getLevelProgress } from "../../engine/levels";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import {
+  getScriptMasteryBreakdown,
   getStruggleWords,
   getVocabularyBreakdown,
   getYearlyActivityHeatmap,
   HeatmapDayCell,
+  ScriptMasteryBreakdown,
   StruggleWordItem,
   VocabularyBreakdown,
 } from "../../db/queries/analytics";
 import { LevelBadge } from "../../components/suryoye-ui/LevelBadge";
+import { ScriptMasteryCard } from "../../features/stats/components/ScriptMasteryCard";
 import { StruggleWordsCard } from "../../features/stats/components/StruggleWordsCard";
 
 const DAY_LABELS_NL = ["Zo", "Ma", "Di", "Wo", "Do", "Vr", "Za"];
@@ -37,6 +40,9 @@ export default function ProgressScreen() {
 
   const [weekCells, setWeekCells] = useState<HeatmapDayCell[]>([]);
   const [breakdown, setBreakdown] = useState<VocabularyBreakdown>(() => getVocabularyBreakdown());
+  const [scriptMastery, setScriptMastery] = useState<ScriptMasteryBreakdown>(() =>
+    getScriptMasteryBreakdown()
+  );
   const [struggleWords, setStruggleWords] = useState<StruggleWordItem[]>([]);
 
   useFocusEffect(
@@ -46,6 +52,7 @@ export default function ProgressScreen() {
       } catch {}
       setWeekCells(getYearlyActivityHeatmap(7));
       setBreakdown(getVocabularyBreakdown());
+      setScriptMastery(getScriptMasteryBreakdown());
       setStruggleWords(getStruggleWords(5));
     }, [])
   );
@@ -157,7 +164,16 @@ export default function ProgressScreen() {
           </View>
         </View>
 
-        {/* 3. Vocabulary Progress (segmented bar) */}
+        {/* 3. Script Mastery (Phase 1 SRS) */}
+        <ScriptMasteryCard
+          mastery={scriptMastery}
+          onPracticeWeak={() =>
+            router.push("/alphabet/lesson/script_01_letters_a?mode=weak" as any)
+          }
+          onOpenAlphabet={() => router.push("/alphabet" as any)}
+        />
+
+        {/* 4. Vocabulary Progress (segmented bar) */}
         <View
           style={[
             styles.card,

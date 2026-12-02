@@ -7,6 +7,7 @@ import {
   ScriptLessonDefinition,
   ScriptPhaseSummary,
 } from "../features/alphabet/engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEngine";
 import {
   getDisplayPhaseNumber,
   getShortLessonTitle,
@@ -67,6 +68,11 @@ export type LearningNextAction =
       lesson: ScriptLessonDefinition;
       completedCount: number;
       totalCount: number;
+    }
+  | {
+      kind: "script_phase_exam";
+      examKey: string;
+      needsRemediation: boolean;
     }
   | {
       kind: "phase_exam";
@@ -167,6 +173,13 @@ function resolveSessionMeta(
     };
   }
 
+  if (session.examKey === SCRIPT_PHASE_EXAM_KEY) {
+    return {
+      titleNl: "Fasetoets 1 · Het Schrift",
+      subtitleNl: "Fase 1 · Pre-A1",
+    };
+  }
+
   if (session.examKey.startsWith("phase_")) {
     const phaseId = Number(session.examKey.slice("phase_".length));
     const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
@@ -224,7 +237,7 @@ export function resolveLearningProgress(
 
   const hasAnyRegularProgress = playableLessons.some((l) => l.chapterState !== "upcoming");
   const isScriptGateActive = Boolean(
-    scriptPhase && !scriptPhase.isCompleted && !scriptPhase.isSkipped && !hasAnyRegularProgress
+    scriptPhase && !scriptPhase.isPhaseFullyPassed && !hasAnyRegularProgress
   );
 
   const pendingChapterExams = playableLessons.filter(
@@ -274,12 +287,13 @@ export function resolveLearningProgress(
         continue;
       }
 
-      // Gate Part 2+ upcoming chapters while Part 1 (Het Schrift) is active for new learners
+      // Gate Part 2+ upcoming chapters while Part 1 (Het Schrift + Fasetoets 1) is active
       if (isScriptGateActive) {
         chapterLocks[lesson.id] = {
           isLocked: true,
           reason: "script_phase_incomplete",
-          messageNl: "Rond eerst Deel 1 (Het Schrift) af of doe de snelle leestest.",
+          messageNl:
+            "Rond eerst Deel 1 (Het Schrift) en Fasetoets 1 af, of haal de plaatsingstoets.",
         };
         continue;
       }
@@ -391,14 +405,22 @@ export function resolveLearningProgress(
     }
   }
 
-  // Priority 3: Part 1 (Het Schrift) when active for learners without prior regular progress
-  if (!primaryAction && isScriptGateActive && scriptPhase?.activeLesson) {
-    primaryAction = {
-      kind: "script_lesson",
-      lesson: scriptPhase.activeLesson,
-      completedCount: scriptPhase.completedCount,
-      totalCount: scriptPhase.totalCount,
-    };
+  // Priority 3: Part 1 (Het Schrift + Fasetoets 1) when active for learners without prior regular progress
+  if (!primaryAction && isScriptGateActive && scriptPhase) {
+    if (scriptPhase.isPhaseExamReady) {
+      primaryAction = {
+        kind: "script_phase_exam",
+        examKey: scriptPhase.phaseExamKey,
+        needsRemediation: scriptPhase.phaseExamNeedsRemediation,
+      };
+    } else if (scriptPhase.activeLesson) {
+      primaryAction = {
+        kind: "script_lesson",
+        lesson: scriptPhase.activeLesson,
+        completedCount: scriptPhase.completedCount,
+        totalCount: scriptPhase.totalCount,
+      };
+    }
   }
 
   // Priority 4: Earliest unlocked, unpassed phase exam
@@ -499,6 +521,11 @@ export function resolveLearningProgress(
         break;
       case "script_lesson":
         activeLessonId = null;
+        targetPhaseId = null;
+        break;
+      case "script_phase_exam":
+        activeLessonId = null;
+        activePhaseExamKey = primaryAction.examKey;
         targetPhaseId = null;
         break;
       case "completed":
