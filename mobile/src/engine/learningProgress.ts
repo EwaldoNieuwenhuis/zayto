@@ -292,8 +292,9 @@ export function resolveLearningProgress(
         chapterLocks[lesson.id] = {
           isLocked: true,
           reason: "script_phase_incomplete",
-          messageNl:
-            "Rond eerst Deel 1 (Het Schrift) en Fasetoets 1 af, of haal de plaatsingstoets.",
+          messageNl: scriptPhase?.isPlacementRelevant
+            ? "Rond eerst Deel 1 (Het Schrift) en Fasetoets 1 af, of haal de plaatsingstoets."
+            : "Rond eerst Fasetoets 1 (Het Schrift) af om Deel 2 vrij te spelen.",
         };
         continue;
       }

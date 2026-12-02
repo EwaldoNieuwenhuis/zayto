@@ -128,7 +128,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
           )}
         </View>
 
-        {!summary.isPhaseFullyPassed && (
+        {summary.isPlacementRelevant && (
           <Pressable
             onPress={() => {
               Haptics.selectionAsync();

@@ -7,6 +7,7 @@ import {
 import { resolveLearningProgress } from "../../../src/engine/learningProgress";
 import {
   resolveScriptPhaseSummary,
+  SCRIPT_LESSONS,
   ScriptPhaseSummary,
 } from "../../../src/features/alphabet/engine/scriptCurriculum";
 
@@ -561,5 +562,27 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(snapSkipped.isScriptGateActive).toBe(false);
     expect(snapSkipped.chapterLocks["lesson_01"].isLocked).toBe(false);
     expect(snapSkipped.primaryAction?.kind).toBe("lesson");
+  });
+
+  test("24. Completing all 5 script lessons without Fasetoets 1 omits placement test from Chapter 1 lock message", () => {
+    const lessons = makeCourse16();
+    const allLessonsDone: ScriptPhaseSummary = resolveScriptPhaseSummary(
+      Object.fromEntries(
+        SCRIPT_LESSONS.map((l) => [l.id, { status: "completed" as const, bestScore: 100 }])
+      ),
+      false
+    );
+    const snap = resolveLearningProgress(lessons, {}, [], 1_000_000, allLessonsDone);
+
+    expect(snap.isScriptGateActive).toBe(true);
+    expect(snap.primaryAction?.kind).toBe("script_phase_exam");
+    expect(snap.chapterLocks["lesson_01"]).toMatchObject({
+      isLocked: true,
+      reason: "script_phase_incomplete",
+    });
+    expect(snap.chapterLocks["lesson_01"].messageNl).toContain("Fasetoets 1");
+    expect(snap.chapterLocks["lesson_01"].messageNl?.toLowerCase()).not.toContain(
+      "plaatsingstoets"
+    );
   });
 });

@@ -291,6 +291,7 @@ export interface ScriptPhaseSummary {
   isPhaseExamUnlocked: boolean;
   isPhaseExamReady: boolean;
   isPhaseFullyPassed: boolean;
+  isPlacementRelevant: boolean;
 }
 
 export function getScriptLessonById(id: string): ScriptLessonDefinition | null {
@@ -352,6 +353,7 @@ export function resolveScriptPhaseSummary(
   const isPhaseExamUnlocked = isCompleted || phaseExamPassed || isSkipped;
   const isPhaseExamReady = isCompleted && !phaseExamPassed && !isSkipped;
   const isPhaseFullyPassed = phaseExamPassed || isSkipped;
+  const isPlacementRelevant = !isPhaseFullyPassed && !isCompleted;
 
   return {
     lessons: items,
@@ -367,6 +369,7 @@ export function resolveScriptPhaseSummary(
     isPhaseExamUnlocked,
     isPhaseExamReady,
     isPhaseFullyPassed,
+    isPlacementRelevant,
   };
 }
 

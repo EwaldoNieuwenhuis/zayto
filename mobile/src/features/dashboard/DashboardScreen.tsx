@@ -172,7 +172,7 @@ export default function DashboardScreen() {
         )}
 
         {/* 3b. Standalone Placement Check Button for Experienced Readers */}
-        {progress.primaryAction?.kind === "script_lesson" && (
+        {scriptPhase.isPlacementRelevant && progress.primaryAction?.kind === "script_lesson" && (
           <Pressable
             onPress={openScriptPlacement}
             accessibilityRole="button"

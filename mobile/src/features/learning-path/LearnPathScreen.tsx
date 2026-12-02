@@ -147,23 +147,39 @@ export default function LearnPathScreen() {
     if (lockInfo?.isLocked) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       if (lockInfo.reason === "script_phase_incomplete") {
+        const primaryAction = scriptSummary.phaseExamNeedsRemediation
+          ? {
+              text: "Oefen zwakke punten",
+              onPress: () => handleOpenScriptRemediation(),
+            }
+          : scriptSummary.isPhaseExamReady
+            ? {
+                text: "Start Fasetoets 1",
+                onPress: () => handleOpenScriptPhaseExam(),
+              }
+            : {
+                text: "Start Het Schrift",
+                onPress: () =>
+                  handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
+              };
+
         Alert.alert(
           "Rond eerst Deel 1 af",
           lockInfo.messageNl ??
-            "Rond eerst Deel 1 (Het Schrift) en Fasetoets 1 af, of haal de plaatsingstoets.",
+            (scriptSummary.isPlacementRelevant
+              ? "Rond eerst Deel 1 (Het Schrift) en Fasetoets 1 af, of haal de plaatsingstoets."
+              : "Rond eerst Fasetoets 1 (Het Schrift) af om Deel 2 vrij te spelen."),
           [
             { text: "Annuleren", style: "cancel" },
-            {
-              text: "Plaatsingstoets",
-              onPress: () => router.push("/alphabet/exam?mode=placement" as any),
-            },
-            {
-              text: scriptSummary.isPhaseExamReady ? "Start Fasetoets 1" : "Start Het Schrift",
-              onPress: () =>
-                scriptSummary.isPhaseExamReady
-                  ? handleOpenScriptPhaseExam()
-                  : handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
-            },
+            ...(scriptSummary.isPlacementRelevant
+              ? [
+                  {
+                    text: "Plaatsingstoets",
+                    onPress: () => router.push("/alphabet/exam?mode=placement" as any),
+                  },
+                ]
+              : []),
+            primaryAction,
           ]
         );
         return;

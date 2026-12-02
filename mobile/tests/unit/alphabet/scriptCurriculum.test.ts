@@ -240,6 +240,7 @@ describe("scriptCurriculum", () => {
     const fresh = resolveScriptPhaseSummary({}, false);
     expect(fresh.completedCount).toBe(0);
     expect(fresh.isCompleted).toBe(false);
+    expect(fresh.isPlacementRelevant).toBe(true);
     expect(fresh.activeLesson?.id).toBe("script_01_letters_a");
     expect(fresh.lessons[0].isLocked).toBe(false);
     expect(fresh.lessons[1].isLocked).toBe(true);
@@ -253,23 +254,52 @@ describe("scriptCurriculum", () => {
       false
     );
     expect(partial.completedCount).toBe(1);
+    expect(partial.isPlacementRelevant).toBe(true);
     expect(partial.activeLesson?.id).toBe("script_02_letters_b");
     expect(partial.lessons[0].isLocked).toBe(false);
     expect(partial.lessons[1].isLocked).toBe(false);
     expect(partial.lessons[2].isLocked).toBe(true);
 
-    const allDone = resolveScriptPhaseSummary(
-      Object.fromEntries(
-        SCRIPT_LESSONS.map((l) => [l.id, { status: "completed" as const, bestScore: 100 }])
-      ),
-      false
+    const allDoneProgress = Object.fromEntries(
+      SCRIPT_LESSONS.map((l) => [l.id, { status: "completed" as const, bestScore: 100 }])
     );
+    const allDone = resolveScriptPhaseSummary(allDoneProgress, false);
     expect(allDone.isCompleted).toBe(true);
+    expect(allDone.isPhaseExamReady).toBe(true);
+    expect(allDone.isPhaseFullyPassed).toBe(false);
+    expect(allDone.isPlacementRelevant).toBe(false);
     expect(allDone.activeLesson).toBeNull();
     expect(allDone.lessons.every((l) => !l.isLocked)).toBe(true);
 
+    const needsRemediation = resolveScriptPhaseSummary(allDoneProgress, false, {
+      examKey: "phase_script",
+      examType: "phase",
+      passed: false,
+      bestScore: 65,
+      attempts: 1,
+      needsRemediation: true,
+      remediationWordIds: ["alpha_01"],
+      passedAt: null,
+    });
+    expect(needsRemediation.phaseExamNeedsRemediation).toBe(true);
+    expect(needsRemediation.isPlacementRelevant).toBe(false);
+
+    const examPassed = resolveScriptPhaseSummary(allDoneProgress, false, {
+      examKey: "phase_script",
+      examType: "phase",
+      passed: true,
+      bestScore: 90,
+      attempts: 1,
+      needsRemediation: false,
+      remediationWordIds: [],
+      passedAt: 1000,
+    });
+    expect(examPassed.isPhaseFullyPassed).toBe(true);
+    expect(examPassed.isPlacementRelevant).toBe(false);
+
     const skipped = resolveScriptPhaseSummary({}, true);
     expect(skipped.isSkipped).toBe(true);
+    expect(skipped.isPlacementRelevant).toBe(false);
     expect(skipped.lessons.every((l) => !l.isLocked)).toBe(true);
   });
 
