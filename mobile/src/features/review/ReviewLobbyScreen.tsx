@@ -6,7 +6,6 @@ import * as Haptics from "expo-haptics";
 import {
   AlertCircle,
   ArrowRight,
-  BookOpen,
   CheckCircle2,
   Layers,
   RotateCcw,
@@ -15,18 +14,38 @@ import {
 } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useAppStore } from "../../store/useAppStore";
-import { analyticsRepository, VocabularyBreakdown } from "../../core/db/repositories";
+import {
+  analyticsRepository,
+  examRepository,
+  studyContentRepository,
+  VocabularyBreakdown,
+} from "../../core/db/repositories";
 import { syncUserStatsFromDb } from "../../engine/tracker";
+import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
+import { ReviewEmptyStateCard } from "./components/ReviewEmptyStateCard";
+import { buildReviewLobbyViewModel } from "./reviewLobbyModel";
 
 interface ReviewLobbyState {
   breakdown: VocabularyBreakdown;
   struggleCount: number;
+  isScriptPhasePending: boolean;
 }
 
 function readReviewLobbyState(): ReviewLobbyState {
   const breakdown = analyticsRepository.getVocabularyBreakdown();
   const struggleCount = analyticsRepository.getStruggleWords(10).length;
-  return { breakdown, struggleCount };
+  const examResults = examRepository.getAllResults();
+  const scriptPhase = resolveScriptPhaseSummary(
+    studyContentRepository.getScriptLessonProgress(),
+    studyContentRepository.isScriptPhaseSkipped(),
+    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
+  );
+  return {
+    breakdown,
+    struggleCount,
+    isScriptPhasePending: !scriptPhase.isCompleted,
+  };
 }
 
 export default function ReviewLobbyScreen() {
@@ -53,6 +72,11 @@ export default function ReviewLobbyScreen() {
   const learnedCount =
     state.breakdown.learningCount + state.breakdown.reviewCount + state.breakdown.masteredCount;
   const roundSize = Math.min(10, dueCount > 0 ? dueCount : learnedCount);
+  const vm = buildReviewLobbyViewModel({
+    dueCount,
+    learnedCount,
+    isScriptPhasePending: state.isScriptPhasePending,
+  });
 
   const startSession = async (mode: "due" | "early" | "struggle") => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -67,37 +91,50 @@ export default function ReviewLobbyScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          vm.isEmptyState && styles.scrollContentEmpty,
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.headerRow}>
-          <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Oefenen</Text>
+          <View style={styles.headerTitleWrap}>
+            <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Oefenen</Text>
+            <Text style={[styles.screenSubtitle, { color: theme.textSecondary }]}>
+              {vm.headerSubtitle}
+            </Text>
+          </View>
 
-          <Pressable
-            onPress={toggleSilentMode}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: !reviewSilentMode }}
-            style={({ pressed }) => [
-              styles.soundToggle,
-              {
-                backgroundColor: reviewSilentMode ? theme.surface : theme.primarySoft,
-                borderColor: reviewSilentMode ? theme.border : theme.primary,
-                opacity: pressed ? 0.85 : 1,
-              },
-            ]}
-          >
-            {reviewSilentMode ? (
-              <VolumeX size={15} color={theme.textSecondary} />
-            ) : (
-              <Volume2 size={15} color={theme.primary} />
-            )}
-            <Text
-              style={[
-                styles.soundToggleText,
-                { color: reviewSilentMode ? theme.textSecondary : theme.primary },
+          {vm.showSoundToggle && (
+            <Pressable
+              onPress={toggleSilentMode}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: !reviewSilentMode }}
+              style={({ pressed }) => [
+                styles.soundToggle,
+                {
+                  backgroundColor: reviewSilentMode ? theme.surface : theme.primarySoft,
+                  borderColor: reviewSilentMode ? theme.border : theme.primary,
+                  opacity: pressed ? 0.85 : 1,
+                },
               ]}
             >
-              {reviewSilentMode ? "Stil oefenen" : "Geluid aan"}
-            </Text>
-          </Pressable>
+              {reviewSilentMode ? (
+                <VolumeX size={15} color={theme.textSecondary} />
+              ) : (
+                <Volume2 size={15} color={theme.primary} />
+              )}
+              <Text
+                style={[
+                  styles.soundToggleText,
+                  { color: reviewSilentMode ? theme.textSecondary : theme.primary },
+                ]}
+              >
+                {reviewSilentMode ? "Stil oefenen" : "Geluid aan"}
+              </Text>
+            </Pressable>
+          )}
         </View>
 
         {dueCount > 0 ? (
@@ -162,36 +199,14 @@ export default function ReviewLobbyScreen() {
             </Pressable>
           </View>
         ) : (
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-            ]}
-          >
-            <View style={[styles.iconCircle, { backgroundColor: theme.primarySoft }]}>
-              <BookOpen size={30} color={theme.primary} />
-            </View>
-            <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-              Leer eerst je eerste woorden
-            </Text>
-            <Text style={[styles.cardBody, { color: theme.textSecondary }]}>
-              Hier herhaal je alleen woorden die je al in een les hebt geleerd. Start op het Leerpad
-              om je eerste woorden vrij te spelen.
-            </Text>
-
-            <Pressable
-              onPress={async () => {
+          <View style={styles.emptyCenterWrap}>
+            <ReviewEmptyStateCard
+              copy={vm.emptyCopy}
+              onGoToLearnPath={async () => {
                 await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 router.push("/(tabs)/learn" as any);
               }}
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                { backgroundColor: theme.primary, opacity: pressed ? 0.92 : 1 },
-              ]}
-            >
-              <Text style={styles.primaryBtnText}>Naar Leerpad</Text>
-              <ArrowRight size={16} color="#FFFFFF" />
-            </Pressable>
+            />
           </View>
         )}
 
@@ -236,14 +251,32 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 32,
   },
+  scrollContentEmpty: {
+    flexGrow: 1,
+  },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
+    alignItems: "flex-start",
     marginBottom: 18,
     gap: 10,
   },
+  headerTitleWrap: {
+    flex: 1,
+    flexShrink: 1,
+  },
   screenTitle: { fontFamily: "NotoSans-Bold", fontSize: 24 },
+  screenSubtitle: {
+    fontFamily: "NotoSans-Regular",
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 2,
+  },
+  emptyCenterWrap: {
+    flex: 1,
+    justifyContent: "center",
+    paddingBottom: 48,
+  },
   soundToggle: {
     flexDirection: "row",
     alignItems: "center",
