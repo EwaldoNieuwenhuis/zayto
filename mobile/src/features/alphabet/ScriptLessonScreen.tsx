@@ -38,6 +38,10 @@ import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 
 type QueuedStep = ScriptLessonStep & { isRetry?: boolean };
 
+function nowMs(): number {
+  return Date.now();
+}
+
 /**
  * Calm, single-viewport guided script lesson screen running interleaved micro-loops
  * (2-3 intro cards followed immediately by targeted retrieval questions) with a fixed
@@ -96,14 +100,14 @@ export default function ScriptLessonScreen() {
     passed: boolean;
     earnedXp: number;
   } | null>(null);
-  const stepStartRef = useRef<number>(Date.now());
+  const stepStartRef = useRef<number>(0);
 
   const activeStep = queue[stepIndex] ?? null;
   const nextStep = queue[stepIndex + 1] ?? null;
   const nextScriptLesson = !isTargetedMode && deck ? getNextScriptLesson(deck.lesson.id) : null;
 
   useEffect(() => {
-    stepStartRef.current = Date.now();
+    stepStartRef.current = nowMs();
   }, [stepIndex]);
 
   useEffect(() => {
@@ -192,7 +196,8 @@ export default function ScriptLessonScreen() {
     setSelectedId(optionId);
     const q = activeStep.question;
     const isRight = optionId === q.correctOptionId;
-    const responseTimeMs = Math.max(400, Date.now() - stepStartRef.current);
+    const responseTimeMs =
+      stepStartRef.current > 0 ? Math.max(400, nowMs() - stepStartRef.current) : 400;
 
     if (!activeStep.isRetry && q.correctOptionId && !q.correctOptionId.startsWith("syl_")) {
       const itemType: SrsItemType = q.type === "vowel_to_sound" ? "vowel" : "letter";

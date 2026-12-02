@@ -234,7 +234,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
                       </Text>
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.entryName, { color: theme.textPrimary }]}>
-                          {entry.nameLat} ("{entry.sound}")
+                          {`${entry.nameLat} ("${entry.sound}")`}
                         </Text>
                         {entry.formsLabel && (
                           <Text style={[styles.entrySub, { color: theme.textMuted }]}>
