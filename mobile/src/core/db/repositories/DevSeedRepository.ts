@@ -1,5 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import {
+  alphabetLetters,
+  alphabetVowels,
   appMeta,
   dailyActivity,
   examResults,
@@ -11,12 +13,19 @@ import {
   studyMilestones,
   words,
 } from "../../../db/schema";
-import { DevApplyMode, ResolvedDevExperienceProfile } from "../../../dev/devProfileTypes";
+import {
+  DevApplyMode,
+  DevScriptExamState,
+  ResolvedDevExperienceProfile,
+} from "../../../dev/devProfileTypes";
+import { SCRIPT_LESSONS } from "../../../features/alphabet/engine/scriptCurriculum";
+import { SCRIPT_PHASE_EXAM_KEY } from "../../../features/alphabet/engine/scriptExamEngine";
 import { BaseRepository } from "./BaseRepository";
 
 const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MASTERED_PILLARS: SkillPillar[] = ["serto_reading", "listening", "vocabulary"];
+const SCRIPT_MASTERED_PILLARS: SkillPillar[] = ["serto_reading", "listening"];
 const INSERT_CHUNK_SIZE = 40;
 
 export interface DevSeedApplySummary {
@@ -26,6 +35,8 @@ export interface DevSeedApplySummary {
   streakDays: number;
   scriptLessonsCompleted: number;
   scriptPhaseSkipped: boolean;
+  scriptExamState: DevScriptExamState;
+  seededScriptCardsCount: number;
   seededChaptersCount: number;
   passedChaptersCount: number;
   passedPhasesCount: number;
@@ -103,6 +114,19 @@ export class DevSeedRepository extends BaseRepository {
         .run();
     }
 
+    const cardRows: (typeof srsCards.$inferInsert)[] = [];
+    const logRows: (typeof srsReviewLogs.$inferInsert)[] = [];
+    const examRows: (typeof examResults.$inferInsert)[] = [];
+
+    // 2b. Seed alphabet letter/vowel SRS cards and Fasetoets 1 (phase_script) exam result
+    const seededScriptCardsCount = this.appendScriptSrsAndExamRows(
+      profile,
+      nowMs,
+      cardRows,
+      logRows,
+      examRows
+    );
+
     // 3. Seed chapter word SRS cards, review logs, and chapter exam results
     const allLessons = this.db
       .select({ id: lessons.id, orderIndex: lessons.orderIndex })
@@ -123,10 +147,6 @@ export class DevSeedRepository extends BaseRepository {
       list.push(w.id);
       wordsByLesson.set(w.lessonId, list);
     }
-
-    const cardRows: (typeof srsCards.$inferInsert)[] = [];
-    const logRows: (typeof srsReviewLogs.$inferInsert)[] = [];
-    const examRows: (typeof examResults.$inferInsert)[] = [];
 
     let seededChaptersCount = 0;
     let passedChaptersCount = 0;
@@ -355,11 +375,223 @@ export class DevSeedRepository extends BaseRepository {
       streakDays: profile.streakDays,
       scriptLessonsCompleted: profile.scriptPhase.completedIds.length,
       scriptPhaseSkipped: profile.scriptPhase.skipped,
+      scriptExamState: profile.scriptPhase.examState,
+      seededScriptCardsCount,
       seededChaptersCount,
       passedChaptersCount,
       passedPhasesCount: profile.passedPhaseExams.length,
       seededCardsCount: cardRows.length,
     };
+  }
+
+  private appendScriptSrsAndExamRows(
+    profile: ResolvedDevExperienceProfile,
+    nowMs: number,
+    cardRows: (typeof srsCards.$inferInsert)[],
+    logRows: (typeof srsReviewLogs.$inferInsert)[],
+    examRows: (typeof examResults.$inferInsert)[]
+  ): number {
+    const { completedIds, skipped, examState, mastery } = profile.scriptPhase;
+    const shouldSeedAllScriptItems = skipped || examState === "passed";
+    const completedSet = new Set(completedIds);
+
+    const targetLetterOrders = new Set<number>();
+    let includeVowels = shouldSeedAllScriptItems || completedSet.has("script_05_vowels_zowe");
+    if (!shouldSeedAllScriptItems) {
+      for (const def of SCRIPT_LESSONS) {
+        if (!completedSet.has(def.id)) continue;
+        for (const order of def.targetOrderSyriac) {
+          targetLetterOrders.add(order);
+        }
+        if (def.mode === "vowels") {
+          includeVowels = true;
+        }
+      }
+    }
+
+    const allLetters = this.db
+      .select({ id: alphabetLetters.id, orderSyriac: alphabetLetters.orderSyriac })
+      .from(alphabetLetters)
+      .orderBy(asc(alphabetLetters.orderSyriac))
+      .all();
+
+    const allSuraytVowels = this.db
+      .select({
+        id: alphabetVowels.id,
+        symbolSerto: alphabetVowels.symbolSerto,
+        latinValue: alphabetVowels.latinValue,
+      })
+      .from(alphabetVowels)
+      .where(eq(alphabetVowels.system, "surayt"))
+      .orderBy(asc(alphabetVowels.orderIndex))
+      .all()
+      .filter((v) => Boolean(v.symbolSerto && v.latinValue));
+
+    const scriptTargets: { id: string; itemType: "letter" | "vowel" }[] = [];
+    for (const letter of allLetters) {
+      if (shouldSeedAllScriptItems || targetLetterOrders.has(letter.orderSyriac)) {
+        scriptTargets.push({ id: letter.id, itemType: "letter" });
+      }
+    }
+    if (includeVowels) {
+      for (const vowel of allSuraytVowels) {
+        scriptTargets.push({ id: vowel.id, itemType: "vowel" });
+      }
+    }
+
+    let seededScriptCardsCount = 0;
+    if (mastery !== "none" && scriptTargets.length > 0) {
+      scriptTargets.forEach((target, idx) => {
+        seededScriptCardsCount += 1;
+        const isWeakRemediationItem = examState === "needs_remediation" && idx < 5;
+
+        if (isWeakRemediationItem) {
+          cardRows.push({
+            itemId: target.id,
+            itemType: target.itemType,
+            status: "learning",
+            easinessFactor: 2.1,
+            stability: 1.0,
+            difficulty: 6.5,
+            intervalDays: 1,
+            repetitions: 1,
+            lapses: 2,
+            correctStreak: 0,
+            totalReviews: 4,
+            totalCorrect: 2,
+            avgResponseMs: 3100,
+            lastReviewedAt: nowMs - DAY_MS,
+            nextReviewAt: nowMs - DAY_MS,
+          });
+          logRows.push(
+            {
+              itemId: target.id,
+              skillPillar: "serto_reading",
+              rating: 3,
+              isCorrect: 1,
+              responseTimeMs: 2600,
+              reviewedAt: nowMs - 2 * DAY_MS,
+            },
+            {
+              itemId: target.id,
+              skillPillar: "serto_reading",
+              rating: 1,
+              isCorrect: 0,
+              responseTimeMs: 3500,
+              reviewedAt: nowMs - DAY_MS,
+            }
+          );
+        } else if (mastery === "mastered") {
+          cardRows.push({
+            itemId: target.id,
+            itemType: target.itemType,
+            status: "mastered",
+            easinessFactor: 2.7,
+            stability: 24.0,
+            difficulty: 3.0,
+            intervalDays: 21,
+            repetitions: 4,
+            lapses: 0,
+            correctStreak: 4,
+            totalReviews: 4,
+            totalCorrect: 4,
+            avgResponseMs: 1400,
+            lastReviewedAt: nowMs - 3 * DAY_MS,
+            nextReviewAt: nowMs + 18 * DAY_MS,
+          });
+          // Satisfy Multi-Channel Mastery Gate for script items (>= 2 passed SkillPillar channels)
+          for (const pillar of SCRIPT_MASTERED_PILLARS) {
+            logRows.push({
+              itemId: target.id,
+              skillPillar: pillar,
+              rating: 4,
+              isCorrect: 1,
+              responseTimeMs: 1400,
+              reviewedAt: nowMs - 3 * DAY_MS,
+            });
+          }
+        } else if (mastery === "review") {
+          cardRows.push({
+            itemId: target.id,
+            itemType: target.itemType,
+            status: "review",
+            easinessFactor: 2.6,
+            stability: 8.0,
+            difficulty: 4.0,
+            intervalDays: 8,
+            repetitions: 3,
+            lapses: 0,
+            correctStreak: 3,
+            totalReviews: 3,
+            totalCorrect: 3,
+            avgResponseMs: 1800,
+            lastReviewedAt: nowMs - 2 * DAY_MS,
+            nextReviewAt: nowMs + 6 * DAY_MS,
+          });
+          logRows.push({
+            itemId: target.id,
+            skillPillar: "serto_reading",
+            rating: 3,
+            isCorrect: 1,
+            responseTimeMs: 1800,
+            reviewedAt: nowMs - 2 * DAY_MS,
+          });
+        } else {
+          cardRows.push({
+            itemId: target.id,
+            itemType: target.itemType,
+            status: "learning",
+            easinessFactor: 2.5,
+            stability: 1.5,
+            difficulty: 5.0,
+            intervalDays: 1,
+            repetitions: 1,
+            lapses: 0,
+            correctStreak: 1,
+            totalReviews: 1,
+            totalCorrect: 1,
+            avgResponseMs: 2200,
+            lastReviewedAt: nowMs - DAY_MS,
+            nextReviewAt: nowMs + DAY_MS,
+          });
+          logRows.push({
+            itemId: target.id,
+            skillPillar: "serto_reading",
+            rating: 3,
+            isCorrect: 1,
+            responseTimeMs: 2200,
+            reviewedAt: nowMs - DAY_MS,
+          });
+        }
+      });
+    }
+
+    if (examState === "passed") {
+      examRows.push({
+        examKey: SCRIPT_PHASE_EXAM_KEY,
+        examType: "script_phase",
+        passed: 1,
+        bestScore: mastery === "mastered" ? 96 : 92,
+        attempts: 1,
+        needsRemediation: 0,
+        remediationWordIdsJson: "[]",
+        passedAt: nowMs - DAY_MS,
+      });
+    } else if (examState === "needs_remediation") {
+      const remediationIds = scriptTargets.slice(0, 5).map((t) => t.id);
+      examRows.push({
+        examKey: SCRIPT_PHASE_EXAM_KEY,
+        examType: "script_phase",
+        passed: 0,
+        bestScore: 65,
+        attempts: 1,
+        needsRemediation: 1,
+        remediationWordIdsJson: JSON.stringify(remediationIds),
+        passedAt: null,
+      });
+    }
+
+    return seededScriptCardsCount;
   }
 
   private buildDailyActivityRows(

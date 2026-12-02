@@ -29,6 +29,7 @@ export function applyDevExperienceOnStartup(): DevSeedApplySummary | null {
     `[DevSeed] Applied profile (preset=${profile.preset ?? "custom"}, mode=${profile.applyMode}, ` +
       `level=${levelProg.level}, xp=${summary.totalXp}, streak=${summary.streakDays}d, ` +
       `script=${summary.scriptPhaseSkipped ? "skipped" : `${summary.scriptLessonsCompleted}/5`}, ` +
+      `scriptExam=${summary.scriptExamState}, scriptCards=${summary.seededScriptCardsCount}, ` +
       `chapters=${summary.passedChaptersCount} passed / ${summary.seededChaptersCount} seeded, ` +
       `phases=${summary.passedPhasesCount} passed)`
   );

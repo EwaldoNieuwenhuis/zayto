@@ -28,6 +28,8 @@ describe("resolveDevExperienceConfig", () => {
     expect(profile.streakDays).toBe(7);
     expect(profile.scriptPhase.completedIds).toHaveLength(5);
     expect(profile.scriptPhase.skipped).toBe(false);
+    expect(profile.scriptPhase.examState).toBe("passed");
+    expect(profile.scriptPhase.mastery).toBe("review");
     expect(profile.chapters).toEqual({
       1: "passed",
       2: "passed",
@@ -39,13 +41,44 @@ describe("resolveDevExperienceConfig", () => {
     const beginner = resolveDevExperienceConfig({ enabled: true, preset: "beginner" }, {});
     expect(beginner.totalXp).toBe(120);
     expect(beginner.streakDays).toBe(2);
-    expect(beginner.scriptPhase.completedIds).toHaveLength(2);
-    expect(beginner.chapters).toEqual({ 1: "in_progress" });
+    expect(beginner.scriptPhase).toEqual({
+      completedIds: ["script_01_letters_a", "script_02_letters_b"],
+      skipped: false,
+      examState: "not_taken",
+      mastery: "learning",
+    });
+    expect(beginner.chapters).toEqual({});
     expect(beginner.passedPhaseExams).toEqual([]);
+
+    const scriptExamReady = resolveDevExperienceConfig(
+      { enabled: true, preset: "script_exam_ready" },
+      {}
+    );
+    expect(scriptExamReady.scriptPhase.completedIds).toHaveLength(5);
+    expect(scriptExamReady.scriptPhase.examState).toBe("not_taken");
+    expect(scriptExamReady.scriptPhase.mastery).toBe("learning");
+    expect(scriptExamReady.chapters).toEqual({});
+
+    const scriptRemediation = resolveDevExperienceConfig(
+      { enabled: true, preset: "script_remediation" },
+      {}
+    );
+    expect(scriptRemediation.scriptPhase.completedIds).toHaveLength(5);
+    expect(scriptRemediation.scriptPhase.examState).toBe("needs_remediation");
+    expect(scriptRemediation.scriptPhase.mastery).toBe("learning");
+    expect(scriptRemediation.chapters).toEqual({});
+
+    const scriptDone = resolveDevExperienceConfig({ enabled: true, preset: "script_done" }, {});
+    expect(scriptDone.scriptPhase.completedIds).toHaveLength(5);
+    expect(scriptDone.scriptPhase.examState).toBe("passed");
+    expect(scriptDone.scriptPhase.mastery).toBe("review");
+    expect(scriptDone.chapters).toEqual({});
 
     const almostDone = resolveDevExperienceConfig({ enabled: true, preset: "almost_done" }, {});
     expect(almostDone.totalXp).toBe(totalXpForLevel(15));
     expect(almostDone.streakDays).toBe(25);
+    expect(almostDone.scriptPhase.examState).toBe("passed");
+    expect(almostDone.scriptPhase.mastery).toBe("mastered");
     expect(almostDone.chapters[23]).toBe("passed");
     expect(almostDone.chapters[24]).toBe("ready_for_exam");
     expect(almostDone.passedPhaseExams).toEqual([1, 2, 3, 4, 5]);
@@ -72,7 +105,12 @@ describe("resolveDevExperienceConfig", () => {
     expect(profile.applyMode).toBe("always");
     expect(profile.totalXp).toBe(totalXpForLevel(12));
     expect(profile.streakDays).toBe(20);
-    expect(profile.scriptPhase).toEqual({ completedIds: [], skipped: true });
+    expect(profile.scriptPhase).toEqual({
+      completedIds: [],
+      skipped: true,
+      examState: "passed",
+      mastery: "review",
+    });
     expect(profile.chapters[1]).toBe("passed");
     expect(profile.chapters[8]).toBe("passed");
     expect(profile.chapters[9]).toBe("ready_for_exam");
@@ -114,6 +152,16 @@ describe("resolveDevExperienceConfig", () => {
       "script_01_letters_a",
       "script_05_vowels_zowe",
     ]);
+    expect(cherryPicked.scriptPhase.examState).toBe("not_taken");
+    expect(cherryPicked.scriptPhase.mastery).toBe("learning");
+
+    const envExamOverride = resolveDevExperienceConfig(baseDisabled, {
+      EXPO_PUBLIC_DEV_SEED_ENABLED: "1",
+      EXPO_PUBLIC_DEV_SCRIPT_LESSONS: "ready_for_exam",
+      EXPO_PUBLIC_DEV_SCRIPT_EXAM: "needs_remediation",
+    });
+    expect(envExamOverride.scriptPhase.completedIds).toHaveLength(5);
+    expect(envExamOverride.scriptPhase.examState).toBe("needs_remediation");
   });
 
   test("computes identical fingerprints for equivalent profiles and different ones on changes", () => {

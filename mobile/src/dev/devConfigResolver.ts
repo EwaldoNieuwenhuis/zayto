@@ -7,6 +7,8 @@ import {
   DevChapterTargetState,
   DevExperienceConfig,
   DevPresetName,
+  DevScriptExamState,
+  DevScriptMasteryLevel,
   DevScriptPhaseConfig,
   ResolvedDevExperienceProfile,
   ResolvedScriptPhase,
@@ -47,43 +49,134 @@ function parseOptionalApplyMode(raw: string | undefined): DevApplyMode | undefin
   return undefined;
 }
 
+function parseOptionalScriptExamState(raw: string | undefined): DevScriptExamState | undefined {
+  if (!raw) return undefined;
+  const norm = raw.trim().toLowerCase();
+  if (norm === "not_taken" || norm === "passed" || norm === "needs_remediation") {
+    return norm;
+  }
+  return undefined;
+}
+
+function defaultScriptMastery(
+  completedCount: number,
+  skipped: boolean,
+  examState: DevScriptExamState
+): DevScriptMasteryLevel {
+  if (skipped || examState === "passed") return "review";
+  if (completedCount > 0) return "learning";
+  return "none";
+}
+
 function normalizeScriptPhase(config: DevScriptPhaseConfig | undefined): ResolvedScriptPhase {
   if (!config || config === "none") {
-    return { completedIds: [], skipped: false };
+    return { completedIds: [], skipped: false, examState: "not_taken", mastery: "none" };
   }
   if (config === "skip") {
-    return { completedIds: [], skipped: true };
+    return { completedIds: [], skipped: true, examState: "passed", mastery: "review" };
+  }
+  if (config === "ready_for_exam") {
+    return {
+      completedIds: [...ALL_SCRIPT_IDS],
+      skipped: false,
+      examState: "not_taken",
+      mastery: "learning",
+    };
+  }
+  if (config === "needs_remediation") {
+    return {
+      completedIds: [...ALL_SCRIPT_IDS],
+      skipped: false,
+      examState: "needs_remediation",
+      mastery: "learning",
+    };
   }
   if (config === "all") {
-    return { completedIds: [...ALL_SCRIPT_IDS], skipped: false };
+    return {
+      completedIds: [...ALL_SCRIPT_IDS],
+      skipped: false,
+      examState: "passed",
+      mastery: "review",
+    };
+  }
+  if (config === "mastered") {
+    return {
+      completedIds: [...ALL_SCRIPT_IDS],
+      skipped: false,
+      examState: "passed",
+      mastery: "mastered",
+    };
   }
 
   const skipped = Boolean(config.skipped);
+  let completedIds: ScriptLessonId[] = [];
   if (Array.isArray(config.completedIds)) {
     const valid = config.completedIds.filter((id) => VALID_SCRIPT_IDS.has(id));
-    const uniqueOrdered = ALL_SCRIPT_IDS.filter((id) => valid.includes(id));
-    return { completedIds: uniqueOrdered, skipped };
-  }
-
-  if (typeof config.completedCount === "number") {
+    completedIds = ALL_SCRIPT_IDS.filter((id) => valid.includes(id));
+  } else if (typeof config.completedCount === "number") {
     const clamped = Math.max(0, Math.min(ALL_SCRIPT_IDS.length, Math.floor(config.completedCount)));
-    return { completedIds: ALL_SCRIPT_IDS.slice(0, clamped), skipped };
+    completedIds = ALL_SCRIPT_IDS.slice(0, clamped);
   }
 
-  return { completedIds: [], skipped };
+  const examState: DevScriptExamState =
+    config.examState ?? (skipped ? "passed" : "not_taken");
+  const mastery: DevScriptMasteryLevel =
+    config.mastery ?? defaultScriptMastery(completedIds.length, skipped, examState);
+
+  return { completedIds, skipped, examState, mastery };
 }
 
 function parseEnvScriptLessons(raw: string | undefined): ResolvedScriptPhase | undefined {
   if (raw === undefined || raw.trim() === "") return undefined;
   const trimmed = raw.trim().toLowerCase();
-  if (trimmed === "none" || trimmed === "0") return { completedIds: [], skipped: false };
-  if (trimmed === "skip" || trimmed === "skipped") return { completedIds: [], skipped: true };
-  if (trimmed === "all") return { completedIds: [...ALL_SCRIPT_IDS], skipped: false };
+  if (trimmed === "none" || trimmed === "0") {
+    return { completedIds: [], skipped: false, examState: "not_taken", mastery: "none" };
+  }
+  if (trimmed === "skip" || trimmed === "skipped") {
+    return { completedIds: [], skipped: true, examState: "passed", mastery: "review" };
+  }
+  if (trimmed === "ready_for_exam") {
+    return {
+      completedIds: [...ALL_SCRIPT_IDS],
+      skipped: false,
+      examState: "not_taken",
+      mastery: "learning",
+    };
+  }
+  if (trimmed === "needs_remediation") {
+    return {
+      completedIds: [...ALL_SCRIPT_IDS],
+      skipped: false,
+      examState: "needs_remediation",
+      mastery: "learning",
+    };
+  }
+  if (trimmed === "all" || trimmed === "passed") {
+    return {
+      completedIds: [...ALL_SCRIPT_IDS],
+      skipped: false,
+      examState: "passed",
+      mastery: "review",
+    };
+  }
+  if (trimmed === "mastered") {
+    return {
+      completedIds: [...ALL_SCRIPT_IDS],
+      skipped: false,
+      examState: "passed",
+      mastery: "mastered",
+    };
+  }
 
   // Single integer 1..5 means first N script lessons completed
   if (/^\d+$/.test(trimmed)) {
     const count = Math.max(0, Math.min(ALL_SCRIPT_IDS.length, Number.parseInt(trimmed, 10)));
-    return { completedIds: ALL_SCRIPT_IDS.slice(0, count), skipped: false };
+    return {
+      completedIds: ALL_SCRIPT_IDS.slice(0, count),
+      skipped: false,
+      examState: "not_taken",
+      mastery: count > 0 ? "learning" : "none",
+    };
   }
 
   // Comma-separated list of orders ("1,2,4") or lesson IDs ("script_01_letters_a,script_05_vowels_zowe")
@@ -103,9 +196,12 @@ function parseEnvScriptLessons(raw: string | undefined): ResolvedScriptPhase | u
       if (match) picked.add(match.id);
     }
   }
+  const completedIds = ALL_SCRIPT_IDS.filter((id) => picked.has(id));
   return {
-    completedIds: ALL_SCRIPT_IDS.filter((id) => picked.has(id)),
+    completedIds,
     skipped: false,
+    examState: "not_taken",
+    mastery: completedIds.length > 0 ? "learning" : "none",
   };
 }
 
@@ -243,8 +339,23 @@ export function resolveDevExperienceConfig(
 
   // Script phase
   const envScript = parseEnvScriptLessons(env.EXPO_PUBLIC_DEV_SCRIPT_LESSONS);
-  const scriptPhase =
+  const envScriptExam = parseOptionalScriptExamState(env.EXPO_PUBLIC_DEV_SCRIPT_EXAM);
+  const baseScriptPhase =
     envScript ?? normalizeScriptPhase(fileConfig.scriptPhase ?? presetBase?.scriptPhase);
+  const scriptPhase: ResolvedScriptPhase = envScriptExam
+    ? {
+        ...baseScriptPhase,
+        examState: envScriptExam,
+        mastery:
+          baseScriptPhase.mastery === "none"
+            ? defaultScriptMastery(
+                baseScriptPhase.completedIds.length,
+                baseScriptPhase.skipped,
+                envScriptExam
+              )
+            : baseScriptPhase.mastery,
+      }
+    : baseScriptPhase;
 
   // Chapters
   let chapters: Record<number, DevChapterTargetState> = {};

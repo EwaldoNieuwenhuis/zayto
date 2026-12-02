@@ -5,6 +5,8 @@ export type DevApplyMode = "on_change" | "always";
 export type DevPresetName =
   | "fresh"
   | "beginner"
+  | "script_exam_ready"
+  | "script_remediation"
   | "script_done"
   | "mid_phase_1"
   | "phase_1_done"
@@ -15,14 +17,23 @@ export type DevPresetName =
 export type DevChapterTargetState =
   "upcoming" | "in_progress" | "ready_for_exam" | "needs_remediation" | "passed" | "mastered";
 
+export type DevScriptExamState = "not_taken" | "passed" | "needs_remediation";
+
+export type DevScriptMasteryLevel = "none" | "learning" | "review" | "mastered";
+
 export type DevScriptPhaseConfig =
   | "none"
   | "skip"
+  | "ready_for_exam"
+  | "needs_remediation"
   | "all"
+  | "mastered"
   | {
       completedCount?: number;
       completedIds?: ScriptLessonId[];
       skipped?: boolean;
+      examState?: DevScriptExamState;
+      mastery?: DevScriptMasteryLevel;
     };
 
 export interface DevExperienceConfig {
@@ -59,6 +70,8 @@ export interface DevExperienceConfig {
 export interface ResolvedScriptPhase {
   completedIds: ScriptLessonId[];
   skipped: boolean;
+  examState: DevScriptExamState;
+  mastery: DevScriptMasteryLevel;
 }
 
 export interface ResolvedDevExperienceProfile {
