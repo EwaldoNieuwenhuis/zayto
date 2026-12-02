@@ -301,8 +301,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
         style={styles.nodeRow}
         onLayout={
           isPhaseExamActive && showActiveHighlight
-            ? (e) =>
-                onMeasureActiveInPart?.(1, e.nativeEvent.layout.y, e.nativeEvent.layout.height)
+            ? (e) => onMeasureActiveInPart?.(1, e.nativeEvent.layout.y, e.nativeEvent.layout.height)
             : undefined
         }
       >

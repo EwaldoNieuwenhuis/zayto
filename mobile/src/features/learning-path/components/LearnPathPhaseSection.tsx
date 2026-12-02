@@ -13,10 +13,7 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { shouldCollapsePhaseByDefault } from "../engine/learnPathLayoutModel";
 import { ActivePathCard } from "./ActivePathCard";
-import {
-  buildChapterActiveCardModel,
-  buildPhaseExamActiveCardModel,
-} from "./activePathCardModel";
+import { buildChapterActiveCardModel, buildPhaseExamActiveCardModel } from "./activePathCardModel";
 
 interface LearnPathPhaseSectionProps {
   phaseSummary: PhaseProgressSummary;
@@ -107,7 +104,10 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
           <View style={[styles.nodeCompactDone, { backgroundColor: theme.olive }]}>
             <Check size={11} color="#FFFFFF" strokeWidth={3} />
           </View>
-          <Text style={[styles.collapsedPhaseTitle, { color: theme.textPrimary }]} numberOfLines={1}>
+          <Text
+            style={[styles.collapsedPhaseTitle, { color: theme.textPrimary }]}
+            numberOfLines={1}
+          >
             Fase {displayPhaseNum}: {phase.title}
           </Text>
           <Text style={[styles.collapsedPhaseMeta, { color: theme.olive }]} numberOfLines={1}>
@@ -381,9 +381,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
             >
               <Award
                 size={phasePassed ? 11 : 13}
-                color={
-                  phasePassed ? "#FFFFFF" : allChaptersPassed ? "#231F1C" : theme.textMuted
-                }
+                color={phasePassed ? "#FFFFFF" : allChaptersPassed ? "#231F1C" : theme.textMuted}
               />
             </View>
           )}

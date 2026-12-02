@@ -16,7 +16,10 @@ import {
 
 const FORBIDDEN_UI_CHARS = /[\u00B7\u2014]/;
 
-function makeLesson(orderIndex: number, overrides: Partial<LessonWithProgress> = {}): LessonWithProgress {
+function makeLesson(
+  orderIndex: number,
+  overrides: Partial<LessonWithProgress> = {}
+): LessonWithProgress {
   return {
     id: `lesson_${orderIndex}`,
     slug: `les-${orderIndex}`,
@@ -148,10 +151,18 @@ describe("learnPathLayoutModel", () => {
 
     // Phases 1..3 inside Part 2 should collapse, but phase 4 (with active phase exam) stays open
     expect(
-      shouldCollapsePhaseByDefault(part2.phases[0], snapshot.activeLessonId, snapshot.activePhaseExamKey)
+      shouldCollapsePhaseByDefault(
+        part2.phases[0],
+        snapshot.activeLessonId,
+        snapshot.activePhaseExamKey
+      )
     ).toBe(true);
     expect(
-      shouldCollapsePhaseByDefault(part2.phases[3], snapshot.activeLessonId, snapshot.activePhaseExamKey)
+      shouldCollapsePhaseByDefault(
+        part2.phases[3],
+        snapshot.activeLessonId,
+        snapshot.activePhaseExamKey
+      )
     ).toBe(false);
   });
 
@@ -171,21 +182,39 @@ describe("learnPathLayoutModel", () => {
 
     // Phase 1 and Phase 2 are passed -> collapsed
     expect(
-      shouldCollapsePhaseByDefault(part2.phases[0], snapshot.activeLessonId, snapshot.activePhaseExamKey)
+      shouldCollapsePhaseByDefault(
+        part2.phases[0],
+        snapshot.activeLessonId,
+        snapshot.activePhaseExamKey
+      )
     ).toBe(true);
     expect(
-      shouldCollapsePhaseByDefault(part2.phases[1], snapshot.activeLessonId, snapshot.activePhaseExamKey)
+      shouldCollapsePhaseByDefault(
+        part2.phases[1],
+        snapshot.activeLessonId,
+        snapshot.activePhaseExamKey
+      )
     ).toBe(true);
     // Phase 3 contains active chapter 10 -> expanded
     expect(
-      shouldCollapsePhaseByDefault(part2.phases[2], snapshot.activeLessonId, snapshot.activePhaseExamKey)
+      shouldCollapsePhaseByDefault(
+        part2.phases[2],
+        snapshot.activeLessonId,
+        snapshot.activePhaseExamKey
+      )
     ).toBe(false);
   });
 
   it("builds concise non-redundant Dutch header subtitles without forbidden punctuation", () => {
     // Stage 1: Script gate active
     const scriptIncomplete = makeScriptSummary(false);
-    const snap1 = resolveLearningProgress(makeAll24Lessons(0), {}, [], Date.now(), scriptIncomplete);
+    const snap1 = resolveLearningProgress(
+      makeAll24Lessons(0),
+      {},
+      [],
+      Date.now(),
+      scriptIncomplete
+    );
     const sub1 = buildLearnPathHeaderSubtitle(snap1, scriptIncomplete);
     expect(sub1).toContain("Deel 1:");
     expect(sub1).not.toMatch(FORBIDDEN_UI_CHARS);

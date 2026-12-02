@@ -355,9 +355,7 @@ export default function LearnPathScreen() {
       >
         <View style={styles.topHeader}>
           <Text style={[styles.screenTitle, { color: theme.textPrimary }]}>Leerpad</Text>
-          <Text style={[styles.counterSub, { color: theme.textSecondary }]}>
-            {headerSubtitle}
-          </Text>
+          <Text style={[styles.counterSub, { color: theme.textSecondary }]}>{headerSubtitle}</Text>
         </View>
 
         <LearnPathScriptPhase
