@@ -118,8 +118,7 @@ function normalizeScriptPhase(config: DevScriptPhaseConfig | undefined): Resolve
     completedIds = ALL_SCRIPT_IDS.slice(0, clamped);
   }
 
-  const examState: DevScriptExamState =
-    config.examState ?? (skipped ? "passed" : "not_taken");
+  const examState: DevScriptExamState = config.examState ?? (skipped ? "passed" : "not_taken");
   const mastery: DevScriptMasteryLevel =
     config.mastery ?? defaultScriptMastery(completedIds.length, skipped, examState);
 
