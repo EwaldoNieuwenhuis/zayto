@@ -183,8 +183,8 @@ export function useDictionaryController(
 
   useEffect(() => {
     isModeTransitioningRef.current = false;
-    listOpacity.value = withTiming(1, { duration: 170, easing: Easing.out(Easing.cubic) });
-    listTranslateY.value = withTiming(0, { duration: 170, easing: Easing.out(Easing.cubic) });
+    listOpacity.set(withTiming(1, { duration: 170, easing: Easing.out(Easing.cubic) }));
+    listTranslateY.set(withTiming(0, { duration: 170, easing: Easing.out(Easing.cubic) }));
   }, [sortMode, listOpacity, listTranslateY]);
 
   useEffect(() => {
@@ -226,8 +226,8 @@ export function useDictionaryController(
       retryJumpIndexRef.current = null;
       isModeTransitioningRef.current = true;
 
-      listOpacity.value = withTiming(0.35, { duration: 80, easing: Easing.out(Easing.quad) });
-      listTranslateY.value = withTiming(6, { duration: 80, easing: Easing.out(Easing.quad) });
+      listOpacity.set(withTiming(0.35, { duration: 80, easing: Easing.out(Easing.quad) }));
+      listTranslateY.set(withTiming(6, { duration: 80, easing: Easing.out(Easing.quad) }));
 
       if (pendingModeRafRef.current !== null) {
         cancelAnimationFrame(pendingModeRafRef.current);
