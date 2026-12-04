@@ -1,0 +1,8 @@
+total 4.0K
+drwxr-xr-x 2 ewald ewald 4.0K Dec  4 20:12 15
+❯ Starting macOS for Docker v3.12...
+❯ For support visit https://github.com/dockur/macos
+❯ CPU: AMD Ryzen 7 7700X | RAM: 15/16 GB | DISK: 876 GB (ext4) | KERNEL: 6.6.87.2-microsoft-standard-WSL2
+
+[1;34m❯ [1;36mDownloading macOS 15 recovery image...[0m
+10% → 20% → 30%

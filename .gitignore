@@ -30,3 +30,6 @@ scraper/audio_cache/
 scraper/*_audit_report.json
 archive/
 scraper/archive/
+
+# Multi-device visual verification outputs
+.verify/
