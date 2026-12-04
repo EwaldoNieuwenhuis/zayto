@@ -1,9 +1,28 @@
-import React, { startTransition, useCallback, useMemo, useRef, useState } from "react";
-import { FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  FlatList,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { BookText, Languages, RotateCcw, ScrollText } from "lucide-react-native";
+import {
+  BookText,
+  ChevronDown,
+  Languages,
+  RotateCcw,
+  ScrollText,
+} from "lucide-react-native";
 import {
   lessonRepository,
   studyContentRepository,
@@ -18,18 +37,24 @@ import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { AlphabetIndexRail } from "./components/AlphabetIndexRail";
+import { AlphabetModeBar } from "./components/AlphabetModeBar";
+import { AlphabetPickerModal } from "./components/AlphabetPickerModal";
 import { DictionaryHeader } from "./components/DictionaryHeader";
 import { DictionaryOptionsSheet } from "./components/DictionaryOptionsSheet";
 import { DictionaryWordRow } from "./components/DictionaryWordRow";
 import { VerbConjugationModal } from "./components/VerbConjugationModal";
 import { WordDetailModal } from "./components/WordDetailModal";
 import {
-  buildDictionaryFlatItems,
+  type AlphabetIndexEntry,
+  buildCachedDictionaryView,
+  type CachedDictionaryView,
   computePreparedCounts,
+  DICT_LAYOUT_HEIGHTS,
   DictionaryFilter,
   DictionaryListItem,
   DictionarySortMode,
   filterPreparedEntries,
+  isAlphabeticalSortMode,
   prepareDictionaryEntries,
 } from "./dictionaryModel";
 
@@ -74,7 +99,23 @@ export default function DictionaryScreen() {
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [activeFilter, setActiveFilter] = useState<DictionaryFilter>("all");
   const [sortMode, setSortMode] = useState<DictionarySortMode>("curriculum");
+  const [visualSortMode, setVisualSortMode] = useState<DictionarySortMode>("curriculum");
   const [optionsVisible, setOptionsVisible] = useState(false);
+  const [alphabetPickerVisible, setAlphabetPickerVisible] = useState(false);
+  const [activeLetter, setActiveLetter] = useState<string | null>(null);
+  const sortModeRef = useRef<DictionarySortMode>(sortMode);
+  sortModeRef.current = sortMode;
+  const retryJumpIndexRef = useRef<number | null>(null);
+  const pendingModeRafRef = useRef<number | null>(null);
+  const isModeTransitioningRef = useRef(false);
+
+  const listOpacity = useSharedValue(1);
+  const listTranslateY = useSharedValue(0);
+
+  const listAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: listOpacity.value,
+    transform: [{ translateY: listTranslateY.value }],
+  }));
 
   const [selectedEntry, setSelectedEntry] = useState<DictionaryWordEntry | null>(null);
   const [detailHistory, setDetailHistory] = useState<DictionaryWordEntry[]>([]);
@@ -114,22 +155,81 @@ export default function DictionaryScreen() {
 
   const isSearching = query.trim().length > 0;
 
-  const flatResult = useMemo(
-    () =>
-      buildDictionaryFlatItems(
-        filteredEntries,
-        sortMode,
-        activeLessonOrder,
-        !isSearching,
-        isSearching
-      ),
-    [filteredEntries, sortMode, activeLessonOrder, isSearching]
-  );
+  const modeCacheRef = useRef<{
+    entriesRef: typeof filteredEntries;
+    activeLessonOrder: number | null;
+    isSearching: boolean;
+    views: Map<DictionarySortMode, CachedDictionaryView>;
+  }>({
+    entriesRef: filteredEntries,
+    activeLessonOrder,
+    isSearching,
+    views: new Map(),
+  });
+
+  const cachedView = useMemo(() => {
+    const cache = modeCacheRef.current;
+    if (
+      cache.entriesRef !== filteredEntries ||
+      cache.activeLessonOrder !== activeLessonOrder ||
+      cache.isSearching !== isSearching
+    ) {
+      cache.entriesRef = filteredEntries;
+      cache.activeLessonOrder = activeLessonOrder;
+      cache.isSearching = isSearching;
+      cache.views = new Map();
+    }
+
+    const existing = cache.views.get(sortMode);
+    if (existing) {
+      return existing;
+    }
+
+    const built = buildCachedDictionaryView(
+      filteredEntries,
+      sortMode,
+      activeLessonOrder,
+      !isSearching,
+      isSearching
+    );
+    cache.views.set(sortMode, built);
+    return built;
+  }, [filteredEntries, sortMode, activeLessonOrder, isSearching]);
+
+  const { flatResult, itemLayouts } = cachedView;
+  const isAlphaMode = isAlphabeticalSortMode(sortMode);
+  const isVisualAlphaMode = isAlphabeticalSortMode(visualSortMode);
+  const primaryRowLanguage: "nl" | "surayt" = sortMode === "az_surayt" ? "surayt" : "nl";
 
   const alphabetIndex = useMemo(
-    () => (sortMode === "az" && !isSearching ? flatResult.alphabetIndex : []),
-    [flatResult.alphabetIndex, sortMode, isSearching]
+    () => (isAlphaMode && !isSearching ? flatResult.alphabetIndex : []),
+    [flatResult.alphabetIndex, isAlphaMode, isSearching]
   );
+
+  const itemLayoutsRef = useRef(itemLayouts);
+  itemLayoutsRef.current = itemLayouts;
+
+  const effectiveActiveLetter = activeLetter ?? alphabetIndex[0]?.letter ?? null;
+
+  useEffect(() => {
+    isModeTransitioningRef.current = false;
+    listOpacity.value = withTiming(1, {
+      duration: 170,
+      easing: Easing.out(Easing.cubic),
+    });
+    listTranslateY.value = withTiming(0, {
+      duration: 170,
+      easing: Easing.out(Easing.cubic),
+    });
+  }, [sortMode, listOpacity, listTranslateY]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingModeRafRef.current !== null) {
+        cancelAnimationFrame(pendingModeRafRef.current);
+      }
+    };
+  }, []);
 
   const handleChangeQuery = useCallback((nextQuery: string) => {
     setQuery(nextQuery);
@@ -150,12 +250,30 @@ export default function DictionaryScreen() {
     [handleChangeQuery, recordRecentSearch]
   );
 
-  const handleChangeSortMode = useCallback((nextMode: DictionarySortMode) => {
-    flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-    startTransition(() => {
-      setSortMode(nextMode);
-    });
-  }, []);
+  const handleChangeSortMode = useCallback(
+    (nextMode: DictionarySortMode) => {
+      if (nextMode === visualSortMode && nextMode === sortModeRef.current) return;
+
+      setVisualSortMode(nextMode);
+      setActiveLetter(null);
+      retryJumpIndexRef.current = null;
+      isModeTransitioningRef.current = true;
+
+      listOpacity.value = withTiming(0.35, { duration: 80, easing: Easing.out(Easing.quad) });
+      listTranslateY.value = withTiming(6, { duration: 80, easing: Easing.out(Easing.quad) });
+
+      if (pendingModeRafRef.current !== null) {
+        cancelAnimationFrame(pendingModeRafRef.current);
+      }
+      pendingModeRafRef.current = requestAnimationFrame(() => {
+        pendingModeRafRef.current = null;
+        startTransition(() => {
+          setSortMode(nextMode);
+        });
+      });
+    },
+    [visualSortMode, listOpacity, listTranslateY]
+  );
 
   const handleChangeFilter = useCallback((nextFilter: DictionaryFilter) => {
     flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
@@ -217,9 +335,22 @@ export default function DictionaryScreen() {
     setSelectedVerb(word);
   }, []);
 
-  const handleJumpToIndex = useCallback((listIndex: number) => {
+  const getItemLayout = useCallback(
+    (_data: ArrayLike<DictionaryListItem> | null | undefined, index: number) => {
+      const layout = itemLayouts[index];
+      if (!layout) {
+        return { length: DICT_LAYOUT_HEIGHTS.wordCompact, offset: 0, index };
+      }
+      return { length: layout.length, offset: layout.offset, index };
+    },
+    [itemLayouts]
+  );
+
+  const handleJumpToEntry = useCallback((entry: AlphabetIndexEntry) => {
+    setActiveLetter(entry.letter);
+    retryJumpIndexRef.current = null;
     flatListRef.current?.scrollToIndex({
-      index: listIndex,
+      index: entry.listIndex,
       animated: false,
       viewPosition: 0,
     });
@@ -227,12 +358,50 @@ export default function DictionaryScreen() {
 
   const handleScrollToIndexFailed = useCallback(
     (info: { index: number; averageItemLength: number }) => {
+      const targetOffset =
+        itemLayoutsRef.current[info.index]?.offset ??
+        Math.max(0, info.averageItemLength * info.index);
       flatListRef.current?.scrollToOffset({
-        offset: Math.max(0, info.averageItemLength * info.index),
+        offset: targetOffset,
         animated: false,
       });
+
+      if (retryJumpIndexRef.current !== info.index) {
+        retryJumpIndexRef.current = info.index;
+        requestAnimationFrame(() => {
+          flatListRef.current?.scrollToIndex({
+            index: info.index,
+            animated: false,
+            viewPosition: 0,
+          });
+        });
+      }
     },
     []
+  );
+
+  const viewabilityConfigRef = useRef({ itemVisiblePercentThreshold: 10 });
+  const handleViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: Array<{ item: DictionaryListItem }> }) => {
+      if (isModeTransitioningRef.current) return;
+      const mode = sortModeRef.current;
+      if (!isAlphabeticalSortMode(mode) || viewableItems.length === 0) return;
+
+      for (let i = 0; i < viewableItems.length; i += 1) {
+        const entry = viewableItems[i]?.item;
+        if (!entry) continue;
+        if (entry.type === "header" && entry.letter) {
+          setActiveLetter((prev) => (prev === entry.letter ? prev : entry.letter!));
+          return;
+        }
+        if (entry.type === "word") {
+          const bucket =
+            mode === "az_surayt" ? entry.item.alphabetBucket : entry.item.alphabetBucketNl;
+          setActiveLetter((prev) => (prev === bucket ? prev : bucket));
+          return;
+        }
+      }
+    }
   );
 
   const handleResetFilters = useCallback(() => {
@@ -300,6 +469,36 @@ export default function DictionaryScreen() {
       }
 
       if (item.type === "header") {
+        if (item.letter) {
+          return (
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                setAlphabetPickerVisible(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.title}, ${item.subtitle}. Tik om een andere letter te kiezen.`}
+              style={({ pressed }) => [
+                styles.sectionHeader,
+                { backgroundColor: theme.background, opacity: pressed ? 0.72 : 1 },
+              ]}
+            >
+              <View style={styles.sectionTitleGroup}>
+                <Text
+                  style={[styles.sectionTitle, { color: theme.primary }]}
+                  numberOfLines={1}
+                >
+                  {item.title}
+                </Text>
+                <ChevronDown size={14} color={theme.primary} />
+              </View>
+              <Text style={[styles.sectionSubtitle, { color: theme.textMuted }]}>
+                {item.subtitle}
+              </Text>
+            </Pressable>
+          );
+        }
+
         return (
           <View style={[styles.sectionHeader, { backgroundColor: theme.background }]}>
             <Text
@@ -322,12 +521,13 @@ export default function DictionaryScreen() {
         <DictionaryWordRow
           item={item.item}
           theme={theme}
+          primaryLanguage={primaryRowLanguage}
           onPressRow={handleOpenDetail}
           onPressAudio={handlePlayAudio}
         />
       );
     },
-    [theme, router, handleOpenDetail, handlePlayAudio]
+    [theme, router, primaryRowLanguage, handleOpenDetail, handlePlayAudio]
   );
 
   const emptyComponent = useMemo(
@@ -361,7 +561,8 @@ export default function DictionaryScreen() {
   );
 
   const showAlphaRail = alphabetIndex.length > 1;
-  const hasActiveOptions = sortMode !== "curriculum" || effectiveFilter === "learned";
+  const hasActiveOptions = visualSortMode !== "curriculum" || effectiveFilter === "learned";
+  const listRenderKey = isSearching ? "search" : sortMode;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -379,43 +580,75 @@ export default function DictionaryScreen() {
         onClearLearnedFilter={() => handleChangeFilter("all")}
       />
 
-      <View style={styles.listWrap}>
-        <FlatList
-          ref={flatListRef}
-          data={flatResult.items}
-          keyExtractor={keyExtractor}
-          renderItem={renderItem}
-          stickyHeaderIndices={flatResult.stickyHeaderIndices}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          showsVerticalScrollIndicator={false}
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
-          windowSize={5}
-          updateCellsBatchingPeriod={25}
-          removeClippedSubviews={Platform.OS === "android"}
-          contentContainerStyle={[
-            styles.listContent,
-            showAlphaRail && styles.listContentWithRail,
-          ]}
-          onScrollToIndexFailed={handleScrollToIndexFailed}
-          ListEmptyComponent={emptyComponent}
+      {isVisualAlphaMode && !isSearching && (
+        <AlphabetModeBar
+          activeSortMode={visualSortMode}
+          activeLetter={effectiveActiveLetter}
+          showPickerButton={showAlphaRail}
+          onSelectSortMode={handleChangeSortMode}
+          onOpenPicker={() => setAlphabetPickerVisible(true)}
         />
+      )}
+
+      <View style={styles.listWrap}>
+        <Animated.View style={[styles.listAnimatedWrap, listAnimatedStyle]}>
+          <FlatList
+            key={listRenderKey}
+            ref={flatListRef}
+            data={flatResult.items}
+            keyExtractor={keyExtractor}
+            renderItem={renderItem}
+            getItemLayout={getItemLayout}
+            stickyHeaderIndices={flatResult.stickyHeaderIndices}
+            onViewableItemsChanged={handleViewableItemsChanged.current}
+            viewabilityConfig={viewabilityConfigRef.current}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+            initialNumToRender={8}
+            maxToRenderPerBatch={8}
+            windowSize={5}
+            updateCellsBatchingPeriod={25}
+            removeClippedSubviews={Platform.OS === "android" && !isAlphaMode}
+            contentContainerStyle={[
+              styles.listContent,
+              showAlphaRail && styles.listContentWithRail,
+            ]}
+            onScrollToIndexFailed={handleScrollToIndexFailed}
+            ListEmptyComponent={emptyComponent}
+          />
+        </Animated.View>
 
         {showAlphaRail && (
-          <AlphabetIndexRail items={alphabetIndex} onSelectIndex={handleJumpToIndex} />
+          <AlphabetIndexRail
+            items={alphabetIndex}
+            activeLetter={effectiveActiveLetter}
+            onSelectEntry={handleJumpToEntry}
+          />
         )}
       </View>
 
       <DictionaryOptionsSheet
         visible={optionsVisible}
-        sortMode={sortMode}
+        sortMode={visualSortMode}
         activeFilter={effectiveFilter}
         learnedCount={counts.learned}
         onChangeSortMode={handleChangeSortMode}
         onChangeFilter={handleChangeFilter}
         onClose={() => setOptionsVisible(false)}
       />
+
+      {isVisualAlphaMode && (
+        <AlphabetPickerModal
+          visible={alphabetPickerVisible}
+          items={alphabetIndex}
+          activeLetter={effectiveActiveLetter}
+          sortMode={visualSortMode}
+          onChangeSortMode={handleChangeSortMode}
+          onSelectEntry={handleJumpToEntry}
+          onClose={() => setAlphabetPickerVisible(false)}
+        />
+      )}
 
       <WordDetailModal
         entry={selectedEntry}
@@ -440,16 +673,18 @@ export default function DictionaryScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   listWrap: { flex: 1, position: "relative" },
+  listAnimatedWrap: { flex: 1 },
   listContent: {
     paddingHorizontal: 16,
     paddingBottom: 24,
   },
   listContentWithRail: {
-    paddingRight: 32,
+    paddingRight: 46,
   },
   quickLinksRow: {
     flexDirection: "row",
     gap: 8,
+    height: DICT_LAYOUT_HEIGHTS.quickLinks,
     paddingTop: 2,
     paddingBottom: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
@@ -471,12 +706,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingTop: 12,
+    height: DICT_LAYOUT_HEIGHTS.header,
+    paddingTop: 10,
     paddingBottom: 6,
     gap: 8,
   },
-  sectionTitle: {
+  sectionTitleGroup: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  sectionTitle: {
+    flexShrink: 1,
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
   },

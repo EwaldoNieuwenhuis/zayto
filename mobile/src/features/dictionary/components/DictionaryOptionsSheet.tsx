@@ -94,31 +94,64 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
                 onPress={() => {
                   Haptics.selectionAsync();
                   onClose();
-                  requestAnimationFrame(() => onChangeSortMode("az"));
+                  requestAnimationFrame(() => onChangeSortMode("az_nl"));
                 }}
                 accessibilityRole="button"
-                accessibilityState={{ selected: sortMode === "az" }}
+                accessibilityState={{ selected: sortMode === "az_nl" }}
                 style={[
                   styles.optionRow,
                   {
-                    backgroundColor: sortMode === "az" ? theme.primarySoft : theme.surface,
-                    borderColor: sortMode === "az" ? theme.primary : theme.border,
+                    backgroundColor:
+                      sortMode === "az_nl" ? theme.primarySoft : theme.surface,
+                    borderColor: sortMode === "az_nl" ? theme.primary : theme.border,
                   },
                 ]}
               >
                 <ArrowDownAZ
                   size={16}
-                  color={sortMode === "az" ? theme.primary : theme.textSecondary}
+                  color={sortMode === "az_nl" ? theme.primary : theme.textSecondary}
                 />
                 <View style={styles.optionTextWrap}>
                   <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>
-                    Alfabetisch (A-Z)
+                    Alfabetisch: Nederlands
                   </Text>
                   <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
-                    Met snelle A-Z sprongbalk
+                    Sorteer op Nederlandse beginletter
                   </Text>
                 </View>
-                {sortMode === "az" && <Check size={16} color={theme.primary} />}
+                {sortMode === "az_nl" && <Check size={16} color={theme.primary} />}
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  onClose();
+                  requestAnimationFrame(() => onChangeSortMode("az_surayt"));
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: sortMode === "az_surayt" }}
+                style={[
+                  styles.optionRow,
+                  {
+                    backgroundColor:
+                      sortMode === "az_surayt" ? theme.primarySoft : theme.surface,
+                    borderColor: sortMode === "az_surayt" ? theme.primary : theme.border,
+                  },
+                ]}
+              >
+                <ArrowDownAZ
+                  size={16}
+                  color={sortMode === "az_surayt" ? theme.primary : theme.textSecondary}
+                />
+                <View style={styles.optionTextWrap}>
+                  <Text style={[styles.optionTitle, { color: theme.textPrimary }]}>
+                    Alfabetisch: Surayt
+                  </Text>
+                  <Text style={[styles.optionSub, { color: theme.textSecondary }]}>
+                    Sorteer op Latijnse Surayt-beginletter
+                  </Text>
+                </View>
+                {sortMode === "az_surayt" && <Check size={16} color={theme.primary} />}
               </Pressable>
             </View>
           </View>

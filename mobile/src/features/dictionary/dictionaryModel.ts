@@ -8,7 +8,47 @@ import {
 } from "./dictionarySearch";
 
 export type DictionaryFilter = "all" | "learned";
-export type DictionarySortMode = "curriculum" | "az";
+export type DictionarySortMode = "curriculum" | "az_nl" | "az_surayt";
+
+export function isAlphabeticalSortMode(
+  mode: DictionarySortMode
+): mode is "az_nl" | "az_surayt" {
+  return mode === "az_nl" || mode === "az_surayt";
+}
+
+export const DICT_LAYOUT_HEIGHTS = {
+  quickLinks: 46,
+  header: 40,
+  wordCompact: 69,
+  wordStacked: 125,
+} as const;
+
+export interface DictionaryItemLayout {
+  length: number;
+  offset: number;
+}
+
+export interface CachedDictionaryView {
+  flatResult: DictionaryFlatResult;
+  itemLayouts: DictionaryItemLayout[];
+}
+
+/**
+ * Maps a vertical touch coordinate inside the A-Z rail to a clamped alphabet index.
+ */
+export function resolveAlphabetIndexFromY(
+  relativeY: number,
+  railHeight: number,
+  itemCount: number,
+  paddingVertical = 6
+): number {
+  if (itemCount <= 0) return -1;
+  const usableHeight = Math.max(1, railHeight - paddingVertical * 2);
+  const adjustedY = relativeY - paddingVertical;
+  const ratio = adjustedY / usableHeight;
+  const rawIndex = Math.floor(ratio * itemCount);
+  return Math.max(0, Math.min(itemCount - 1, rawIndex));
+}
 
 export interface PreparedDictionaryEntry {
   entry: DictionaryWordEntry;
@@ -16,7 +56,10 @@ export interface PreparedDictionaryEntry {
   displayLatin: string;
   isStacked: boolean;
   sortKey: string;
+  sortKeyNl: string;
   alphabetBucket: string;
+  alphabetBucketNl: string;
+  suraytInitialChar: string;
   searchIndex: DictionarySearchIndex;
   primaryNlLength: number;
 }
@@ -29,6 +72,7 @@ export type DictionaryListItem =
       title: string;
       subtitle: string;
       isActiveChapter?: boolean;
+      letter?: string;
     }
   | {
       type: "word";
@@ -38,6 +82,8 @@ export type DictionaryListItem =
 
 export interface AlphabetIndexEntry {
   letter: string;
+  displayTitle: string;
+  count: number;
   listIndex: number;
 }
 
@@ -55,13 +101,71 @@ export interface DictionaryCounts {
 export const DICTIONARY_SEARCH_EXAMPLES = ["huis", "slomo", "bayto"] as const;
 
 const SERTO_SYNONYM_SEPARATOR_RE = /[,;܆/]/;
+const LEADING_PUNCTUATION_RE = /^[\s("'«„[\]-]+/;
 
 function normalizeAsciiSortKey(raw: string): string {
   return raw
     .trim()
+    .replace(LEADING_PUNCTUATION_RE, "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+function extractRawInitialUpper(raw: string): string {
+  const cleaned = raw.trim().replace(LEADING_PUNCTUATION_RE, "");
+  return cleaned.charAt(0).toUpperCase();
+}
+
+function toAlphabetBucket(asciiKey: string): string {
+  const firstChar = asciiKey.charAt(0).toUpperCase();
+  return firstChar >= "A" && firstChar <= "Z" ? firstChar : "#";
+}
+
+function formatAlphabetSectionTitle(
+  letter: string,
+  diacritics: Set<string>
+): { displayTitle: string; headerTitle: string } {
+  if (letter === "#") {
+    return {
+      displayTitle: "Overige tekens (#)",
+      headerTitle: "Overige tekens (#)",
+    };
+  }
+  const extra = Array.from(diacritics)
+    .filter((ch) => ch !== letter && ch.length === 1)
+    .sort();
+  const displayTitle = extra.length > 0 ? `${letter} / ${extra.join(" / ")}` : letter;
+  return {
+    displayTitle,
+    headerTitle: displayTitle,
+  };
+}
+
+/**
+ * Computes O(N) prefix-sum item offsets and lengths for O(1) FlatList getItemLayout lookups.
+ */
+export function computeDictionaryItemLayouts(
+  items: DictionaryListItem[]
+): DictionaryItemLayout[] {
+  const layouts: DictionaryItemLayout[] = new Array(items.length);
+  let offset = 0;
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    let length: number;
+    if (item.type === "quick_links") {
+      length = DICT_LAYOUT_HEIGHTS.quickLinks;
+    } else if (item.type === "header") {
+      length = DICT_LAYOUT_HEIGHTS.header;
+    } else {
+      length = item.item.isStacked
+        ? DICT_LAYOUT_HEIGHTS.wordStacked
+        : DICT_LAYOUT_HEIGHTS.wordCompact;
+    }
+    layouts[i] = { length, offset };
+    offset += length;
+  }
+  return layouts;
 }
 
 function isLearnedEntry(entry: DictionaryWordEntry): boolean {
@@ -117,8 +221,10 @@ export function prepareDictionaryEntries(
     const displayLatin = cleanLatinDisplay(word.suraytLat);
     const isStacked = shouldStackSertoRow(cleanedSerto);
     const sortKey = normalizeAsciiSortKey(word.suraytLatSearch || word.suraytLat || "");
-    const firstChar = sortKey.charAt(0).toUpperCase();
-    const alphabetBucket = firstChar >= "A" && firstChar <= "Z" ? firstChar : "#";
+    const sortKeyNl = normalizeAsciiSortKey(word.translationNl || "");
+    const alphabetBucket = toAlphabetBucket(sortKey);
+    const alphabetBucketNl = toAlphabetBucket(sortKeyNl);
+    const suraytInitialChar = extractRawInitialUpper(displayLatin || word.suraytLat || "");
     const searchIndex = buildDictionarySearchIndex(word);
     const primaryNlLength = searchIndex.nlPrimary.length || word.translationNl.length;
 
@@ -128,7 +234,10 @@ export function prepareDictionaryEntries(
       displayLatin,
       isStacked,
       sortKey,
+      sortKeyNl,
       alphabetBucket,
+      alphabetBucketNl,
+      suraytInitialChar,
       searchIndex,
       primaryNlLength,
     };
@@ -235,23 +344,39 @@ export function buildDictionaryFlatItems(
     items.push({ type: "quick_links", key: "quick_links" });
   }
 
-  if (sortMode === "az") {
+  if (isAlphabeticalSortMode(sortMode)) {
+    const isDutch = sortMode === "az_nl";
+
     const sorted = entries.slice().sort((a, b) => {
+      const keyA = isDutch ? a.sortKeyNl : a.sortKey;
+      const keyB = isDutch ? b.sortKeyNl : b.sortKey;
+      if (keyA < keyB) return -1;
+      if (keyA > keyB) return 1;
       if (a.sortKey < b.sortKey) return -1;
       if (a.sortKey > b.sortKey) return 1;
       return 0;
     });
 
     const groups = new Map<string, PreparedDictionaryEntry[]>();
+    const diacriticsByBucket = new Map<string, Set<string>>();
     for (let i = 0; i < sorted.length; i += 1) {
       const item = sorted[i];
-      const bucket = item.alphabetBucket;
+      const bucket = isDutch ? item.alphabetBucketNl : item.alphabetBucket;
       let list = groups.get(bucket);
       if (!list) {
         list = [];
         groups.set(bucket, list);
       }
       list.push(item);
+
+      if (!isDutch && bucket !== "#" && item.suraytInitialChar && item.suraytInitialChar !== bucket) {
+        let diagSet = diacriticsByBucket.get(bucket);
+        if (!diagSet) {
+          diagSet = new Set<string>();
+          diacriticsByBucket.set(bucket, diagSet);
+        }
+        diagSet.add(item.suraytInitialChar);
+      }
     }
 
     const orderedBuckets = Array.from(groups.keys()).sort((a, b) => {
@@ -264,15 +389,26 @@ export function buildDictionaryFlatItems(
       const letter = orderedBuckets[b];
       const bucketItems = groups.get(letter)!;
       const headerIdx = items.length;
+      const diacritics = diacriticsByBucket.get(letter) ?? new Set<string>();
+      const { displayTitle, headerTitle } = formatAlphabetSectionTitle(
+        letter,
+        diacritics
+      );
       stickyHeaderIndices.push(headerIdx);
       if (letter.length === 1) {
-        alphabetIndex.push({ letter, listIndex: headerIdx });
+        alphabetIndex.push({
+          letter,
+          displayTitle,
+          count: bucketItems.length,
+          listIndex: headerIdx,
+        });
       }
       items.push({
         type: "header",
-        key: `az_${letter}`,
-        title: letter,
+        key: `${sortMode}_${letter}`,
+        title: headerTitle,
         subtitle: formatWordCountLabel(bucketItems.length),
+        letter,
       });
       for (let j = 0; j < bucketItems.length; j += 1) {
         const prepared = bucketItems[j];
@@ -366,6 +502,28 @@ export function buildDictionaryFlatItems(
   }
 
   return { items, stickyHeaderIndices, alphabetIndex };
+}
+
+/**
+ * Builds both the flattened dictionary items and their deterministic O(1) FlatList
+ * layout offsets in a single pass so sort modes can be cached with zero recomputation.
+ */
+export function buildCachedDictionaryView(
+  entries: PreparedDictionaryEntry[],
+  sortMode: DictionarySortMode,
+  activeLessonOrderIndex: number | null,
+  includeQuickLinks: boolean,
+  isSearching = false
+): CachedDictionaryView {
+  const flatResult = buildDictionaryFlatItems(
+    entries,
+    sortMode,
+    activeLessonOrderIndex,
+    includeQuickLinks,
+    isSearching
+  );
+  const itemLayouts = computeDictionaryItemLayouts(flatResult.items);
+  return { flatResult, itemLayouts };
 }
 
 /**

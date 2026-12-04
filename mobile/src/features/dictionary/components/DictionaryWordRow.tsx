@@ -11,6 +11,7 @@ const SERTO_ROW_STYLE = getSertoTextStyle("sm", false);
 interface DictionaryWordRowProps {
   item: PreparedDictionaryEntry;
   theme: SuryoyeTheme;
+  primaryLanguage?: "nl" | "surayt";
   onPressRow: (entry: DictionaryWordEntry) => void;
   onPressAudio: (entry: DictionaryWordEntry) => void;
 }
@@ -22,9 +23,11 @@ interface DictionaryWordRowProps {
  * never truncates with ellipses.
  */
 export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
-  ({ item, theme, onPressRow, onPressAudio }) => {
+  ({ item, theme, primaryLanguage = "nl", onPressRow, onPressAudio }) => {
     const { entry, displaySerto, displayLatin, isStacked } = item;
     const { word, learningState } = entry;
+    const primaryText = primaryLanguage === "surayt" ? displayLatin : word.translationNl;
+    const secondaryText = primaryLanguage === "surayt" ? word.translationNl : displayLatin;
 
     const statusBarColor =
       learningState === "mastered"
@@ -37,9 +40,10 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
       <Pressable
         onPress={() => onPressRow(entry)}
         accessibilityRole="button"
-        accessibilityLabel={`${word.translationNl}, ${displayLatin}`}
+        accessibilityLabel={`${primaryText}, ${secondaryText}`}
         style={({ pressed }) => [
           styles.rowCard,
+          isStacked ? styles.rowCardStacked : styles.rowCardCompact,
           {
             backgroundColor: theme.surfaceElevated,
             borderColor: theme.border,
@@ -52,10 +56,10 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
         {isStacked ? (
           <View style={styles.stackedContent}>
             <Text style={[styles.primaryNl, { color: theme.textPrimary }]} numberOfLines={2}>
-              {word.translationNl}
+              {primaryText}
             </Text>
             <Text style={[styles.secondaryLat, { color: theme.textSecondary }]} numberOfLines={2}>
-              {displayLatin}
+              {secondaryText}
             </Text>
             {displaySerto.length > 0 && (
               <Text style={[SERTO_ROW_STYLE, styles.sertoStacked, { color: theme.textPrimary }]}>
@@ -67,10 +71,10 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
           <View style={styles.twoColContent}>
             <View style={styles.leftCol}>
               <Text style={[styles.primaryNl, { color: theme.textPrimary }]} numberOfLines={1}>
-                {word.translationNl}
+                {primaryText}
               </Text>
               <Text style={[styles.secondaryLat, { color: theme.textSecondary }]} numberOfLines={1}>
-                {displayLatin}
+                {secondaryText}
               </Text>
             </View>
 
@@ -125,6 +129,12 @@ const styles = StyleSheet.create({
     paddingRight: 10,
     paddingLeft: 12,
     overflow: "hidden",
+  },
+  rowCardCompact: {
+    height: 62,
+  },
+  rowCardStacked: {
+    minHeight: 118,
   },
   statusAccent: {
     position: "absolute",
