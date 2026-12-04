@@ -19,10 +19,7 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import {
-  type AlphabetIndexEntry,
-  resolveAlphabetIndexFromY,
-} from "../dictionaryModel";
+import { type AlphabetIndexEntry, resolveAlphabetIndexFromY } from "../dictionaryModel";
 
 export { resolveAlphabetIndexFromY };
 
@@ -216,10 +213,7 @@ export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
                   ]}
                 >
                   <Text
-                    style={[
-                      styles.letterText,
-                      { color: isSelected ? "#FFFFFF" : theme.primary },
-                    ]}
+                    style={[styles.letterText, { color: isSelected ? "#FFFFFF" : theme.primary }]}
                   >
                     {item.letter}
                   </Text>

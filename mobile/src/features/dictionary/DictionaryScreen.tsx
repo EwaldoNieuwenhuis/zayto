@@ -1,12 +1,5 @@
 import React, { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  FlatList,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -16,13 +9,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import {
-  BookText,
-  ChevronDown,
-  Languages,
-  RotateCcw,
-  ScrollText,
-} from "lucide-react-native";
+import { BookText, ChevronDown, Languages, RotateCcw, ScrollText } from "lucide-react-native";
 import {
   lessonRepository,
   studyContentRepository,
@@ -382,7 +369,7 @@ export default function DictionaryScreen() {
 
   const viewabilityConfigRef = useRef({ itemVisiblePercentThreshold: 10 });
   const handleViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: Array<{ item: DictionaryListItem }> }) => {
+    ({ viewableItems }: { viewableItems: { item: DictionaryListItem }[] }) => {
       if (isModeTransitioningRef.current) return;
       const mode = sortModeRef.current;
       if (!isAlphabeticalSortMode(mode) || viewableItems.length === 0) return;
@@ -484,10 +471,7 @@ export default function DictionaryScreen() {
               ]}
             >
               <View style={styles.sectionTitleGroup}>
-                <Text
-                  style={[styles.sectionTitle, { color: theme.primary }]}
-                  numberOfLines={1}
-                >
+                <Text style={[styles.sectionTitle, { color: theme.primary }]} numberOfLines={1}>
                   {item.title}
                 </Text>
                 <ChevronDown size={14} color={theme.primary} />
@@ -538,9 +522,7 @@ export default function DictionaryScreen() {
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
-        <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-          Geen woorden gevonden
-        </Text>
+        <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>Geen woorden gevonden</Text>
         <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
           Probeer een andere zoekterm in het Nederlands, Latijn of Serto.
         </Text>

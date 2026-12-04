@@ -312,7 +312,12 @@ async function syncBundledContentIfNeeded(): Promise<void> {
             db.runSync(
               `INSERT OR REPLACE INTO lesson_words (lesson_id, word_id, source_section, context_translation_nl)
                VALUES (?, ?, ?, ?)`,
-              [lw.lesson_id, lw.word_id, lw.source_section ?? null, lw.context_translation_nl ?? null]
+              [
+                lw.lesson_id,
+                lw.word_id,
+                lw.source_section ?? null,
+                lw.context_translation_nl ?? null,
+              ]
             );
           }
         }

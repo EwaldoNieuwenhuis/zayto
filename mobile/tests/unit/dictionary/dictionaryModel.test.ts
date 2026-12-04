@@ -17,10 +17,7 @@ import {
 } from "../../../src/features/dictionary/dictionaryModel";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
-function makeEntry(
-  idx: number,
-  overrides: Partial<DictionaryWordEntry> = {}
-): DictionaryWordEntry {
+function makeEntry(idx: number, overrides: Partial<DictionaryWordEntry> = {}): DictionaryWordEntry {
   const baseWord = SAMPLE_WORDS[idx % SAMPLE_WORDS.length];
   return {
     word: {
@@ -290,16 +287,28 @@ describe("dictionaryModel", () => {
 
   test("derives honest Dutch word types and CEFR context labels", () => {
     expect(
-      formatWordTypeNl({ partOfSpeech: "verb", suraytLat: "ḥoze", gender: null, pluralLat: null }, false)
+      formatWordTypeNl(
+        { partOfSpeech: "verb", suraytLat: "ḥoze", gender: null, pluralLat: null },
+        false
+      )
     ).toBe("Werkwoord");
     expect(
-      formatWordTypeNl({ partOfSpeech: "noun", suraytLat: "gëd mëfṣoḥina", gender: null, pluralLat: null }, false)
+      formatWordTypeNl(
+        { partOfSpeech: "noun", suraytLat: "gëd mëfṣoḥina", gender: null, pluralLat: null },
+        false
+      )
     ).toBe("Uitdrukking");
     expect(
-      formatWordTypeNl({ partOfSpeech: "noun", suraytLat: "bayto", gender: "m", pluralLat: "bote" }, false)
+      formatWordTypeNl(
+        { partOfSpeech: "noun", suraytLat: "bayto", gender: "m", pluralLat: "bote" },
+        false
+      )
     ).toBe("Zelfstandig naamwoord");
     expect(
-      formatWordTypeNl({ partOfSpeech: "noun", suraytLat: "towo", gender: null, pluralLat: null }, false)
+      formatWordTypeNl(
+        { partOfSpeech: "noun", suraytLat: "towo", gender: null, pluralLat: null },
+        false
+      )
     ).toBeNull();
 
     expect(formatCefrContextNl("A2", "A1")).toBe("A2 (boven jouw niveau A1)");

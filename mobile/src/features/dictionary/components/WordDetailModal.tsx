@@ -169,10 +169,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 ]}
               >
                 <ArrowLeft size={13} color={theme.primary} />
-                <Text
-                  style={[styles.backPillText, { color: theme.primary }]}
-                  numberOfLines={1}
-                >
+                <Text style={[styles.backPillText, { color: theme.primary }]} numberOfLines={1}>
                   Terug naar {previousEntry.word.translationNl}
                 </Text>
               </Pressable>
@@ -187,12 +184,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               {Boolean(word.audioUrl || word.audioAltUrl) && (
                 <Pressable
                   onPress={() => {
-                    suraytAudio.togglePronunciation(
-                      word.id,
-                      word.audioUrl,
-                      1.0,
-                      word.audioAltUrl
-                    );
+                    suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
                   }}
                   style={[
                     styles.audioBtn,
@@ -259,7 +251,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               {wordTypeLabel && (
                 <View style={styles.metaLine}>
                   <Text style={[styles.metaKey, { color: theme.textMuted }]}>Type</Text>
-                  <Text style={[styles.metaVal, { color: theme.textPrimary }]}>{wordTypeLabel}</Text>
+                  <Text style={[styles.metaVal, { color: theme.textPrimary }]}>
+                    {wordTypeLabel}
+                  </Text>
                 </View>
               )}
 
@@ -300,7 +294,10 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               <View style={styles.metaLine}>
                 <Text style={[styles.metaKey, { color: theme.textMuted }]}>Niveau</Text>
                 <Text
-                  style={[styles.metaVal, { color: theme.textPrimary, flex: 1, textAlign: "right" }]}
+                  style={[
+                    styles.metaVal,
+                    { color: theme.textPrimary, flex: 1, textAlign: "right" },
+                  ]}
                 >
                   {cefrLabel}
                 </Text>

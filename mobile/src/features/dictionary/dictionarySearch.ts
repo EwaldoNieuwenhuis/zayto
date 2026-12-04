@@ -56,10 +56,7 @@ export function normalizeSearchText(raw?: string | null): string {
  */
 export function normalizeSertoSearch(raw?: string | null): string {
   if (!raw) return "";
-  return cleanSertoDisplay(raw)
-    .replace(SYRIAC_DIACRITICS_RE, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return cleanSertoDisplay(raw).replace(SYRIAC_DIACRITICS_RE, "").replace(/\s+/g, " ").trim();
 }
 
 function dedupe(values: string[]): string[] {
@@ -129,10 +126,7 @@ export function buildDictionarySearchIndex(word: WordRow): DictionarySearchIndex
       .map((part) => normalizeSearchText(part))
       .filter((part) => part.length > 0)
   );
-  const latTokens = dedupe([
-    ...tokenizeLatin(latPrimary),
-    ...tokenizeLatin(latSearchNormalized),
-  ]);
+  const latTokens = dedupe([...tokenizeLatin(latPrimary), ...tokenizeLatin(latSearchNormalized)]);
 
   const rawSerto = word.suraytSertoUnvocalized || word.suraytSerto || "";
   const sertoFull = normalizeSertoSearch(rawSerto);
@@ -220,7 +214,10 @@ export function scoreDictionarySearchIndex(
     if (hasExact(index.sertoTokens, q)) return 95;
     if (hasPrefix(index.sertoVariants, q)) return 80;
     if (hasPrefix(index.sertoTokens, q)) return 70;
-    if (parsed.sertoTokens.length >= 2 && allTokensMatchPrefix(parsed.sertoTokens, index.sertoTokens)) {
+    if (
+      parsed.sertoTokens.length >= 2 &&
+      allTokensMatchPrefix(parsed.sertoTokens, index.sertoTokens)
+    ) {
       return 60;
     }
     if (q.length >= 2 && index.sertoFull.includes(q)) return 30;
@@ -349,7 +346,12 @@ export function rankSearchMatches<T>(
     }
   }
 
-  if (scored.length === 0 && !parsed.hasSyriac && parsed.latinTokens.length === 1 && parsed.latin.length >= 4) {
+  if (
+    scored.length === 0 &&
+    !parsed.hasSyriac &&
+    parsed.latinTokens.length === 1 &&
+    parsed.latin.length >= 4
+  ) {
     for (let i = 0; i < items.length; i += 1) {
       const item = items[i];
       const fallbackScore = scoreTypoFallback(getIndex(item), parsed);

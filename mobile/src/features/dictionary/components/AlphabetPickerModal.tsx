@@ -61,7 +61,12 @@ export const AlphabetPickerModal: React.FC<AlphabetPickerModalProps> = ({
             </Pressable>
           </View>
 
-          <View style={[styles.langToggleRow, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <View
+            style={[
+              styles.langToggleRow,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
             <Pressable
               onPress={() => {
                 Haptics.selectionAsync();
@@ -69,10 +74,7 @@ export const AlphabetPickerModal: React.FC<AlphabetPickerModalProps> = ({
               }}
               accessibilityRole="button"
               accessibilityState={{ selected: sortMode === "az_nl" }}
-              style={[
-                styles.langBtn,
-                sortMode === "az_nl" && { backgroundColor: theme.primary },
-              ]}
+              style={[styles.langBtn, sortMode === "az_nl" && { backgroundColor: theme.primary }]}
             >
               <Text
                 style={[

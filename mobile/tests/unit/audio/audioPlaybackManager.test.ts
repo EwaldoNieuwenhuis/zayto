@@ -29,7 +29,9 @@ describe("SuraytAudioManager playback state and race-condition safety", () => {
     const manager = new SuraytAudioManager();
     const statuses: string[] = [];
     const unsubscribe = manager.subscribe(() => {
-      statuses.push(`${manager.getPlaybackState().status}:${manager.getPlaybackState().activeItemId}`);
+      statuses.push(
+        `${manager.getPlaybackState().status}:${manager.getPlaybackState().activeItemId}`
+      );
     });
 
     const ok = await manager.playPronunciation("w_1", "https://textbook.surayt.com/ok1.mp3");

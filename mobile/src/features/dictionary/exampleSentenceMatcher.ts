@@ -49,7 +49,10 @@ function extractVariantTokenLists(rawTarget: string, mode: "latin" | "serto"): s
   return lists;
 }
 
-function tokenizeParts(text: string, mode: "latin" | "serto"): {
+function tokenizeParts(
+  text: string,
+  mode: "latin" | "serto"
+): {
   parts: string[];
   tokens: IndexedToken[];
 } {
@@ -71,8 +74,8 @@ function tokenizeParts(text: string, mode: "latin" | "serto"): {
 function findMatchedPartRanges(
   tokens: IndexedToken[],
   variantLists: string[][]
-): Array<[number, number]> {
-  const ranges: Array<[number, number]> = [];
+): [number, number][] {
+  const ranges: [number, number][] = [];
   if (tokens.length === 0 || variantLists.length === 0) return ranges;
 
   // Prefer longer variants first so multi-word expressions highlight cleanly
@@ -153,11 +156,11 @@ export function isMeaningfulExampleSentence(
  * transliteration or unvocalized Serto.
  */
 export function sentenceContainsWord(
-  sentence: Pick<SentenceRow, "suraytLat" | "suraytSerto" | "suraytSertoUnvocalized" | "translationNl">,
-  word: Pick<
-    WordRow,
-    "suraytLat" | "suraytLatSearch" | "suraytSerto" | "suraytSertoUnvocalized"
-  > &
+  sentence: Pick<
+    SentenceRow,
+    "suraytLat" | "suraytSerto" | "suraytSertoUnvocalized" | "translationNl"
+  >,
+  word: Pick<WordRow, "suraytLat" | "suraytLatSearch" | "suraytSerto" | "suraytSertoUnvocalized"> &
     Partial<Pick<WordRow, "pluralLat" | "pluralSerto">>
 ): boolean {
   if (!isMeaningfulExampleSentence(sentence, word)) {

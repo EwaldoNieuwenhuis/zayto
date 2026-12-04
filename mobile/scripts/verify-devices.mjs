@@ -58,13 +58,22 @@ function parseArgs(argv) {
       printHelp();
       process.exit(0);
     } else if (arg === "--platforms") {
-      opts.platforms = (argv[++i] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+      opts.platforms = (argv[++i] ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
     } else if (arg === "--devices") {
-      opts.devices = (argv[++i] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+      opts.devices = (argv[++i] ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
     } else if (arg === "--all-android") {
       opts.devices = ["small-phone", "phone", "large-phone", "tablet"];
     } else if (arg === "--routes") {
-      opts.routes = (argv[++i] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+      opts.routes = (argv[++i] ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
     } else if (arg === "--mode") {
       const val = argv[++i];
       if (val !== "expo-go" && val !== "dev-client") {
@@ -161,7 +170,9 @@ async function main() {
   console.log(`\nVerification report written to: ${reportPath}`);
   for (const r of results) {
     const label = r.device ? `${r.platform}:${r.device}` : r.platform;
-    console.log(`  - [${r.status}] ${label}${r.reason ? ` (${r.reason})` : ""}${r.error ? ` (${r.error})` : ""}`);
+    console.log(
+      `  - [${r.status}] ${label}${r.reason ? ` (${r.reason})` : ""}${r.error ? ` (${r.error})` : ""}`
+    );
     if (r.warnings?.length) {
       for (const w of r.warnings) console.log(`      warning: ${w}`);
     }

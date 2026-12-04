@@ -14,7 +14,12 @@ interface WordDetailExpressionCardProps {
   expressionEntry: DictionaryWordEntry;
   targetWord: Pick<
     WordRow,
-    "suraytLat" | "suraytLatSearch" | "suraytSerto" | "suraytSertoUnvocalized" | "pluralLat" | "pluralSerto"
+    | "suraytLat"
+    | "suraytLatSearch"
+    | "suraytSerto"
+    | "suraytSertoUnvocalized"
+    | "pluralLat"
+    | "pluralSerto"
   >;
   theme: SuryoyeTheme;
   audioState: AudioPlaybackSnapshot;
@@ -49,7 +54,12 @@ export const WordDetailExpressionCard: React.FC<WordDetailExpressionCardProps> =
       "serto",
       targetWord.pluralSerto
     );
-  }, [cleanedSerto, targetWord.suraytSerto, targetWord.suraytSertoUnvocalized, targetWord.pluralSerto]);
+  }, [
+    cleanedSerto,
+    targetWord.suraytSerto,
+    targetWord.suraytSertoUnvocalized,
+    targetWord.pluralSerto,
+  ]);
 
   const latinDisplay = useMemo(() => cleanLatinDisplay(word.suraytLat), [word.suraytLat]);
   const latinSegments = useMemo(

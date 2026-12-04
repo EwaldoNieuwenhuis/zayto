@@ -28,15 +28,24 @@ function sshExec(cfg, remoteCmd, timeout = 30000) {
       cfg.target,
       remoteCmd,
     ],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout },
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout }
   );
 }
 
 function scpPull(cfg, remotePath, localPath) {
   execFileSync(
     "scp",
-    ["-P", cfg.port, "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", `${cfg.target}:${remotePath}`, localPath],
-    { stdio: ["ignore", "pipe", "pipe"], timeout: 30000 },
+    [
+      "-P",
+      cfg.port,
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=5",
+      `${cfg.target}:${remotePath}`,
+      localPath,
+    ],
+    { stdio: ["ignore", "pipe", "pipe"], timeout: 30000 }
   );
 }
 
@@ -145,11 +154,19 @@ export async function runIosVerification({
       let maestro = null;
       if (flowPath) {
         const remoteFlow = `/tmp/zayto-verify/${path.basename(flowPath)}`;
-        execFileSync("scp", ["-P", cfg.port, "-o", "BatchMode=yes", flowPath, `${cfg.target}:${remoteFlow}`], {
-          stdio: "ignore",
-        });
+        execFileSync(
+          "scp",
+          ["-P", cfg.port, "-o", "BatchMode=yes", flowPath, `${cfg.target}:${remoteFlow}`],
+          {
+            stdio: "ignore",
+          }
+        );
         try {
-          sshExec(cfg, `command -v maestro >/dev/null && maestro test --udid ${sim.udid} "${remoteFlow}"`, 180000);
+          sshExec(
+            cfg,
+            `command -v maestro >/dev/null && maestro test --udid ${sim.udid} "${remoteFlow}"`,
+            180000
+          );
           maestro = { ran: true };
         } catch {
           maestro = { ran: false, note: "Maestro not installed on macOS host or flow failed." };

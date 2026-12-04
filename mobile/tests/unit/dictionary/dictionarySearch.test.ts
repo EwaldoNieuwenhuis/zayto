@@ -162,9 +162,7 @@ describe("dictionarySearch", () => {
   });
 
   test("ranks exact match ahead of compound substring matches for 4+ char queries", () => {
-    const huisIds = filterPreparedEntries(catalog, "huis", "all").map(
-      (item) => item.entry.word.id
-    );
+    const huisIds = filterPreparedEntries(catalog, "huis", "all").map((item) => item.entry.word.id);
     expect(huisIds).toEqual(["w_bayto", "w_ziekenhuis"]);
   });
 

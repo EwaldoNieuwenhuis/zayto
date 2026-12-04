@@ -405,8 +405,7 @@ class SuraytDatabaseBuilder:
             )
 
         lesson_order_map: dict[str, int] = {
-            lesson["id"]: int(lesson.get("order_index", 9999))
-            for lesson in data.get("lessons", [])
+            lesson["id"]: int(lesson.get("order_index", 9999)) for lesson in data.get("lessons", [])
         }
 
         # 2. Deduplicate canonical lemmas and UPSERT Words, lesson_words, and Conjugations
@@ -447,11 +446,15 @@ class SuraytDatabaseBuilder:
 
             # Merge richest attributes across all lesson occurrences of this lemma
             best_gender = next((w.get("gender") for w in group if w.get("gender")), None)
-            best_plural_lat = next((w.get("plural_lat") for w in group if w.get("plural_lat")), None)
+            best_plural_lat = next(
+                (w.get("plural_lat") for w in group if w.get("plural_lat")), None
+            )
             best_plural_serto = next(
                 (w.get("plural_serto") for w in group if w.get("plural_serto")), None
             )
-            best_root = next((w.get("root_radicals") for w in group if w.get("root_radicals")), None)
+            best_root = next(
+                (w.get("root_radicals") for w in group if w.get("root_radicals")), None
+            )
             best_audio_word = next(
                 (w for w in group if int(w.get("audio_verified", 0)) == 1 and w.get("audio_url")),
                 next((w for w in group if w.get("audio_url") or w.get("audio_alt_url")), primary),
@@ -459,7 +462,11 @@ class SuraytDatabaseBuilder:
 
             # Pick the richest Dutch gloss without creating apostrophe-variant duplicates
             def _norm_gloss(text: str) -> str:
-                return re.sub(r"\s+", " ", text.replace("\u2019", "'").replace("\u2018", "'")).strip().lower()
+                return (
+                    re.sub(r"\s+", " ", text.replace("\u2019", "'").replace("\u2018", "'"))
+                    .strip()
+                    .lower()
+                )
 
             nl_candidates = [
                 (w.get("translations", {}).get("nl") or "").strip()
@@ -545,11 +552,7 @@ class SuraytDatabaseBuilder:
                 occ_lesson_id = occ.get("lesson_id")
                 if occ_lesson_id:
                     occ_nl = (occ.get("translations", {}).get("nl") or "").strip()
-                    context_nl = (
-                        occ_nl
-                        if occ_nl and _norm_gloss(occ_nl) != best_nl_norm
-                        else None
-                    )
+                    context_nl = occ_nl if occ_nl and _norm_gloss(occ_nl) != best_nl_norm else None
                     cursor.execute(
                         """
                         INSERT INTO lesson_words (lesson_id, word_id, source_section, context_translation_nl)

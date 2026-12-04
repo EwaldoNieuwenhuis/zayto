@@ -313,9 +313,7 @@ export function buildWordDetailContext(
   candidateSentences: SentenceRow[]
 ): BuiltWordContext {
   const componentWords = findComponentWords(word, catalog, 4);
-  const expressions = isMultiWordEntry(word)
-    ? []
-    : findExpressionsContainingWord(word, catalog, 6);
+  const expressions = isMultiWordEntry(word) ? [] : findExpressionsContainingWord(word, catalog, 6);
 
   const excludeIds = new Set<string>([word.id]);
   for (const c of componentWords) excludeIds.add(c.word.id);

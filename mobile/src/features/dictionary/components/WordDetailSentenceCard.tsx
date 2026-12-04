@@ -12,7 +12,12 @@ interface WordDetailSentenceCardProps {
   sentence: SentenceRow;
   word: Pick<
     WordRow,
-    "suraytLat" | "suraytLatSearch" | "suraytSerto" | "suraytSertoUnvocalized" | "pluralLat" | "pluralSerto"
+    | "suraytLat"
+    | "suraytLatSearch"
+    | "suraytSerto"
+    | "suraytSertoUnvocalized"
+    | "pluralLat"
+    | "pluralSerto"
   >;
   theme: SuryoyeTheme;
   audioState: AudioPlaybackSnapshot;
@@ -68,10 +73,7 @@ export const WordDetailSentenceCard: React.FC<WordDetailSentenceCardProps> = ({
 
   return (
     <View
-      style={[
-        styles.sentenceCard,
-        { backgroundColor: theme.surface, borderColor: theme.border },
-      ]}
+      style={[styles.sentenceCard, { backgroundColor: theme.surface, borderColor: theme.border }]}
     >
       <View style={styles.sentenceTextWrap}>
         {sertoSegments.length > 0 && (

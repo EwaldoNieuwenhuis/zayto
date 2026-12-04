@@ -69,8 +69,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
                 style={[
                   styles.optionRow,
                   {
-                    backgroundColor:
-                      sortMode === "curriculum" ? theme.primarySoft : theme.surface,
+                    backgroundColor: sortMode === "curriculum" ? theme.primarySoft : theme.surface,
                     borderColor: sortMode === "curriculum" ? theme.primary : theme.border,
                   },
                 ]}
@@ -101,8 +100,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
                 style={[
                   styles.optionRow,
                   {
-                    backgroundColor:
-                      sortMode === "az_nl" ? theme.primarySoft : theme.surface,
+                    backgroundColor: sortMode === "az_nl" ? theme.primarySoft : theme.surface,
                     borderColor: sortMode === "az_nl" ? theme.primary : theme.border,
                   },
                 ]}
@@ -133,8 +131,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
                 style={[
                   styles.optionRow,
                   {
-                    backgroundColor:
-                      sortMode === "az_surayt" ? theme.primarySoft : theme.surface,
+                    backgroundColor: sortMode === "az_surayt" ? theme.primarySoft : theme.surface,
                     borderColor: sortMode === "az_surayt" ? theme.primary : theme.border,
                   },
                 ]}
@@ -172,8 +169,7 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
                 style={[
                   styles.optionRow,
                   {
-                    backgroundColor:
-                      activeFilter === "learned" ? theme.primarySoft : theme.surface,
+                    backgroundColor: activeFilter === "learned" ? theme.primarySoft : theme.surface,
                     borderColor: activeFilter === "learned" ? theme.primary : theme.border,
                   },
                 ]}

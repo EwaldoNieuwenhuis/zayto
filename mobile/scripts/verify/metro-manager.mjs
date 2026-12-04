@@ -65,7 +65,13 @@ export async function ensureMetro({
     return { startedByUs: false, port, stop: async () => {} };
   }
 
-  const args = ["expo", "start", hostType === "lan" ? "--lan" : "--localhost", "--port", String(port)];
+  const args = [
+    "expo",
+    "start",
+    hostType === "lan" ? "--lan" : "--localhost",
+    "--port",
+    String(port),
+  ];
   if (mode === "dev-client") {
     args.push("--dev-client");
   }

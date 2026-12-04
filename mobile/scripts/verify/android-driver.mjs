@@ -97,13 +97,20 @@ async function bootOrReuseAvd(sdk, avdName, { headless = true, timeoutMs = 12000
     }
     if (!serial) {
       const current = listRunningEmulators(sdk.adb);
-      serial = current.find((s) => !before.has(s) && getAvdNameForSerial(sdk.adb, s) === avdName)
-        ?? current.find((s) => !before.has(s))
-        ?? null;
+      serial =
+        current.find((s) => !before.has(s) && getAvdNameForSerial(sdk.adb, s) === avdName) ??
+        current.find((s) => !before.has(s)) ??
+        null;
     }
     if (serial) {
       try {
-        const booted = runAdb(sdk.adb, ["-s", serial, "shell", "getprop", "sys.boot_completed"]).trim();
+        const booted = runAdb(sdk.adb, [
+          "-s",
+          serial,
+          "shell",
+          "getprop",
+          "sys.boot_completed",
+        ]).trim();
         if (booted === "1") {
           console.log(`[android] ${avdName} booted on ${serial}`);
           return { serial, startedByUs: true, child };
@@ -146,7 +153,14 @@ async function dismissTransientOverlays(adb, serial) {
   let dismissedAny = false;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      runAdb(adb, ["-s", serial, "shell", "uiautomator", "dump", "/sdcard/zayto_overlay_check.xml"]);
+      runAdb(adb, [
+        "-s",
+        serial,
+        "shell",
+        "uiautomator",
+        "dump",
+        "/sdcard/zayto_overlay_check.xml",
+      ]);
       const xml = runAdb(adb, ["-s", serial, "shell", "cat", "/sdcard/zayto_overlay_check.xml"]);
       const button = findButtonCenterInXml(xml, ["Got it", "Continue"]);
       if (button) {
@@ -155,7 +169,10 @@ async function dismissTransientOverlays(adb, serial) {
         await sleep(800);
         continue;
       }
-      if (xml.includes("Open React Native dev menu") || xml.includes("Toggle performance monitor")) {
+      if (
+        xml.includes("Open React Native dev menu") ||
+        xml.includes("Toggle performance monitor")
+      ) {
         runAdb(adb, ["-s", serial, "shell", "input", "keyevent", "KEYCODE_BACK"]);
         dismissedAny = true;
         await sleep(800);
@@ -176,7 +193,10 @@ function sanitizeRouteName(route) {
 
 function tryRunMaestro(serial, flowPath, outDir) {
   try {
-    execFileSync("maestro", ["--version"], { stdio: "ignore", shell: process.platform === "win32" });
+    execFileSync("maestro", ["--version"], {
+      stdio: "ignore",
+      shell: process.platform === "win32",
+    });
   } catch {
     return { ran: false, note: "Maestro CLI not installed on PATH; skipped YAML flow." };
   }
@@ -204,7 +224,13 @@ export async function runAndroidVerification({
 }) {
   const sdk = resolveAndroidSdk();
   if (!sdk) {
-    return [{ platform: "android", status: "skipped", reason: "Android SDK not found (set ANDROID_HOME)." }];
+    return [
+      {
+        platform: "android",
+        status: "skipped",
+        reason: "Android SDK not found (set ANDROID_HOME).",
+      },
+    ];
   }
 
   const results = [];
@@ -239,7 +265,7 @@ export async function runAndroidVerification({
           `Package ${expectedPkg} is not installed on ${avdName}. ` +
             (mode === "expo-go"
               ? "Run 'npx expo start --android' once with the emulator open to install Expo Go."
-              : "Run 'npm run android' once to install the Zayto dev-client build."),
+              : "Run 'npm run android' once to install the Zayto dev-client build.")
         );
       }
 
@@ -248,7 +274,17 @@ export async function runAndroidVerification({
         const route = routes[idx];
         const url = buildRouteUrl({ mode, host: "127.0.0.1", port, route });
         if (pkgInstalled) {
-          runAdb(sdk.adb, ["-s", serial, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", url]);
+          runAdb(sdk.adb, [
+            "-s",
+            serial,
+            "shell",
+            "am",
+            "start",
+            "-a",
+            "android.intent.action.VIEW",
+            "-d",
+            url,
+          ]);
           await sleep(idx === 0 ? initialWaitMs : waitMs);
           if (await dismissTransientOverlays(sdk.adb, serial)) {
             await sleep(600);
@@ -256,7 +292,9 @@ export async function runAndroidVerification({
         }
         const fileBase = sanitizeRouteName(route);
         const pngPath = path.join(targetDir, `${fileBase}.png`);
-        const pngBuffer = runAdb(sdk.adb, ["-s", serial, "exec-out", "screencap", "-p"], { binary: true });
+        const pngBuffer = runAdb(sdk.adb, ["-s", serial, "exec-out", "screencap", "-p"], {
+          binary: true,
+        });
         fs.writeFileSync(pngPath, pngBuffer);
         screenshots.push({ route, url, screenshot: pngPath });
 
@@ -276,7 +314,15 @@ export async function runAndroidVerification({
         maestro = tryRunMaestro(serial, flowPath, targetDir);
       }
 
-      const logcat = runAdb(sdk.adb, ["-s", serial, "logcat", "-d", "ReactNativeJS:E", "AndroidRuntime:E", "*:S"]);
+      const logcat = runAdb(sdk.adb, [
+        "-s",
+        serial,
+        "logcat",
+        "-d",
+        "ReactNativeJS:E",
+        "AndroidRuntime:E",
+        "*:S",
+      ]);
       if (logcat.trim().length > 0) {
         fs.writeFileSync(path.join(targetDir, "errors.log"), logcat, "utf8");
       }
