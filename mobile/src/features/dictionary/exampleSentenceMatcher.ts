@@ -99,29 +99,75 @@ function findMatchedPartRanges(
   return ranges;
 }
 
+const NUMBERED_LIST_PREFIX_RE = /^\d+\.\s/;
+
 /**
  * Returns true only when a sentence has a non-empty Dutch translation,
  * filtering out untranslated lesson headings.
  */
 export function hasValidDutchTranslation(sentence: Pick<SentenceRow, "translationNl">): boolean {
-  return Boolean(sentence.translationNl && sentence.translationNl.trim().length > 0);
+  const trimmed = (sentence.translationNl ?? "").trim();
+  return trimmed.length > 0 && trimmed.toLowerCase() !== "schule";
 }
 
 /**
- * Returns true only when the sentence contains the dictionary word on whole-word
- * boundaries in either Latin transliteration or unvocalized Serto.
+ * Returns true only when a sentence represents genuine multi-word usage context
+ * rather than a single-word heading, numbered vocabulary list item, or tautological
+ * repetition of the target headword itself.
+ */
+export function isMeaningfulExampleSentence(
+  sentence: Pick<SentenceRow, "suraytLat" | "translationNl">,
+  word: Pick<WordRow, "suraytLat" | "suraytLatSearch">
+): boolean {
+  if (!hasValidDutchTranslation(sentence)) {
+    return false;
+  }
+
+  const trimmedLat = (sentence.suraytLat ?? "").trim();
+  if (!trimmedLat || NUMBERED_LIST_PREFIX_RE.test(trimmedLat)) {
+    return false;
+  }
+
+  const { tokens: sentenceTokens } = tokenizeParts(trimmedLat, "latin");
+  if (sentenceTokens.length < 2) {
+    return false;
+  }
+
+  const sentenceJoined = sentenceTokens.map((t) => t.normalized).join(" ");
+  const headwordVariants = [
+    ...extractVariantTokenLists(word.suraytLat, "latin"),
+    ...extractVariantTokenLists(word.suraytLatSearch, "latin"),
+  ];
+  for (const variant of headwordVariants) {
+    if (variant.join(" ") === sentenceJoined) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Returns true only when the sentence is a meaningful multi-word example containing
+ * the dictionary word (or its plural form) on whole-word boundaries in either Latin
+ * transliteration or unvocalized Serto.
  */
 export function sentenceContainsWord(
   sentence: Pick<SentenceRow, "suraytLat" | "suraytSerto" | "suraytSertoUnvocalized" | "translationNl">,
-  word: Pick<WordRow, "suraytLat" | "suraytLatSearch" | "suraytSerto" | "suraytSertoUnvocalized">
+  word: Pick<
+    WordRow,
+    "suraytLat" | "suraytLatSearch" | "suraytSerto" | "suraytSertoUnvocalized"
+  > &
+    Partial<Pick<WordRow, "pluralLat" | "pluralSerto">>
 ): boolean {
-  if (!hasValidDutchTranslation(sentence)) {
+  if (!isMeaningfulExampleSentence(sentence, word)) {
     return false;
   }
 
   const latVariants = [
     ...extractVariantTokenLists(word.suraytLat, "latin"),
     ...extractVariantTokenLists(word.suraytLatSearch, "latin"),
+    ...(word.pluralLat ? extractVariantTokenLists(word.pluralLat, "latin") : []),
   ];
   if (latVariants.length > 0 && sentence.suraytLat) {
     const { tokens } = tokenizeParts(sentence.suraytLat, "latin");
@@ -132,7 +178,10 @@ export function sentenceContainsWord(
 
   const sertoTarget = word.suraytSerto || word.suraytSertoUnvocalized;
   const sertoSource = sentence.suraytSerto || sentence.suraytSertoUnvocalized;
-  const sertoVariants = extractVariantTokenLists(sertoTarget, "serto");
+  const sertoVariants = [
+    ...extractVariantTokenLists(sertoTarget, "serto"),
+    ...(word.pluralSerto ? extractVariantTokenLists(word.pluralSerto, "serto") : []),
+  ];
   if (sertoVariants.length > 0 && sertoSource) {
     const { tokens } = tokenizeParts(sertoSource, "serto");
     if (findMatchedPartRanges(tokens, sertoVariants).length > 0) {
@@ -145,15 +194,20 @@ export function sentenceContainsWord(
 
 /**
  * Splits a sentence into alternating plain and highlighted segments where whole-word
- * matches of the target word occur, preserving original diacritics and Serto vowels.
+ * matches of the target word (or optional extra forms such as plurals) occur,
+ * preserving original diacritics and Serto vowels.
  */
 export function splitTextWithHighlight(
   text: string,
   target: string,
-  mode: "latin" | "serto"
+  mode: "latin" | "serto",
+  extraTargets?: string | null
 ): HighlightSegment[] {
   if (!text) return [];
-  const variantLists = extractVariantTokenLists(target, mode);
+  const variantLists = [
+    ...extractVariantTokenLists(target, mode),
+    ...(extraTargets ? extractVariantTokenLists(extraTargets, mode) : []),
+  ];
   if (variantLists.length === 0) {
     return [{ text, highlighted: false }];
   }

@@ -11,7 +11,17 @@ import {
   View,
 } from "react-native";
 import * as Haptics from "expo-haptics";
-import { BookOpen, BookText, ChevronDown, Square, Volume2, X } from "lucide-react-native";
+import {
+  ArrowLeft,
+  BookOpen,
+  BookText,
+  ChevronDown,
+  Layers,
+  MessageSquareQuote,
+  Square,
+  Volume2,
+  X,
+} from "lucide-react-native";
 import type {
   DictionaryWordEntry,
   WordDetailContext,
@@ -28,13 +38,16 @@ import {
   formatLessonSectionTitle,
   formatWordTypeNl,
 } from "../dictionaryModel";
+import { WordDetailExpressionCard } from "./WordDetailExpressionCard";
 import { WordDetailSentenceCard } from "./WordDetailSentenceCard";
 
 interface WordDetailModalProps {
   entry: DictionaryWordEntry | null;
   context: WordDetailContext | null;
+  previousEntry?: DictionaryWordEntry | null;
   userCefrLevel?: string | null;
   onClose: () => void;
+  onNavigateBack?: () => void;
   onOpenConjugations: (word: WordRow) => void;
   onSelectRelatedWord: (wordId: string) => void;
 }
@@ -48,8 +61,10 @@ interface WordDetailModalProps {
 export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   entry,
   context,
+  previousEntry,
   userCefrLevel,
   onClose,
+  onNavigateBack,
   onOpenConjugations,
   onSelectRelatedWord,
 }) => {
@@ -135,11 +150,39 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           <View style={[styles.dragHandle, { backgroundColor: theme.border }]} />
 
           <View style={styles.topRow}>
-            <View style={[styles.statusBadge, { backgroundColor: statusColors.bg }]}>
-              <Text style={[styles.statusBadgeText, { color: statusColors.text }]}>
-                {statusLabel}
-              </Text>
-            </View>
+            {previousEntry && onNavigateBack ? (
+              <Pressable
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  suraytAudio.stop();
+                  onNavigateBack();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Terug naar ${previousEntry.word.translationNl}`}
+                style={({ pressed }) => [
+                  styles.backPill,
+                  {
+                    backgroundColor: theme.surface,
+                    borderColor: theme.border,
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}
+              >
+                <ArrowLeft size={13} color={theme.primary} />
+                <Text
+                  style={[styles.backPillText, { color: theme.primary }]}
+                  numberOfLines={1}
+                >
+                  Terug naar {previousEntry.word.translationNl}
+                </Text>
+              </Pressable>
+            ) : (
+              <View style={[styles.statusBadge, { backgroundColor: statusColors.bg }]}>
+                <Text style={[styles.statusBadgeText, { color: statusColors.text }]}>
+                  {statusLabel}
+                </Text>
+              </View>
+            )}
             <View style={styles.topActions}>
               {Boolean(word.audioUrl || word.audioAltUrl) && (
                 <Pressable
@@ -263,18 +306,52 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 </Text>
               </View>
 
-              {lessonLabel && (
-                <View style={styles.metaLine}>
-                  <Text style={[styles.metaKey, { color: theme.textMuted }]}>Les</Text>
-                  <Text
-                    style={[styles.metaVal, { color: theme.textPrimary, flex: 1, textAlign: "right" }]}
-                    numberOfLines={2}
-                  >
-                    {lessonLabel}
-                  </Text>
+              {entry.lessons.length > 1 ? (
+                <View style={styles.metaLessonsBlock}>
+                  <Text style={[styles.metaKey, { color: theme.textMuted }]}>Lessen</Text>
+                  <View style={styles.lessonChipsWrap}>
+                    {entry.lessons.map((ref) => (
+                      <View
+                        key={ref.lessonId}
+                        style={[
+                          styles.lessonChip,
+                          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                        ]}
+                      >
+                        <Text style={[styles.lessonChipText, { color: theme.textPrimary }]}>
+                          Les {ref.orderIndex}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
                 </View>
+              ) : (
+                lessonLabel && (
+                  <View style={styles.metaLine}>
+                    <Text style={[styles.metaKey, { color: theme.textMuted }]}>Les</Text>
+                    <Text
+                      style={[
+                        styles.metaVal,
+                        { color: theme.textPrimary, flex: 1, textAlign: "right" },
+                      ]}
+                      numberOfLines={2}
+                    >
+                      {lessonLabel}
+                    </Text>
+                  </View>
+                )
               )}
             </View>
+
+            {previousEntry && (
+              <View style={styles.inlineStatusRow}>
+                <View style={[styles.statusBadge, { backgroundColor: statusColors.bg }]}>
+                  <Text style={[styles.statusBadgeText, { color: statusColors.text }]}>
+                    {statusLabel}
+                  </Text>
+                </View>
+              </View>
+            )}
 
             {hasConjugations && (
               <Pressable
@@ -299,6 +376,76 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   Bekijk werkwoordvervoegingen
                 </Text>
               </Pressable>
+            )}
+
+            {context && context.componentWords.length > 0 && (
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionTitleRow}>
+                  <Layers size={14} color={theme.primary} />
+                  <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+                    Opgebouwd uit
+                  </Text>
+                </View>
+                <View style={styles.relatedWrap}>
+                  {context.componentWords.map((component) => {
+                    const dotColor =
+                      component.learningState === "mastered"
+                        ? theme.success
+                        : component.learningState === "learning"
+                          ? theme.saffron
+                          : theme.border;
+                    return (
+                      <Pressable
+                        key={component.word.id}
+                        onPress={() => {
+                          Haptics.selectionAsync();
+                          suraytAudio.stop();
+                          onSelectRelatedWord(component.word.id);
+                        }}
+                        style={({ pressed }) => [
+                          styles.relatedChip,
+                          {
+                            backgroundColor: theme.surface,
+                            borderColor: theme.border,
+                            opacity: pressed ? 0.8 : 1,
+                          },
+                        ]}
+                      >
+                        <View style={styles.chipTitleRow}>
+                          <View style={[styles.chipStatusDot, { backgroundColor: dotColor }]} />
+                          <Text style={[styles.relatedNl, { color: theme.textPrimary }]}>
+                            {component.word.translationNl}
+                          </Text>
+                        </View>
+                        <Text style={[styles.relatedLat, { color: theme.textSecondary }]}>
+                          {cleanLatinDisplay(component.word.suraytLat)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {context && context.expressions.length > 0 && (
+              <View style={styles.sectionBlock}>
+                <View style={styles.sectionTitleRow}>
+                  <MessageSquareQuote size={14} color={theme.primary} />
+                  <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+                    In uitdrukkingen
+                  </Text>
+                </View>
+                {context.expressions.map((exprEntry) => (
+                  <WordDetailExpressionCard
+                    key={exprEntry.word.id}
+                    expressionEntry={exprEntry}
+                    targetWord={word}
+                    theme={theme}
+                    audioState={audioState}
+                    onPress={onSelectRelatedWord}
+                  />
+                ))}
+              </View>
             )}
 
             {context && context.exampleSentences.length > 0 && (
@@ -329,11 +476,11 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 <View style={styles.relatedWrap}>
                   {context.relatedWords.map((related) => (
                     <Pressable
-                      key={related.id}
+                      key={related.word.id}
                       onPress={() => {
                         Haptics.selectionAsync();
                         suraytAudio.stop();
-                        onSelectRelatedWord(related.id);
+                        onSelectRelatedWord(related.word.id);
                       }}
                       style={({ pressed }) => [
                         styles.relatedChip,
@@ -345,10 +492,10 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                       ]}
                     >
                       <Text style={[styles.relatedNl, { color: theme.textPrimary }]}>
-                        {related.translationNl}
+                        {related.word.translationNl}
                       </Text>
                       <Text style={[styles.relatedLat, { color: theme.textSecondary }]}>
-                        {cleanLatinDisplay(related.suraytLat)}
+                        {cleanLatinDisplay(related.word.suraytLat)}
                       </Text>
                     </Pressable>
                   ))}
@@ -539,5 +686,52 @@ const styles = StyleSheet.create({
   scrollHintText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,
+  },
+  backPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    maxWidth: "68%",
+  },
+  backPillText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+    flexShrink: 1,
+  },
+  inlineStatusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  metaLessonsBlock: {
+    gap: 6,
+  },
+  lessonChipsWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  lessonChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  lessonChipText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 11,
+  },
+  chipTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  chipStatusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
 });

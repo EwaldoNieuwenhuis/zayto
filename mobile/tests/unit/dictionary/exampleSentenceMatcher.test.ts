@@ -1,5 +1,6 @@
 import {
   hasValidDutchTranslation,
+  isMeaningfulExampleSentence,
   sentenceContainsWord,
   splitTextWithHighlight,
 } from "../../../src/features/dictionary/exampleSentenceMatcher";
@@ -95,6 +96,45 @@ describe("exampleSentenceMatcher", () => {
       { text: "ܐܽܘ ", highlighted: false },
       { text: "ܐܰܠܡܳܢܳܝܳܐ", highlighted: true },
       { text: " ܛܳܒܳܐ ܝܳܐ.", highlighted: false },
+    ]);
+  });
+
+  test("rejects 1-word tautological sentences, numbered vocab lines, and German stubs", () => {
+    const earWord = {
+      suraytLat: "aḏno",
+      suraytLatSearch: "adno",
+      suraytSerto: "ܐܰܕ݂ܢܳܐ",
+      suraytSertoUnvocalized: "ܐܕܢܐ",
+      pluralLat: "aḏne, aḏnoṯe",
+      pluralSerto: "ܐܰܕ݂ܢܶܐ",
+    };
+
+    expect(isMeaningfulExampleSentence({ suraytLat: "aḏno", translationNl: "oor" }, earWord)).toBe(
+      false
+    );
+    expect(
+      isMeaningfulExampleSentence({ suraytLat: "5. aḏno / aḏne", translationNl: "oor" }, earWord)
+    ).toBe(false);
+    expect(
+      isMeaningfulExampleSentence({ suraytLat: "Madrašto towo", translationNl: "Schule" }, earWord)
+    ).toBe(false);
+
+    // Plural form matches and highlights in a genuine multi-word sentence
+    expect(
+      sentenceContainsWord(
+        {
+          suraytLat: "An aḏne di emi",
+          suraytSerto: "ܐܰܢ ܐܰܕ݂ܢܶܐ ܕܺܝ ܐܶܡܺܝ",
+          suraytSertoUnvocalized: "ܐܢ ܐܕܢܐ ܕܝ ܐܡܝ",
+          translationNl: "De oren van mijn moeder",
+        },
+        earWord
+      )
+    ).toBe(true);
+    expect(splitTextWithHighlight("An aḏne di emi", "aḏno", "latin", "aḏne, aḏnoṯe")).toEqual([
+      { text: "An ", highlighted: false },
+      { text: "aḏne", highlighted: true },
+      { text: " di emi", highlighted: false },
     ]);
   });
 });

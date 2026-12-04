@@ -25,6 +25,7 @@ function makeEntry(
     },
     lessonTitleNl: overrides.lessonTitleNl ?? "Les 1: Begroetingen",
     lessonOrderIndex: overrides.lessonOrderIndex === undefined ? 1 : overrides.lessonOrderIndex,
+    lessons: overrides.lessons ?? [],
     learningState: overrides.learningState ?? "new",
     repetitions: overrides.repetitions ?? 0,
     hasConjugations: overrides.hasConjugations ?? false,
@@ -139,6 +140,14 @@ describe("dictionaryModel", () => {
       { letter: "B", listIndex: 3 },
       { letter: "K", listIndex: 5 },
     ]);
+  });
+
+  test("preserves relevance order without section headers when isSearching is true", () => {
+    const reversed = [prepared[2], prepared[1], prepared[0]];
+    const result = buildDictionaryFlatItems(reversed, "az", 2, false, true);
+    expect(result.stickyHeaderIndices).toEqual([]);
+    expect(result.alphabetIndex).toEqual([]);
+    expect(result.items.map((item) => item.key)).toEqual(["w_kotaw", "w_bayto", "w_almanoyo"]);
   });
 
   test("detects when Serto rows should stack to prevent ellipsis truncation", () => {

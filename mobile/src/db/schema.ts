@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, index, primaryKey } from "drizzle-orm/sqlite-core";
 
 export const appMeta = sqliteTable("app_meta", {
   key: text("key").primaryKey().notNull(),
@@ -50,6 +50,25 @@ export const words = sqliteTable(
     rootIdx: index("idx_words_root").on(table.rootRadicals),
     categoryIdx: index("idx_words_category").on(table.category),
     lessonIdx: index("idx_words_lesson").on(table.lessonId),
+  })
+);
+
+export const lessonWords = sqliteTable(
+  "lesson_words",
+  {
+    lessonId: text("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    wordId: text("word_id")
+      .notNull()
+      .references(() => words.id, { onDelete: "cascade" }),
+    sourceSection: text("source_section"),
+    contextTranslationNl: text("context_translation_nl"),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.lessonId, table.wordId] }),
+    lessonIdx: index("idx_lesson_words_lesson").on(table.lessonId),
+    wordIdx: index("idx_lesson_words_word").on(table.wordId),
   })
 );
 
@@ -268,6 +287,7 @@ export const studyMilestones = sqliteTable("study_milestones", {
 
 export type LessonRow = typeof lessons.$inferSelect;
 export type WordRow = typeof words.$inferSelect;
+export type LessonWordRow = typeof lessonWords.$inferSelect;
 export type VerbConjugationRow = typeof verbConjugations.$inferSelect;
 export type SentenceRow = typeof sentences.$inferSelect;
 export type AlphabetLetterRow = typeof alphabetLetters.$inferSelect;

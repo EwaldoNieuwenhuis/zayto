@@ -690,14 +690,15 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(byId.get("w_dict_3")?.learningState).toBe("mastered");
     expect(byId.get("w_dict_3")?.hasConjugations).toBe(true);
 
-    // Direct match returns only translated sentence, never the blank-translation heading
-    const detail = wordRepo.getWordDetailContext(w1);
+    // Direct match returns only translated multi-word sentence, never the blank-translation heading
+    const detail = wordRepo.getWordDetailContext(w1, catalog);
     expect(detail.exampleSentences.map((s) => s.id)).toEqual(["sent_dict_1"]);
-    expect(detail.relatedWords.map((w) => w.id)).toContain("w_dict_2");
-    expect(detail.relatedWords.map((w) => w.id)).not.toContain("w_dict_1");
+    expect(detail.relatedWords.map((r) => r.word.id)).toContain("w_dict_2");
+    expect(detail.relatedWords.map((r) => r.word.id)).not.toContain("w_dict_1");
+    expect(detail.relatedWords.map((r) => r.word.id)).not.toContain("w_dict_3");
 
     // Word in the same lesson with no matching sentence must NOT fall back to unrelated lesson sentences
-    const noMatchDetail = wordRepo.getWordDetailContext(w2);
+    const noMatchDetail = wordRepo.getWordDetailContext(w2, catalog);
     expect(noMatchDetail.exampleSentences).toEqual([]);
   });
 });

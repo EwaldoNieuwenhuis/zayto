@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import {
   lessons,
+  lessonWords,
   SentenceRow,
   sentences,
   srsCards,
@@ -9,14 +10,23 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
-import { sentenceContainsWord } from "../../../features/dictionary/exampleSentenceMatcher";
+import { buildWordDetailContext } from "../../../features/dictionary/wordContextGraph";
 
 export type DictionaryLearningState = "new" | "learning" | "mastered";
+
+export interface WordLessonRef {
+  lessonId: string;
+  titleNl: string | null;
+  orderIndex: number;
+  cefrLevel: string;
+  contextTranslationNl: string | null;
+}
 
 export interface DictionaryWordEntry {
   word: WordRow;
   lessonTitleNl: string | null;
   lessonOrderIndex: number | null;
+  lessons: WordLessonRef[];
   learningState: DictionaryLearningState;
   repetitions: number;
   hasConjugations: boolean;
@@ -24,7 +34,9 @@ export interface DictionaryWordEntry {
 
 export interface WordDetailContext {
   exampleSentences: SentenceRow[];
-  relatedWords: WordRow[];
+  expressions: DictionaryWordEntry[];
+  componentWords: DictionaryWordEntry[];
+  relatedWords: DictionaryWordEntry[];
 }
 
 function escapeLikePattern(value: string): string {
@@ -46,6 +58,18 @@ export class WordRepository extends BaseRepository {
   }
 
   getForLesson(lessonId: string): WordRow[] {
+    const mapped = this.db
+      .select({ word: words })
+      .from(lessonWords)
+      .innerJoin(words, eq(words.id, lessonWords.wordId))
+      .where(eq(lessonWords.lessonId, lessonId))
+      .orderBy(asc(words.suraytLat))
+      .all();
+
+    if (mapped.length > 0) {
+      return mapped.map((r) => r.word);
+    }
+
     return this.db
       .select()
       .from(words)
@@ -141,7 +165,7 @@ export class WordRepository extends BaseRepository {
   }
 
   /**
-   * Returns the complete offline dictionary catalog enriched with lesson metadata,
+   * Returns the complete offline dictionary catalog enriched with multi-lesson metadata,
    * honest SRS learning state, and verb conjugation availability.
    */
   getDictionaryCatalog(): DictionaryWordEntry[] {
@@ -151,11 +175,39 @@ export class WordRepository extends BaseRepository {
       .all();
     const conjugatedIds = new Set(conjRows.map((r) => r.wordId));
 
+    const lessonLinkRows = this.db
+      .select({
+        wordId: lessonWords.wordId,
+        lessonId: lessonWords.lessonId,
+        contextTranslationNl: lessonWords.contextTranslationNl,
+        titleNl: lessons.titleNl,
+        orderIndex: lessons.orderIndex,
+        cefrLevel: lessons.cefrLevel,
+      })
+      .from(lessonWords)
+      .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
+      .orderBy(asc(lessons.orderIndex), asc(lessons.id))
+      .all();
+
+    const lessonsByWordId = new Map<string, WordLessonRef[]>();
+    for (const link of lessonLinkRows) {
+      const list = lessonsByWordId.get(link.wordId) ?? [];
+      list.push({
+        lessonId: link.lessonId,
+        titleNl: link.titleNl ?? null,
+        orderIndex: link.orderIndex,
+        cefrLevel: link.cefrLevel,
+        contextTranslationNl: link.contextTranslationNl ?? null,
+      });
+      lessonsByWordId.set(link.wordId, list);
+    }
+
     const rows = this.db
       .select({
         word: words,
         lessonTitleNl: lessons.titleNl,
         lessonOrderIndex: lessons.orderIndex,
+        lessonCefrLevel: lessons.cefrLevel,
         srsStatus: srsCards.status,
         repetitions: srsCards.repetitions,
       })
@@ -175,10 +227,29 @@ export class WordRepository extends BaseRepository {
         learningState = "learning";
       }
 
+      const linkedLessons = lessonsByWordId.get(row.word.id) ?? [];
+      const fallbackLessons: WordLessonRef[] =
+        linkedLessons.length > 0
+          ? linkedLessons
+          : row.word.lessonId && row.lessonOrderIndex !== null
+            ? [
+                {
+                  lessonId: row.word.lessonId,
+                  titleNl: row.lessonTitleNl ?? null,
+                  orderIndex: row.lessonOrderIndex,
+                  cefrLevel: row.lessonCefrLevel ?? row.word.cefrLevel,
+                  contextTranslationNl: null,
+                },
+              ]
+            : [];
+
+      const primaryLesson = fallbackLessons[0] ?? null;
+
       return {
         word: row.word,
-        lessonTitleNl: row.lessonTitleNl ?? null,
-        lessonOrderIndex: row.lessonOrderIndex ?? null,
+        lessonTitleNl: primaryLesson?.titleNl ?? row.lessonTitleNl ?? null,
+        lessonOrderIndex: primaryLesson?.orderIndex ?? row.lessonOrderIndex ?? null,
+        lessons: fallbackLessons,
         learningState,
         repetitions,
         hasConjugations: conjugatedIds.has(row.word.id),
@@ -187,16 +258,22 @@ export class WordRepository extends BaseRepository {
   }
 
   /**
-   * Returns verified example sentences (strictly containing the word on whole-word
-   * boundaries with a non-empty Dutch translation) and related words for the detail sheet.
+   * Returns verified multi-word example sentences (including plural matches),
+   * dictionary expressions containing the word, constituent component words,
+   * and genuinely lexically related words (zero unrelated lesson-peer filler).
    */
-  getWordDetailContext(word: WordRow): WordDetailContext {
+  getWordDetailContext(word: WordRow, catalog?: DictionaryWordEntry[]): WordDetailContext {
     const cleanLatSearch = word.suraytLatSearch.trim().toLowerCase().split(/[,;/]/)[0]?.trim() ?? "";
     const cleanLatRaw = word.suraytLat.trim().toLowerCase().split(/[,;/]/)[0]?.trim() ?? "";
     const cleanSerto = word.suraytSertoUnvocalized.trim().split(/[,;܆/]/)[0]?.trim() ?? "";
-
-    const sentenceMatches: SentenceRow[] = [];
-    const seenSentenceIds = new Set<string>();
+    const pluralLatParts = (word.pluralLat ?? "")
+      .split(/[,;/]/)
+      .map((p) => p.trim().toLowerCase())
+      .filter((p) => p.length >= 2);
+    const pluralSertoParts = (word.pluralSerto ?? "")
+      .split(/[,;܆/،]/)
+      .map((p) => p.replace(/[\u0730-\u074A\u0640]/g, "").trim())
+      .filter((p) => p.length >= 2);
 
     const candidateConds = [];
     if (cleanLatSearch.length >= 2) {
@@ -207,83 +284,32 @@ export class WordRepository extends BaseRepository {
       const latRawPattern = `%${escapeLikePattern(cleanLatRaw)}%`;
       candidateConds.push(sql`lower(${sentences.suraytLat}) LIKE ${latRawPattern} ESCAPE '\\'`);
     }
+    for (const pluralLat of pluralLatParts) {
+      const pPattern = `%${escapeLikePattern(pluralLat)}%`;
+      candidateConds.push(sql`lower(${sentences.suraytLat}) LIKE ${pPattern} ESCAPE '\\'`);
+    }
     if (cleanSerto.length >= 2) {
       const sertoPattern = `%${escapeLikePattern(cleanSerto)}%`;
       candidateConds.push(sql`${sentences.suraytSertoUnvocalized} LIKE ${sertoPattern} ESCAPE '\\'`);
     }
+    for (const pluralSerto of pluralSertoParts) {
+      const psPattern = `%${escapeLikePattern(pluralSerto)}%`;
+      candidateConds.push(sql`${sentences.suraytSertoUnvocalized} LIKE ${psPattern} ESCAPE '\\'`);
+    }
 
+    let candidateSentences: SentenceRow[] = [];
     if (candidateConds.length > 0) {
       const matchCond = candidateConds.length === 1 ? candidateConds[0] : or(...candidateConds);
       const hasTranslationCond = sql`length(trim(coalesce(${sentences.translationNl}, ''))) > 0`;
-      const candidates = this.db
+      candidateSentences = this.db
         .select()
         .from(sentences)
         .where(and(hasTranslationCond, matchCond))
-        .limit(12)
+        .limit(18)
         .all();
-
-      for (const candidate of candidates) {
-        if (sentenceMatches.length >= 3) break;
-        if (seenSentenceIds.has(candidate.id)) continue;
-        if (!sentenceContainsWord(candidate, word)) continue;
-        seenSentenceIds.add(candidate.id);
-        sentenceMatches.push(candidate);
-      }
     }
 
-    const cleanLat = cleanLatSearch;
-
-    const relatedWords: WordRow[] = [];
-    const seenWordIds = new Set<string>([word.id]);
-
-    if (cleanLat.length >= 4) {
-      const stemPrefix = `${escapeLikePattern(cleanLat.slice(0, 4))}%`;
-      const stemHits = this.db
-        .select()
-        .from(words)
-        .where(
-          and(
-            ne(words.id, word.id),
-            or(isNotNull(words.audioUrl), isNotNull(words.audioAltUrl)),
-            sql`${words.suraytLatSearch} LIKE ${stemPrefix} ESCAPE '\\'`
-          )
-        )
-        .orderBy(asc(words.suraytLat))
-        .limit(4)
-        .all();
-      for (const candidate of stemHits) {
-        if (!seenWordIds.has(candidate.id) && relatedWords.length < 4) {
-          seenWordIds.add(candidate.id);
-          relatedWords.push(candidate);
-        }
-      }
-    }
-
-    if (relatedWords.length < 4 && word.lessonId) {
-      const lessonPeers = this.db
-        .select()
-        .from(words)
-        .where(
-          and(
-            eq(words.lessonId, word.lessonId),
-            ne(words.id, word.id),
-            or(isNotNull(words.audioUrl), isNotNull(words.audioAltUrl))
-          )
-        )
-        .orderBy(asc(words.suraytLat))
-        .limit(8)
-        .all();
-      for (const peer of lessonPeers) {
-        if (!seenWordIds.has(peer.id) && relatedWords.length < 4) {
-          seenWordIds.add(peer.id);
-          relatedWords.push(peer);
-        }
-      }
-    }
-
-    return {
-      exampleSentences: sentenceMatches,
-      relatedWords,
-    };
+    const effectiveCatalog = catalog ?? this.getDictionaryCatalog();
+    return buildWordDetailContext(word, effectiveCatalog, candidateSentences);
   }
 }

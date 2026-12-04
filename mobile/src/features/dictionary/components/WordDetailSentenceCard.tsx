@@ -10,7 +10,10 @@ import { splitTextWithHighlight } from "../exampleSentenceMatcher";
 
 interface WordDetailSentenceCardProps {
   sentence: SentenceRow;
-  word: Pick<WordRow, "suraytLat" | "suraytLatSearch" | "suraytSerto" | "suraytSertoUnvocalized">;
+  word: Pick<
+    WordRow,
+    "suraytLat" | "suraytLatSearch" | "suraytSerto" | "suraytSertoUnvocalized" | "pluralLat" | "pluralSerto"
+  >;
   theme: SuryoyeTheme;
   audioState: AudioPlaybackSnapshot;
 }
@@ -35,12 +38,23 @@ export const WordDetailSentenceCard: React.FC<WordDetailSentenceCardProps> = ({
   const sertoSegments = useMemo(() => {
     if (!cleanedSerto) return [];
     const padded = padSertoText(cleanedSerto);
-    return splitTextWithHighlight(padded, word.suraytSerto || word.suraytSertoUnvocalized, "serto");
-  }, [cleanedSerto, word.suraytSerto, word.suraytSertoUnvocalized]);
+    return splitTextWithHighlight(
+      padded,
+      word.suraytSerto || word.suraytSertoUnvocalized,
+      "serto",
+      word.pluralSerto
+    );
+  }, [cleanedSerto, word.suraytSerto, word.suraytSertoUnvocalized, word.pluralSerto]);
 
   const latinSegments = useMemo(
-    () => splitTextWithHighlight(sentence.suraytLat, word.suraytLat || word.suraytLatSearch, "latin"),
-    [sentence.suraytLat, word.suraytLat, word.suraytLatSearch]
+    () =>
+      splitTextWithHighlight(
+        sentence.suraytLat,
+        word.suraytLat || word.suraytLatSearch,
+        "latin",
+        word.pluralLat
+      ),
+    [sentence.suraytLat, word.suraytLat, word.suraytLatSearch, word.pluralLat]
   );
 
   const hasAudio = Boolean(sentence.audioUrl || sentence.audioAltUrl);

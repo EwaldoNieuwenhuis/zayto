@@ -1,6 +1,11 @@
 import type { DictionaryWordEntry } from "../../core/db/repositories/WordRepository";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { padSertoText } from "../../theme/typography";
+import {
+  buildDictionarySearchIndex,
+  DictionarySearchIndex,
+  rankSearchMatches,
+} from "./dictionarySearch";
 
 export type DictionaryFilter = "all" | "learned";
 export type DictionarySortMode = "curriculum" | "az";
@@ -12,7 +17,8 @@ export interface PreparedDictionaryEntry {
   isStacked: boolean;
   sortKey: string;
   alphabetBucket: string;
-  searchHaystack: string;
+  searchIndex: DictionarySearchIndex;
+  primaryNlLength: number;
 }
 
 export type DictionaryListItem =
@@ -113,18 +119,8 @@ export function prepareDictionaryEntries(
     const sortKey = normalizeAsciiSortKey(word.suraytLatSearch || word.suraytLat || "");
     const firstChar = sortKey.charAt(0).toUpperCase();
     const alphabetBucket = firstChar >= "A" && firstChar <= "Z" ? firstChar : "#";
-    const searchHaystack = [
-      word.suraytLatSearch,
-      word.suraytLat,
-      word.suraytSerto,
-      word.suraytSertoUnvocalized,
-      word.translationNl,
-      word.translationEn,
-      word.translationDe,
-      word.rootRadicals ?? "",
-    ]
-      .join("\n")
-      .toLowerCase();
+    const searchIndex = buildDictionarySearchIndex(word);
+    const primaryNlLength = searchIndex.nlPrimary.length || word.translationNl.length;
 
     return {
       entry,
@@ -133,33 +129,46 @@ export function prepareDictionaryEntries(
       isStacked,
       sortKey,
       alphabetBucket,
-      searchHaystack,
+      searchIndex,
+      primaryNlLength,
     };
   });
 }
 
-function matchesPreparedQuery(item: PreparedDictionaryEntry, cleanQuery: string): boolean {
-  if (!cleanQuery) return true;
-  return item.searchHaystack.includes(cleanQuery);
-}
+const getEntrySearchIndex = (item: PreparedDictionaryEntry): DictionarySearchIndex =>
+  item.searchIndex;
+const getEntrySortKey = (item: PreparedDictionaryEntry): string => item.sortKey;
+const getEntryPrimaryLength = (item: PreparedDictionaryEntry): number => item.primaryNlLength;
 
 /**
- * Filters prepared dictionary entries by search query and active filter ("all" or "learned").
+ * Filters and ranks prepared dictionary entries by search query and active filter ("all" or "learned").
+ * When a search query is active, results are returned in descending relevance order.
  */
 export function filterPreparedEntries(
   items: PreparedDictionaryEntry[],
   query: string,
   filter: DictionaryFilter
 ): PreparedDictionaryEntry[] {
-  const cleanQuery = query.trim().toLowerCase();
-  if (!cleanQuery && filter === "all") return items;
+  const hasQuery = query.trim().length > 0;
+  if (!hasQuery && filter === "all") return items;
+
+  const matched = hasQuery
+    ? rankSearchMatches(
+        items,
+        getEntrySearchIndex,
+        getEntrySortKey,
+        getEntryPrimaryLength,
+        query
+      )
+    : items;
+
+  if (filter !== "learned") return matched;
 
   const result: PreparedDictionaryEntry[] = [];
-  for (let i = 0; i < items.length; i += 1) {
-    const item = items[i];
-    if (cleanQuery && !matchesPreparedQuery(item, cleanQuery)) continue;
-    if (filter === "learned" && !isLearnedEntry(item.entry)) continue;
-    result.push(item);
+  for (let i = 0; i < matched.length; i += 1) {
+    if (isLearnedEntry(matched[i].entry)) {
+      result.push(matched[i]);
+    }
   }
   return result;
 }
@@ -171,32 +180,51 @@ export function computePreparedCounts(
   items: PreparedDictionaryEntry[],
   query: string
 ): DictionaryCounts {
-  const cleanQuery = query.trim().toLowerCase();
-  let all = 0;
-  let learned = 0;
+  const matched = query.trim().length > 0
+    ? rankSearchMatches(
+        items,
+        getEntrySearchIndex,
+        getEntrySortKey,
+        getEntryPrimaryLength,
+        query
+      )
+    : items;
 
-  for (let i = 0; i < items.length; i += 1) {
-    const item = items[i];
-    if (cleanQuery && !matchesPreparedQuery(item, cleanQuery)) continue;
-    all += 1;
-    if (isLearnedEntry(item.entry)) learned += 1;
+  let learned = 0;
+  for (let i = 0; i < matched.length; i += 1) {
+    if (isLearnedEntry(matched[i].entry)) learned += 1;
   }
 
-  return { all, learned };
+  return { all: matched.length, learned };
 }
 
 /**
  * Builds a flat FlatList data array with exact stickyHeaderIndices and A-Z quick-jump
  * indices in O(N log N) using fast binary ASCII key comparisons (zero localeCompare calls).
+ * During active search, preserves incoming relevance order as a flat list without re-grouping.
  */
 export function buildDictionaryFlatItems(
   entries: PreparedDictionaryEntry[],
   sortMode: DictionarySortMode,
   activeLessonOrderIndex: number | null,
-  includeQuickLinks: boolean
+  includeQuickLinks: boolean,
+  isSearching = false
 ): DictionaryFlatResult {
   if (entries.length === 0) {
     return { items: [], stickyHeaderIndices: [], alphabetIndex: [] };
+  }
+
+  if (isSearching) {
+    const searchItems: DictionaryListItem[] = new Array(entries.length);
+    for (let i = 0; i < entries.length; i += 1) {
+      const prepared = entries[i];
+      searchItems[i] = {
+        type: "word",
+        key: prepared.entry.word.id,
+        item: prepared,
+      };
+    }
+    return { items: searchItems, stickyHeaderIndices: [], alphabetIndex: [] };
   }
 
   const items: DictionaryListItem[] = [];

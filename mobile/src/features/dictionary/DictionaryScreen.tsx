@@ -77,6 +77,7 @@ export default function DictionaryScreen() {
   const [optionsVisible, setOptionsVisible] = useState(false);
 
   const [selectedEntry, setSelectedEntry] = useState<DictionaryWordEntry | null>(null);
+  const [detailHistory, setDetailHistory] = useState<DictionaryWordEntry[]>([]);
   const [selectedContext, setSelectedContext] = useState<WordDetailContext | null>(null);
   const [selectedVerb, setSelectedVerb] = useState<WordRow | null>(null);
   const [selectedConjugations, setSelectedConjugations] = useState<VerbConjugationRow[]>([]);
@@ -119,7 +120,8 @@ export default function DictionaryScreen() {
         filteredEntries,
         sortMode,
         activeLessonOrder,
-        !isSearching
+        !isSearching,
+        isSearching
       ),
     [filteredEntries, sortMode, activeLessonOrder, isSearching]
   );
@@ -129,6 +131,11 @@ export default function DictionaryScreen() {
     [flatResult.alphabetIndex, sortMode, isSearching]
   );
 
+  const handleChangeQuery = useCallback((nextQuery: string) => {
+    setQuery(nextQuery);
+    flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, []);
+
   const recordRecentSearch = useCallback((rawTerm: string) => {
     const trimmed = rawTerm.trim();
     if (trimmed.length < 2) return;
@@ -137,10 +144,10 @@ export default function DictionaryScreen() {
 
   const handleSelectSuggestion = useCallback(
     (term: string) => {
-      setQuery(term);
+      handleChangeQuery(term);
       recordRecentSearch(term);
     },
-    [recordRecentSearch]
+    [handleChangeQuery, recordRecentSearch]
   );
 
   const handleChangeSortMode = useCallback((nextMode: DictionarySortMode) => {
@@ -166,21 +173,43 @@ export default function DictionaryScreen() {
     );
   }, []);
 
-  const handleOpenDetail = useCallback((entry: DictionaryWordEntry) => {
-    Haptics.selectionAsync();
-    setSelectedEntry(entry);
-    setSelectedContext(wordRepository.getWordDetailContext(entry.word));
-  }, []);
+  const handleOpenDetail = useCallback(
+    (entry: DictionaryWordEntry) => {
+      Haptics.selectionAsync();
+      setDetailHistory([]);
+      setSelectedEntry(entry);
+      setSelectedContext(wordRepository.getWordDetailContext(entry.word, catalog));
+    },
+    [catalog]
+  );
 
   const handleSelectRelatedWord = useCallback(
     (wordId: string) => {
       const target = catalogById.get(wordId);
       if (!target) return;
+      if (selectedEntry) {
+        setDetailHistory((prev) => [...prev, selectedEntry]);
+      }
       setSelectedEntry(target);
-      setSelectedContext(wordRepository.getWordDetailContext(target.word));
+      setSelectedContext(wordRepository.getWordDetailContext(target.word, catalog));
     },
-    [catalogById]
+    [catalog, catalogById, selectedEntry]
   );
+
+  const handleNavigateBackDetail = useCallback(() => {
+    setDetailHistory((prev) => {
+      if (prev.length === 0) return prev;
+      const previous = prev[prev.length - 1];
+      setSelectedEntry(previous);
+      setSelectedContext(wordRepository.getWordDetailContext(previous.word, catalog));
+      return prev.slice(0, -1);
+    });
+  }, [catalog]);
+
+  const handleCloseDetail = useCallback(() => {
+    setSelectedEntry(null);
+    setDetailHistory([]);
+  }, []);
 
   const handleOpenConjugations = useCallback((word: WordRow) => {
     setSelectedEntry(null);
@@ -208,11 +237,11 @@ export default function DictionaryScreen() {
 
   const handleResetFilters = useCallback(() => {
     Haptics.selectionAsync();
-    setQuery("");
+    handleChangeQuery("");
     startTransition(() => {
       setActiveFilter("all");
     });
-  }, []);
+  }, [handleChangeQuery]);
 
   const renderItem = useCallback(
     ({ item }: { item: DictionaryListItem }) => {
@@ -343,7 +372,7 @@ export default function DictionaryScreen() {
         activeFilter={effectiveFilter}
         hasActiveOptions={hasActiveOptions}
         recentSearches={recentSearches}
-        onChangeQuery={setQuery}
+        onChangeQuery={handleChangeQuery}
         onSubmitSearch={recordRecentSearch}
         onSelectSuggestion={handleSelectSuggestion}
         onOpenOptions={() => setOptionsVisible(true)}
@@ -391,8 +420,10 @@ export default function DictionaryScreen() {
       <WordDetailModal
         entry={selectedEntry}
         context={selectedContext}
+        previousEntry={detailHistory.length > 0 ? detailHistory[detailHistory.length - 1] : null}
         userCefrLevel={activeCefrLevel}
-        onClose={() => setSelectedEntry(null)}
+        onClose={handleCloseDetail}
+        onNavigateBack={handleNavigateBackDetail}
         onOpenConjugations={handleOpenConjugations}
         onSelectRelatedWord={handleSelectRelatedWord}
       />
