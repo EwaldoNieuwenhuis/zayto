@@ -7,6 +7,10 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function shellQuote(value) {
+  return `'${String(value).replace(/'/g, "'\\''")}'`;
+}
+
 function getSshConfig() {
   const target = process.env.ZAYTO_MACOS_SSH ?? "zayto@127.0.0.1";
   const port = process.env.ZAYTO_MACOS_SSH_PORT ?? "2222";
@@ -28,24 +32,15 @@ function sshExec(cfg, remoteCmd, timeout = 30000) {
       cfg.target,
       remoteCmd,
     ],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout }
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout },
   );
 }
 
 function scpPull(cfg, remotePath, localPath) {
   execFileSync(
     "scp",
-    [
-      "-P",
-      cfg.port,
-      "-o",
-      "BatchMode=yes",
-      "-o",
-      "ConnectTimeout=5",
-      `${cfg.target}:${remotePath}`,
-      localPath,
-    ],
-    { stdio: ["ignore", "pipe", "pipe"], timeout: 30000 }
+    ["-P", cfg.port, "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", `${cfg.target}:${remotePath}`, localPath],
+    { stdio: ["ignore", "pipe", "pipe"], timeout: 30000 },
   );
 }
 
@@ -126,11 +121,11 @@ export async function runIosVerification({
     try {
       if (startedByUs) {
         console.log(`[ios] Booting ${sim.name} (${sim.udid})...`);
-        sshExec(cfg, `xcrun simctl boot ${sim.udid} || true`, 30000);
+        sshExec(cfg, `xcrun simctl boot ${shellQuote(sim.udid)} || true`, 30000);
       } else {
         console.log(`[ios] Reusing booted ${sim.name} (${sim.udid})`);
       }
-      sshExec(cfg, `xcrun simctl bootstatus ${sim.udid} -b`, 90000);
+      sshExec(cfg, `xcrun simctl bootstatus ${shellQuote(sim.udid)} -b`, 90000);
       if (!headless) {
         sshExec(cfg, "open -a Simulator || true", 15000);
       }
@@ -140,13 +135,13 @@ export async function runIosVerification({
       for (let idx = 0; idx < routes.length; idx += 1) {
         const route = routes[idx];
         const url = buildRouteUrl({ mode, host: hostIp, port, route });
-        sshExec(cfg, `xcrun simctl openurl ${sim.udid} "${url}"`, 20000);
+        sshExec(cfg, `xcrun simctl openurl ${shellQuote(sim.udid)} ${shellQuote(url)}`, 20000);
         await sleep(idx === 0 ? initialWaitMs : waitMs);
 
         const fileBase = sanitizeRouteName(route);
         const remotePng = `/tmp/zayto-verify/ios-${form}-${fileBase}.png`;
         const localPng = path.join(targetDir, `${fileBase}.png`);
-        sshExec(cfg, `xcrun simctl io ${sim.udid} screenshot "${remotePng}"`, 20000);
+        sshExec(cfg, `xcrun simctl io ${shellQuote(sim.udid)} screenshot ${shellQuote(remotePng)}`, 20000);
         scpPull(cfg, remotePng, localPng);
         screenshots.push({ route, url, screenshot: localPng });
       }
@@ -154,18 +149,14 @@ export async function runIosVerification({
       let maestro = null;
       if (flowPath) {
         const remoteFlow = `/tmp/zayto-verify/${path.basename(flowPath)}`;
-        execFileSync(
-          "scp",
-          ["-P", cfg.port, "-o", "BatchMode=yes", flowPath, `${cfg.target}:${remoteFlow}`],
-          {
-            stdio: "ignore",
-          }
-        );
+        execFileSync("scp", ["-P", cfg.port, "-o", "BatchMode=yes", flowPath, `${cfg.target}:${remoteFlow}`], {
+          stdio: "ignore",
+        });
         try {
           sshExec(
             cfg,
-            `command -v maestro >/dev/null && maestro test --udid ${sim.udid} "${remoteFlow}"`,
-            180000
+            `command -v maestro >/dev/null && maestro test --udid ${shellQuote(sim.udid)} ${shellQuote(remoteFlow)}`,
+            180000,
           );
           maestro = { ran: true };
         } catch {
@@ -194,7 +185,7 @@ export async function runIosVerification({
     } finally {
       if (startedByUs && !keepAlive) {
         try {
-          sshExec(cfg, `xcrun simctl shutdown ${sim.udid} || true`, 15000);
+          sshExec(cfg, `xcrun simctl shutdown ${shellQuote(sim.udid)} || true`, 15000);
         } catch {
           // Best-effort cleanup.
         }

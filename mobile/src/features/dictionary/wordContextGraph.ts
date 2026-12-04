@@ -11,6 +11,8 @@ export interface BuiltWordContext {
   relatedWords: DictionaryWordEntry[];
 }
 
+export type WordDetailContext = BuiltWordContext;
+
 // High-frequency Surayt particles, articles, and prepositions excluded from
 // component and lexical-pattern matching so function words do not create noisy links.
 const SURAYT_FUNCTION_WORDS = new Set([

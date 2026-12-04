@@ -2,24 +2,41 @@ import type { DictionaryWordEntry } from "../../core/db/repositories/WordReposit
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { padSertoText } from "../../theme/typography";
 import {
+  DICT_LAYOUT_HEIGHTS,
+  DICTIONARY_SEARCH_EXAMPLES,
+  formatCefrContextNl,
+  formatGenderNl,
+  formatLessonSectionTitle,
+  formatWordCountLabel,
+  formatWordTypeNl,
+  resolveAlphabetIndexFromY,
+  shouldStackSertoRow,
+} from "./dictionaryFormatters";
+import {
   buildDictionarySearchIndex,
   DictionarySearchIndex,
   rankSearchMatches,
 } from "./dictionarySearch";
 
+export {
+  DICT_LAYOUT_HEIGHTS,
+  DICTIONARY_SEARCH_EXAMPLES,
+  formatCefrContextNl,
+  formatGenderNl,
+  formatLessonSectionTitle,
+  formatWordTypeNl,
+  resolveAlphabetIndexFromY,
+  shouldStackSertoRow,
+};
+
 export type DictionaryFilter = "all" | "learned";
 export type DictionarySortMode = "curriculum" | "az_nl" | "az_surayt";
 
-export function isAlphabeticalSortMode(mode: DictionarySortMode): mode is "az_nl" | "az_surayt" {
+export function isAlphabeticalSortMode(
+  mode: DictionarySortMode
+): mode is "az_nl" | "az_surayt" {
   return mode === "az_nl" || mode === "az_surayt";
 }
-
-export const DICT_LAYOUT_HEIGHTS = {
-  quickLinks: 46,
-  header: 40,
-  wordCompact: 69,
-  wordStacked: 125,
-} as const;
 
 export interface DictionaryItemLayout {
   length: number;
@@ -29,23 +46,6 @@ export interface DictionaryItemLayout {
 export interface CachedDictionaryView {
   flatResult: DictionaryFlatResult;
   itemLayouts: DictionaryItemLayout[];
-}
-
-/**
- * Maps a vertical touch coordinate inside the A-Z rail to a clamped alphabet index.
- */
-export function resolveAlphabetIndexFromY(
-  relativeY: number,
-  railHeight: number,
-  itemCount: number,
-  paddingVertical = 6
-): number {
-  if (itemCount <= 0) return -1;
-  const usableHeight = Math.max(1, railHeight - paddingVertical * 2);
-  const adjustedY = relativeY - paddingVertical;
-  const ratio = adjustedY / usableHeight;
-  const rawIndex = Math.floor(ratio * itemCount);
-  return Math.max(0, Math.min(itemCount - 1, rawIndex));
 }
 
 export interface PreparedDictionaryEntry {
@@ -96,9 +96,6 @@ export interface DictionaryCounts {
   learned: number;
 }
 
-export const DICTIONARY_SEARCH_EXAMPLES = ["huis", "slomo", "bayto"] as const;
-
-const SERTO_SYNONYM_SEPARATOR_RE = /[,;܆/]/;
 const LEADING_PUNCTUATION_RE = /^[\s("'«„[\]-]+/;
 
 function normalizeAsciiSortKey(raw: string): string {
@@ -143,7 +140,9 @@ function formatAlphabetSectionTitle(
 /**
  * Computes O(N) prefix-sum item offsets and lengths for O(1) FlatList getItemLayout lookups.
  */
-export function computeDictionaryItemLayouts(items: DictionaryListItem[]): DictionaryItemLayout[] {
+export function computeDictionaryItemLayouts(
+  items: DictionaryListItem[]
+): DictionaryItemLayout[] {
   const layouts: DictionaryItemLayout[] = new Array(items.length);
   let offset = 0;
   for (let i = 0; i < items.length; i += 1) {
@@ -166,40 +165,6 @@ export function computeDictionaryItemLayouts(items: DictionaryListItem[]): Dicti
 
 function isLearnedEntry(entry: DictionaryWordEntry): boolean {
   return entry.learningState === "learning" || entry.learningState === "mastered";
-}
-
-function formatWordCountLabel(count: number): string {
-  return count === 1 ? "1 woord" : `${count.toLocaleString("nl-NL")} woorden`;
-}
-
-/**
- * Formats a lesson title without duplicating an existing "Les X:" or "Hoofdstuk X:" prefix.
- */
-export function formatLessonSectionTitle(
-  lessonTitleNl: string | null | undefined,
-  orderIndex: number
-): string {
-  const trimmed = (lessonTitleNl ?? "").trim();
-  if (!trimmed) return `Les ${orderIndex}`;
-  if (/^(les|hoofdstuk)\s+\d+/i.test(trimmed)) {
-    return trimmed;
-  }
-  return `Les ${orderIndex}: ${trimmed}`;
-}
-
-/**
- * Decides whether a dictionary row should stack its Serto text onto a full-width
- * line beneath the Dutch/Latin text so synonym pairs and longer forms never truncate.
- */
-export function shouldStackSertoRow(cleanedSerto: string): boolean {
-  const trimmed = cleanedSerto.trim();
-  if (!trimmed) return false;
-  if (SERTO_SYNONYM_SEPARATOR_RE.test(trimmed)) return true;
-
-  const baseOnly = trimmed.replace(/[\u0730-\u074A]/g, "");
-  const parts = baseOnly.split(/\s+/).filter(Boolean);
-  if (parts.length >= 2 && baseOnly.length > 13) return true;
-  return baseOnly.length > 16;
 }
 
 /**
@@ -258,7 +223,13 @@ export function filterPreparedEntries(
   if (!hasQuery && filter === "all") return items;
 
   const matched = hasQuery
-    ? rankSearchMatches(items, getEntrySearchIndex, getEntrySortKey, getEntryPrimaryLength, query)
+    ? rankSearchMatches(
+        items,
+        getEntrySearchIndex,
+        getEntrySortKey,
+        getEntryPrimaryLength,
+        query
+      )
     : items;
 
   if (filter !== "learned") return matched;
@@ -281,7 +252,13 @@ export function computePreparedCounts(
 ): DictionaryCounts {
   const matched =
     query.trim().length > 0
-      ? rankSearchMatches(items, getEntrySearchIndex, getEntrySortKey, getEntryPrimaryLength, query)
+      ? rankSearchMatches(
+          items,
+          getEntrySearchIndex,
+          getEntrySortKey,
+          getEntryPrimaryLength,
+          query
+        )
       : items;
 
   let learned = 0;
@@ -331,7 +308,6 @@ export function buildDictionaryFlatItems(
 
   if (isAlphabeticalSortMode(sortMode)) {
     const isDutch = sortMode === "az_nl";
-
     const sorted = entries.slice().sort((a, b) => {
       const keyA = isDutch ? a.sortKeyNl : a.sortKey;
       const keyB = isDutch ? b.sortKeyNl : b.sortKey;
@@ -354,12 +330,7 @@ export function buildDictionaryFlatItems(
       }
       list.push(item);
 
-      if (
-        !isDutch &&
-        bucket !== "#" &&
-        item.suraytInitialChar &&
-        item.suraytInitialChar !== bucket
-      ) {
+      if (!isDutch && bucket !== "#" && item.suraytInitialChar && item.suraytInitialChar !== bucket) {
         let diagSet = diacriticsByBucket.get(bucket);
         if (!diagSet) {
           diagSet = new Set<string>();
@@ -399,18 +370,13 @@ export function buildDictionaryFlatItems(
       });
       for (let j = 0; j < bucketItems.length; j += 1) {
         const prepared = bucketItems[j];
-        items.push({
-          type: "word",
-          key: prepared.entry.word.id,
-          item: prepared,
-        });
+        items.push({ type: "word", key: prepared.entry.word.id, item: prepared });
       }
     }
 
     return { items, stickyHeaderIndices, alphabetIndex };
   }
 
-  // Curriculum grouping: group by lesson orderIndex, elevating active chapter to the top
   const lessonGroups = new Map<
     number,
     { titleNl: string | null; orderIndex: number; data: PreparedDictionaryEntry[] }
@@ -450,7 +416,8 @@ export function buildDictionaryFlatItems(
 
   for (let g = 0; g < orderedGroups.length; g += 1) {
     const group = orderedGroups[g];
-    const isActive = activeLessonOrderIndex !== null && group.orderIndex === activeLessonOrderIndex;
+    const isActive =
+      activeLessonOrderIndex !== null && group.orderIndex === activeLessonOrderIndex;
     stickyHeaderIndices.push(items.length);
     items.push({
       type: "header",
@@ -461,11 +428,7 @@ export function buildDictionaryFlatItems(
     });
     for (let j = 0; j < group.data.length; j += 1) {
       const prepared = group.data[j];
-      items.push({
-        type: "word",
-        key: prepared.entry.word.id,
-        item: prepared,
-      });
+      items.push({ type: "word", key: prepared.entry.word.id, item: prepared });
     }
   }
 
@@ -479,11 +442,7 @@ export function buildDictionaryFlatItems(
     });
     for (let j = 0; j < unassigned.length; j += 1) {
       const prepared = unassigned[j];
-      items.push({
-        type: "word",
-        key: prepared.entry.word.id,
-        item: prepared,
-      });
+      items.push({ type: "word", key: prepared.entry.word.id, item: prepared });
     }
   }
 
@@ -510,73 +469,4 @@ export function buildCachedDictionaryView(
   );
   const itemLayouts = computeDictionaryItemLayouts(flatResult.items);
   return { flatResult, itemLayouts };
-}
-
-/**
- * Maps gender codes to Dutch labels.
- */
-export function formatGenderNl(gender?: string | null): string | null {
-  if (!gender) return null;
-  const normalized = gender.trim().toLowerCase();
-  if (normalized === "m" || normalized === "masculine") return "Mannelijk";
-  if (normalized === "f" || normalized === "feminine") return "Vrouwelijk";
-  if (normalized === "pl" || normalized === "plural") return "Meervoud";
-  return gender;
-}
-
-const CEFR_RANK: Record<string, number> = {
-  A1: 1,
-  A2: 2,
-  B1: 3,
-  B2: 4,
-  C1: 5,
-  C2: 6,
-};
-
-/**
- * Derives an honest Dutch word-type label from verified database attributes,
- * avoiding mislabeling multi-word expressions as nouns.
- */
-export function formatWordTypeNl(
-  word: {
-    partOfSpeech?: string | null;
-    suraytLat: string;
-    gender?: string | null;
-    pluralLat?: string | null;
-  },
-  hasConjugations: boolean
-): string | null {
-  const pos = (word.partOfSpeech ?? "").trim().toLowerCase();
-  if (pos === "verb" || hasConjugations) {
-    return "Werkwoord";
-  }
-
-  const hasNounGrammar = Boolean(word.gender?.trim() || word.pluralLat?.trim());
-  if (hasNounGrammar) {
-    return "Zelfstandig naamwoord";
-  }
-
-  const cleanedLat = cleanLatinDisplay(word.suraytLat);
-  const primaryVariant = cleanedLat.split(/[,;/]/)[0]?.trim() ?? "";
-  if (/\s+/.test(primaryVariant)) {
-    return "Uitdrukking";
-  }
-
-  return null;
-}
-
-/**
- * Formats a word's CEFR level with subtle non-intrusive context when a learner
- * voluntarily opens a word above their active chapter's CEFR level.
- */
-export function formatCefrContextNl(wordCefr: string, userCefr?: string | null): string {
-  const wordCode = wordCefr.trim().toUpperCase();
-  const userCode = (userCefr ?? "").trim().toUpperCase();
-  const wordRank = CEFR_RANK[wordCode];
-  const userRank = CEFR_RANK[userCode];
-
-  if (wordRank && userRank && wordRank > userRank) {
-    return `${wordCode} (boven jouw niveau ${userCode})`;
-  }
-  return wordCode || wordCefr;
 }

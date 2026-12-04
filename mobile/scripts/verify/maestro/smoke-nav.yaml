@@ -11,7 +11,7 @@ appId: com.zayto.app
 - waitForAnimationToEnd
 - takeScreenshot: "02_learn"
 - tapOn:
-    text: "Woordenboek"
+    text: "Naslag"
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: "03_dictionary"

@@ -10,7 +10,6 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
-import { buildWordDetailContext } from "../../../features/dictionary/wordContextGraph";
 
 export type DictionaryLearningState = "new" | "learning" | "mastered";
 
@@ -30,13 +29,6 @@ export interface DictionaryWordEntry {
   learningState: DictionaryLearningState;
   repetitions: number;
   hasConjugations: boolean;
-}
-
-export interface WordDetailContext {
-  exampleSentences: SentenceRow[];
-  expressions: DictionaryWordEntry[];
-  componentWords: DictionaryWordEntry[];
-  relatedWords: DictionaryWordEntry[];
 }
 
 function escapeLikePattern(value: string): string {
@@ -258,19 +250,13 @@ export class WordRepository extends BaseRepository {
   }
 
   /**
-   * Returns verified multi-word example sentences (including plural matches),
-   * dictionary expressions containing the word, constituent component words,
-   * and genuinely lexically related words (zero unrelated lesson-peer filler).
+   * Returns candidate translated sentences matching the word (or its plural forms)
+   * in Latin transliteration or unvocalized Serto for downstream whole-word verification.
    */
-  getWordDetailContext(word: WordRow, catalog?: DictionaryWordEntry[]): WordDetailContext {
-    const cleanLatSearch =
-      word.suraytLatSearch.trim().toLowerCase().split(/[,;/]/)[0]?.trim() ?? "";
+  getCandidateExampleSentences(word: WordRow, limit = 18): SentenceRow[] {
+    const cleanLatSearch = word.suraytLatSearch.trim().toLowerCase().split(/[,;/]/)[0]?.trim() ?? "";
     const cleanLatRaw = word.suraytLat.trim().toLowerCase().split(/[,;/]/)[0]?.trim() ?? "";
-    const cleanSerto =
-      word.suraytSertoUnvocalized
-        .trim()
-        .split(/[,;܆/]/)[0]
-        ?.trim() ?? "";
+    const cleanSerto = word.suraytSertoUnvocalized.trim().split(/[,;܆/]/)[0]?.trim() ?? "";
     const pluralLatParts = (word.pluralLat ?? "")
       .split(/[,;/]/)
       .map((p) => p.trim().toLowerCase())
@@ -295,28 +281,24 @@ export class WordRepository extends BaseRepository {
     }
     if (cleanSerto.length >= 2) {
       const sertoPattern = `%${escapeLikePattern(cleanSerto)}%`;
-      candidateConds.push(
-        sql`${sentences.suraytSertoUnvocalized} LIKE ${sertoPattern} ESCAPE '\\'`
-      );
+      candidateConds.push(sql`${sentences.suraytSertoUnvocalized} LIKE ${sertoPattern} ESCAPE '\\'`);
     }
     for (const pluralSerto of pluralSertoParts) {
       const psPattern = `%${escapeLikePattern(pluralSerto)}%`;
       candidateConds.push(sql`${sentences.suraytSertoUnvocalized} LIKE ${psPattern} ESCAPE '\\'`);
     }
 
-    let candidateSentences: SentenceRow[] = [];
-    if (candidateConds.length > 0) {
-      const matchCond = candidateConds.length === 1 ? candidateConds[0] : or(...candidateConds);
-      const hasTranslationCond = sql`length(trim(coalesce(${sentences.translationNl}, ''))) > 0`;
-      candidateSentences = this.db
-        .select()
-        .from(sentences)
-        .where(and(hasTranslationCond, matchCond))
-        .limit(18)
-        .all();
+    if (candidateConds.length === 0) {
+      return [];
     }
 
-    const effectiveCatalog = catalog ?? this.getDictionaryCatalog();
-    return buildWordDetailContext(word, effectiveCatalog, candidateSentences);
+    const matchCond = candidateConds.length === 1 ? candidateConds[0] : or(...candidateConds);
+    const hasTranslationCond = sql`length(trim(coalesce(${sentences.translationNl}, ''))) > 0`;
+    return this.db
+      .select()
+      .from(sentences)
+      .where(and(hasTranslationCond, matchCond))
+      .limit(limit)
+      .all();
   }
 }

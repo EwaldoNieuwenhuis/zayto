@@ -22,6 +22,7 @@ import {
   words,
 } from "../../../src/db/schema";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
+import { buildWordDetailContext } from "../../../src/features/dictionary/wordContextGraph";
 
 describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
   test("ExamRepository persists and resumes sessions and tracks bestScore and remediation", async () => {
@@ -568,7 +569,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(contentRepo.isScriptPhaseSkipped()).toBe(false);
   });
 
-  test("WordRepository.getDictionaryCatalog and getWordDetailContext enrich words with SRS, lessons, and examples", async () => {
+  test("WordRepository.getDictionaryCatalog and getCandidateExampleSentences enrich words with SRS, lessons, and examples", async () => {
     const { db } = await createTestDrizzleDb();
     const wordRepo = new WordRepository(db as any);
 
@@ -691,14 +692,22 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(byId.get("w_dict_3")?.hasConjugations).toBe(true);
 
     // Direct match returns only translated multi-word sentence, never the blank-translation heading
-    const detail = wordRepo.getWordDetailContext(w1, catalog);
+    const detail = buildWordDetailContext(
+      w1,
+      catalog,
+      wordRepo.getCandidateExampleSentences(w1)
+    );
     expect(detail.exampleSentences.map((s) => s.id)).toEqual(["sent_dict_1"]);
     expect(detail.relatedWords.map((r) => r.word.id)).toContain("w_dict_2");
     expect(detail.relatedWords.map((r) => r.word.id)).not.toContain("w_dict_1");
     expect(detail.relatedWords.map((r) => r.word.id)).not.toContain("w_dict_3");
 
     // Word in the same lesson with no matching sentence must NOT fall back to unrelated lesson sentences
-    const noMatchDetail = wordRepo.getWordDetailContext(w2, catalog);
+    const noMatchDetail = buildWordDetailContext(
+      w2,
+      catalog,
+      wordRepo.getCandidateExampleSentences(w2)
+    );
     expect(noMatchDetail.exampleSentences).toEqual([]);
   });
 });

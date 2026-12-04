@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -22,23 +22,17 @@ import {
   Volume2,
   X,
 } from "lucide-react-native";
-import type {
-  DictionaryWordEntry,
-  WordDetailContext,
-} from "../../../core/db/repositories/WordRepository";
+import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import {
-  formatCefrContextNl,
-  formatGenderNl,
-  formatLessonSectionTitle,
-  formatWordTypeNl,
-} from "../dictionaryModel";
+import type { WordDetailContext } from "../wordContextGraph";
+import { WordDetailChipSection } from "./WordDetailChipSection";
 import { WordDetailExpressionCard } from "./WordDetailExpressionCard";
+import { WordDetailMetaCard } from "./WordDetailMetaCard";
 import { WordDetailSentenceCard } from "./WordDetailSentenceCard";
 
 interface WordDetailModalProps {
@@ -51,6 +45,8 @@ interface WordDetailModalProps {
   onOpenConjugations: (word: WordRow) => void;
   onSelectRelatedWord: (wordId: string) => void;
 }
+
+const HERO_SERTO_STYLE = getSertoTextStyle("xl", false);
 
 /**
  * Bottom-sheet modal presenting verified dictionary context for a tapped word:
@@ -70,6 +66,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const audioState = useAudioPlaybackState();
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [viewportHeight, setViewportHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
@@ -79,6 +76,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
   useEffect(() => {
     setScrollOffsetY(0);
+    scrollViewRef.current?.scrollTo({ y: 0, animated: false });
     suraytAudio.stop();
     return () => {
       suraytAudio.stop();
@@ -96,16 +94,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
   if (!entry) return null;
 
-  const { word, lessonTitleNl, lessonOrderIndex, learningState, repetitions, hasConjugations } =
-    entry;
-
+  const { word, learningState, repetitions, hasConjugations } = entry;
   const sertoDisplay = padSertoText(cleanSertoDisplay(word.suraytSerto));
   const latinDisplay = cleanLatinDisplay(word.suraytLat);
-  const wordTypeLabel = formatWordTypeNl(word, hasConjugations);
-  const genderLabel = formatGenderNl(word.gender);
-  const cefrLabel = formatCefrContextNl(word.cefrLevel, userCefrLevel);
-  const lessonLabel =
-    lessonOrderIndex !== null ? formatLessonSectionTitle(lessonTitleNl, lessonOrderIndex) : null;
 
   const statusLabel =
     learningState === "mastered"
@@ -120,9 +111,6 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
       : learningState === "learning"
         ? { bg: theme.goldSoft, text: theme.terracotta }
         : { bg: theme.surface, text: theme.textMuted };
-
-  const heroSertoStyle = getSertoTextStyle("xl", false);
-  const detailSertoStyle = getSertoTextStyle("sm", false);
 
   const isWordLoading = audioState.activeItemId === word.id && audioState.status === "loading";
   const isWordPlaying = audioState.activeItemId === word.id && audioState.status === "playing";
@@ -180,11 +168,17 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 </Text>
               </View>
             )}
+
             <View style={styles.topActions}>
               {Boolean(word.audioUrl || word.audioAltUrl) && (
                 <Pressable
                   onPress={() => {
-                    suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
+                    suraytAudio.togglePronunciation(
+                      word.id,
+                      word.audioUrl,
+                      1.0,
+                      word.audioAltUrl
+                    );
                   }}
                   style={[
                     styles.audioBtn,
@@ -220,6 +214,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           )}
 
           <ScrollView
+            ref={scrollViewRef}
             style={styles.scrollView}
             contentContainerStyle={styles.body}
             showsVerticalScrollIndicator
@@ -232,7 +227,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           >
             <View style={styles.heroBlock}>
               {sertoDisplay.length > 0 && (
-                <Text style={[heroSertoStyle, styles.heroSerto, { color: theme.textPrimary }]}>
+                <Text style={[HERO_SERTO_STYLE, styles.heroSerto, { color: theme.textPrimary }]}>
                   {sertoDisplay}
                 </Text>
               )}
@@ -242,103 +237,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               </Text>
             </View>
 
-            <View
-              style={[
-                styles.metaCard,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              {wordTypeLabel && (
-                <View style={styles.metaLine}>
-                  <Text style={[styles.metaKey, { color: theme.textMuted }]}>Type</Text>
-                  <Text style={[styles.metaVal, { color: theme.textPrimary }]}>
-                    {wordTypeLabel}
-                  </Text>
-                </View>
-              )}
-
-              {genderLabel && (
-                <View style={styles.metaLine}>
-                  <Text style={[styles.metaKey, { color: theme.textMuted }]}>Geslacht</Text>
-                  <Text style={[styles.metaVal, { color: theme.textPrimary }]}>{genderLabel}</Text>
-                </View>
-              )}
-
-              {Boolean(word.pluralLat || word.pluralSerto) && (
-                <View style={styles.metaLine}>
-                  <Text style={[styles.metaKey, { color: theme.textMuted }]}>Meervoud</Text>
-                  <View style={styles.pluralValue}>
-                    {word.pluralLat ? (
-                      <Text style={[styles.metaVal, { color: theme.textPrimary }]}>
-                        {cleanLatinDisplay(word.pluralLat)}
-                      </Text>
-                    ) : null}
-                    {word.pluralSerto ? (
-                      <Text style={[detailSertoStyle, { color: theme.textPrimary }]}>
-                        {padSertoText(cleanSertoDisplay(word.pluralSerto))}
-                      </Text>
-                    ) : null}
-                  </View>
-                </View>
-              )}
-
-              {Boolean(word.rootRadicals) && (
-                <View style={styles.metaLine}>
-                  <Text style={[styles.metaKey, { color: theme.textMuted }]}>Wortel</Text>
-                  <Text style={[styles.metaVal, { color: theme.textPrimary }]}>
-                    {word.rootRadicals}
-                  </Text>
-                </View>
-              )}
-
-              <View style={styles.metaLine}>
-                <Text style={[styles.metaKey, { color: theme.textMuted }]}>Niveau</Text>
-                <Text
-                  style={[
-                    styles.metaVal,
-                    { color: theme.textPrimary, flex: 1, textAlign: "right" },
-                  ]}
-                >
-                  {cefrLabel}
-                </Text>
-              </View>
-
-              {entry.lessons.length > 1 ? (
-                <View style={styles.metaLessonsBlock}>
-                  <Text style={[styles.metaKey, { color: theme.textMuted }]}>Lessen</Text>
-                  <View style={styles.lessonChipsWrap}>
-                    {entry.lessons.map((ref) => (
-                      <View
-                        key={ref.lessonId}
-                        style={[
-                          styles.lessonChip,
-                          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                        ]}
-                      >
-                        <Text style={[styles.lessonChipText, { color: theme.textPrimary }]}>
-                          Les {ref.orderIndex}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              ) : (
-                lessonLabel && (
-                  <View style={styles.metaLine}>
-                    <Text style={[styles.metaKey, { color: theme.textMuted }]}>Les</Text>
-                    <Text
-                      style={[
-                        styles.metaVal,
-                        { color: theme.textPrimary, flex: 1, textAlign: "right" },
-                      ]}
-                      numberOfLines={2}
-                    >
-                      {lessonLabel}
-                    </Text>
-                  </View>
-                )
-              )}
-            </View>
+            <WordDetailMetaCard entry={entry} userCefrLevel={userCefrLevel} theme={theme} />
 
             {previousEntry && (
               <View style={styles.inlineStatusRow}>
@@ -375,53 +274,15 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               </Pressable>
             )}
 
-            {context && context.componentWords.length > 0 && (
-              <View style={styles.sectionBlock}>
-                <View style={styles.sectionTitleRow}>
-                  <Layers size={14} color={theme.primary} />
-                  <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-                    Opgebouwd uit
-                  </Text>
-                </View>
-                <View style={styles.relatedWrap}>
-                  {context.componentWords.map((component) => {
-                    const dotColor =
-                      component.learningState === "mastered"
-                        ? theme.success
-                        : component.learningState === "learning"
-                          ? theme.saffron
-                          : theme.border;
-                    return (
-                      <Pressable
-                        key={component.word.id}
-                        onPress={() => {
-                          Haptics.selectionAsync();
-                          suraytAudio.stop();
-                          onSelectRelatedWord(component.word.id);
-                        }}
-                        style={({ pressed }) => [
-                          styles.relatedChip,
-                          {
-                            backgroundColor: theme.surface,
-                            borderColor: theme.border,
-                            opacity: pressed ? 0.8 : 1,
-                          },
-                        ]}
-                      >
-                        <View style={styles.chipTitleRow}>
-                          <View style={[styles.chipStatusDot, { backgroundColor: dotColor }]} />
-                          <Text style={[styles.relatedNl, { color: theme.textPrimary }]}>
-                            {component.word.translationNl}
-                          </Text>
-                        </View>
-                        <Text style={[styles.relatedLat, { color: theme.textSecondary }]}>
-                          {cleanLatinDisplay(component.word.suraytLat)}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
+            {context && (
+              <WordDetailChipSection
+                title="Opgebouwd uit"
+                icon={<Layers size={14} color={theme.primary} />}
+                entries={context.componentWords}
+                showStatusDot
+                theme={theme}
+                onSelectWord={onSelectRelatedWord}
+              />
             )}
 
             {context && context.expressions.length > 0 && (
@@ -465,39 +326,13 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               </View>
             )}
 
-            {context && context.relatedWords.length > 0 && (
-              <View style={styles.sectionBlock}>
-                <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-                  Verwante woorden
-                </Text>
-                <View style={styles.relatedWrap}>
-                  {context.relatedWords.map((related) => (
-                    <Pressable
-                      key={related.word.id}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        suraytAudio.stop();
-                        onSelectRelatedWord(related.word.id);
-                      }}
-                      style={({ pressed }) => [
-                        styles.relatedChip,
-                        {
-                          backgroundColor: theme.surface,
-                          borderColor: theme.border,
-                          opacity: pressed ? 0.8 : 1,
-                        },
-                      ]}
-                    >
-                      <Text style={[styles.relatedNl, { color: theme.textPrimary }]}>
-                        {related.word.translationNl}
-                      </Text>
-                      <Text style={[styles.relatedLat, { color: theme.textSecondary }]}>
-                        {cleanLatinDisplay(related.word.suraytLat)}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
+            {context && (
+              <WordDetailChipSection
+                title="Verwante woorden"
+                entries={context.relatedWords}
+                theme={theme}
+                onSelectWord={onSelectRelatedWord}
+              />
             )}
           </ScrollView>
 
@@ -601,31 +436,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     marginTop: 2,
   },
-  metaCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 12,
-    gap: 8,
-  },
-  metaLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  metaKey: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-  },
-  metaVal: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  pluralValue: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
   conjugationBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -651,25 +461,6 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-  },
-  relatedWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  relatedChip: {
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  relatedNl: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-  },
-  relatedLat: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
   },
   scrollHintBar: {
     flexDirection: "row",
@@ -702,33 +493,5 @@ const styles = StyleSheet.create({
   inlineStatusRow: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  metaLessonsBlock: {
-    gap: 6,
-  },
-  lessonChipsWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  lessonChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  lessonChipText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-  },
-  chipTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  chipStatusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
 });
