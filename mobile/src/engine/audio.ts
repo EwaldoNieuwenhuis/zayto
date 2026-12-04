@@ -32,10 +32,87 @@ export function sanitizeCacheKey(rawKey: string): string | null {
   return trimmed;
 }
 
-class SuraytAudioManager {
+export type AudioPlaybackStatus = "idle" | "loading" | "playing" | "error";
+
+export interface AudioPlaybackSnapshot {
+  activeItemId: string | null;
+  status: AudioPlaybackStatus;
+  errorItemId: string | null;
+}
+
+type AudioStateListener = () => void;
+
+const IDLE_SNAPSHOT: AudioPlaybackSnapshot = {
+  activeItemId: null,
+  status: "idle",
+  errorItemId: null,
+};
+
+export class SuraytAudioManager {
   private currentPlayer: any = null;
+  private playerSubscription: { remove?: () => void } | null = null;
   private isConfigured = false;
   private cacheDir: Directory | null = null;
+  private activeRequestId = 0;
+  private state: AudioPlaybackSnapshot = IDLE_SNAPSHOT;
+  private listeners = new Set<AudioStateListener>();
+
+  public getPlaybackState = (): AudioPlaybackSnapshot => {
+    return this.state;
+  };
+
+  public subscribe = (listener: AudioStateListener): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  private setState(next: AudioPlaybackSnapshot): void {
+    if (
+      this.state.activeItemId === next.activeItemId &&
+      this.state.status === next.status &&
+      this.state.errorItemId === next.errorItemId
+    ) {
+      return;
+    }
+    this.state = next;
+    for (const listener of this.listeners) {
+      listener();
+    }
+  }
+
+  private disposeCurrentPlayer(): void {
+    if (this.playerSubscription) {
+      try {
+        this.playerSubscription.remove?.();
+      } catch {}
+      this.playerSubscription = null;
+    }
+
+    if (this.currentPlayer) {
+      try {
+        if (typeof this.currentPlayer.pause === "function") {
+          this.currentPlayer.pause();
+        }
+        if (typeof this.currentPlayer.release === "function") {
+          this.currentPlayer.release();
+        } else if (typeof this.currentPlayer.remove === "function") {
+          this.currentPlayer.remove();
+        }
+      } catch {}
+      this.currentPlayer = null;
+    }
+  }
+
+  /**
+   * Stops any active or pending audio playback and resets playback state to idle.
+   */
+  public stop(): void {
+    this.activeRequestId += 1;
+    this.disposeCurrentPlayer();
+    this.setState(IDLE_SNAPSHOT);
+  }
 
   private async ensureConfigured(): Promise<void> {
     if (this.isConfigured) return;
@@ -119,8 +196,29 @@ class SuraytAudioManager {
   }
 
   /**
+   * Toggles pronunciation playback: stops immediately if the same item is already
+   * loading or playing, otherwise starts playing the requested item.
+   */
+  public async togglePronunciation(
+    itemId: string,
+    remoteAudioUrl?: string | null,
+    playbackRate = 1.0,
+    fallbackAudioUrl?: string | null
+  ): Promise<boolean> {
+    if (
+      this.state.activeItemId === itemId &&
+      (this.state.status === "loading" || this.state.status === "playing")
+    ) {
+      this.stop();
+      return false;
+    }
+    return this.playPronunciation(itemId, remoteAudioUrl, playbackRate, fallbackAudioUrl);
+  }
+
+  /**
    * Plays pronunciation audio for a word, letter, or sentence with subtle haptic feedback.
    * Automatically falls back to fallbackAudioUrl (audioAltUrl) if the primary source is unavailable.
+   * Uses a monotonic request token so overlapping async requests never play out of order.
    */
   public async playPronunciation(
     itemId: string,
@@ -128,32 +226,39 @@ class SuraytAudioManager {
     playbackRate = 1.0,
     fallbackAudioUrl?: string | null
   ): Promise<boolean> {
+    const requestId = ++this.activeRequestId;
+    this.disposeCurrentPlayer();
+    this.setState({ activeItemId: itemId, status: "loading", errorItemId: null });
+
     try {
       await this.ensureConfigured();
-      if (Platform.OS !== "web") {
-        await Haptics.selectionAsync();
+      if (requestId !== this.activeRequestId) {
+        return false;
       }
 
-      if (this.currentPlayer) {
+      if (Platform.OS !== "web") {
         try {
-          if (typeof this.currentPlayer.pause === "function") {
-            this.currentPlayer.pause();
-          }
-          if (typeof this.currentPlayer.release === "function") {
-            this.currentPlayer.release();
-          } else if (typeof this.currentPlayer.remove === "function") {
-            this.currentPlayer.remove();
-          }
+          await Haptics.selectionAsync();
         } catch {}
-        this.currentPlayer = null;
+        if (requestId !== this.activeRequestId) {
+          return false;
+        }
       }
 
       let sourceUri = await this.resolveSourceUri(itemId, remoteAudioUrl);
+      if (requestId !== this.activeRequestId) {
+        return false;
+      }
+
       if (!sourceUri && fallbackAudioUrl && fallbackAudioUrl !== remoteAudioUrl) {
         sourceUri = await this.resolveSourceUri(`${itemId}_alt`, fallbackAudioUrl);
+        if (requestId !== this.activeRequestId) {
+          return false;
+        }
       }
 
       if (!sourceUri) {
+        this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
         return false;
       }
 
@@ -164,30 +269,72 @@ class SuraytAudioManager {
             const webAudio = new window.Audio();
             webAudio.src = sourceUri;
             webAudio.playbackRate = playbackRate;
+            webAudio.onended = () => {
+              if (requestId === this.activeRequestId) {
+                this.currentPlayer = null;
+                this.setState(IDLE_SNAPSHOT);
+              }
+            };
             webAudio.onerror = () => {
-              // Silently ignore invalid or missing audio sources on web
+              if (requestId === this.activeRequestId) {
+                this.currentPlayer = null;
+                this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+              }
             };
             await webAudio.play();
+            if (requestId !== this.activeRequestId) {
+              try {
+                webAudio.pause();
+              } catch {}
+              return false;
+            }
             this.currentPlayer = webAudio;
+            this.setState({ activeItemId: itemId, status: "playing", errorItemId: null });
             return true;
           } catch {
+            if (requestId === this.activeRequestId) {
+              this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+            }
             return false;
           }
         }
+        this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
         return false;
       }
 
       // Native (iOS & Android via expo-audio in SDK 58)
       const player = createAudioPlayer(sourceUri);
+      if (requestId !== this.activeRequestId) {
+        try {
+          player.release?.();
+        } catch {}
+        return false;
+      }
+
+      if (typeof player.addListener === "function") {
+        this.playerSubscription = player.addListener("playbackStatusUpdate", (status: any) => {
+          if (requestId !== this.activeRequestId) return;
+          if (status?.didJustFinish) {
+            this.disposeCurrentPlayer();
+            this.setState(IDLE_SNAPSHOT);
+          }
+        });
+      }
+
       if (typeof player.setPlaybackRate === "function" && playbackRate !== 1.0) {
         player.setPlaybackRate(playbackRate);
       }
       player.play();
       this.currentPlayer = player;
+      this.setState({ activeItemId: itemId, status: "playing", errorItemId: null });
 
       return true;
     } catch (error) {
       console.warn(`Failed to play audio for '${itemId}':`, error);
+      if (requestId === this.activeRequestId) {
+        this.disposeCurrentPlayer();
+        this.setState({ activeItemId: null, status: "error", errorItemId: itemId });
+      }
       return false;
     }
   }

@@ -1,0 +1,22 @@
+# Optional cross-platform Maestro smoke flow for Zayto (Android + iOS Simulator)
+# Run via: npm run verify:devices -- --flow scripts/verify/maestro/smoke-nav.yaml
+appId: com.zayto.app
+---
+- launchApp
+- waitForAnimationToEnd
+- takeScreenshot: "01_home"
+- tapOn:
+    text: "Leren"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "02_learn"
+- tapOn:
+    text: "Naslag"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "03_dictionary"
+- tapOn:
+    text: "Statistieken"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: "04_stats"

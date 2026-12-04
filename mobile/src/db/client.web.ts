@@ -145,8 +145,17 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
     },
   };
 
-  // Ensure exam & study milestone tables exist on web as well
+  // Ensure exam, study milestone & lesson_words tables exist on web as well
   sqlJsDbInstance.exec(`
+    CREATE TABLE IF NOT EXISTS lesson_words (
+      lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+      word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,
+      source_section TEXT,
+      context_translation_nl TEXT,
+      PRIMARY KEY (lesson_id, word_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_lesson_words_lesson ON lesson_words(lesson_id);
+    CREATE INDEX IF NOT EXISTS idx_lesson_words_word ON lesson_words(word_id);
     CREATE TABLE IF NOT EXISTS exam_results (
       exam_key TEXT PRIMARY KEY NOT NULL,
       exam_type TEXT NOT NULL,

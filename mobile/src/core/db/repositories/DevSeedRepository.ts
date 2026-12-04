@@ -7,6 +7,7 @@ import {
   examResults,
   examSessions,
   lessons,
+  lessonWords,
   SkillPillar,
   srsCards,
   srsReviewLogs,
@@ -134,11 +135,20 @@ export class DevSeedRepository extends BaseRepository {
       .orderBy(asc(lessons.orderIndex), asc(lessons.id))
       .all();
 
-    const allWords = this.db
-      .select({ id: words.id, lessonId: words.lessonId })
-      .from(words)
-      .orderBy(asc(words.id))
+    const junctionWords = this.db
+      .select({ id: lessonWords.wordId, lessonId: lessonWords.lessonId })
+      .from(lessonWords)
+      .orderBy(asc(lessonWords.wordId))
       .all();
+
+    const allWords =
+      junctionWords.length > 0
+        ? junctionWords
+        : this.db
+            .select({ id: words.id, lessonId: words.lessonId })
+            .from(words)
+            .orderBy(asc(words.id))
+            .all();
 
     const wordsByLesson = new Map<string, string[]>();
     for (const w of allWords) {
@@ -330,10 +340,20 @@ export class DevSeedRepository extends BaseRepository {
       });
     }
 
-    for (let i = 0; i < cardRows.length; i += INSERT_CHUNK_SIZE) {
+    // Deduplicate canonical words shared across multiple seeded lessons (keep strongest progress)
+    const dedupedCardsById = new Map<string, typeof srsCards.$inferInsert>();
+    for (const card of cardRows) {
+      const existing = dedupedCardsById.get(card.itemId);
+      if (!existing || (card.repetitions ?? 0) > (existing.repetitions ?? 0)) {
+        dedupedCardsById.set(card.itemId, card);
+      }
+    }
+    const uniqueCardRows = Array.from(dedupedCardsById.values());
+
+    for (let i = 0; i < uniqueCardRows.length; i += INSERT_CHUNK_SIZE) {
       this.db
         .insert(srsCards)
-        .values(cardRows.slice(i, i + INSERT_CHUNK_SIZE))
+        .values(uniqueCardRows.slice(i, i + INSERT_CHUNK_SIZE))
         .run();
     }
     for (let i = 0; i < logRows.length; i += INSERT_CHUNK_SIZE) {

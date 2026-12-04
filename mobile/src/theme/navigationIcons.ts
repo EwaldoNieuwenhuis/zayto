@@ -1,4 +1,4 @@
-import { BarChart3, Compass, Home, Layers, Search, type LucideIcon } from "lucide-react-native";
+import { BarChart3, BookOpen, Compass, Home, Layers, type LucideIcon } from "lucide-react-native";
 
 export type AppTabKey = "start" | "learn" | "review" | "dictionary" | "stats";
 
@@ -10,6 +10,6 @@ export const TAB_ICONS: Record<AppTabKey, LucideIcon> = {
   start: Home,
   learn: Compass,
   review: Layers,
-  dictionary: Search,
+  dictionary: BookOpen,
   stats: BarChart3,
 };

@@ -178,3 +178,75 @@ def test_upsert_populates_schema_v2_tables_and_sets_user_version(
         assert cur.execute("SELECT COUNT(*) FROM lesson_exercises").fetchone()[0] == 1
     finally:
         conn.close()
+
+
+@pytest.mark.integration
+def test_upsert_deduplicates_canonical_lemmas_into_lesson_words_and_filters_single_word_sentences(
+    isolated_db_path, sample_seed_data
+):
+    import sqlite3
+
+    dedup_seed = {
+        **sample_seed_data,
+        "lessons": [
+            *sample_seed_data["lessons"],
+            {
+                "id": "lesson_02",
+                "slug": "tweede-les",
+                "title_nl": "Les 2: Tweede",
+                "title_surayt_lat": "Tarte",
+                "title_surayt_serto": "ܬܰܪܬܶܐ",
+                "location_theme": "Midyat",
+                "cefr_level": "A1",
+                "order_index": 2,
+                "course_part": 1,
+                "source_section": "1.2",
+                "description_nl": "Tweede les",
+            },
+        ],
+        "words": [
+            *sample_seed_data["words"],
+            {
+                **sample_seed_data["words"][0],
+                "id": "w_slomo_dup_l2",
+                "lesson_id": "lesson_02",
+                "translations": {"nl": "hallo, vrede", "en": "hello", "de": "hallo"},
+            },
+        ],
+        "sentences": [
+            *sample_seed_data["sentences"],
+            {
+                "id": "s_single_word_stub",
+                "lesson_id": "lesson_01",
+                "surayt_lat": "Šlomo",
+                "surayt_serto": "ܫܠܳܡܳܐ",
+                "translations": {"nl": "Hallo", "en": "", "de": ""},
+                "cefr_level": "A1",
+                "category": "titel",
+                "word_tokens": [],
+            },
+        ],
+    }
+
+    builder = SuraytDatabaseBuilder(db_path=isolated_db_path)
+    builder.upsert_sqlite_database(dedup_seed, content_version=6, clean_rebuild=True)
+
+    conn = sqlite3.connect(str(isolated_db_path))
+    try:
+        cur = conn.cursor()
+        assert cur.execute("SELECT COUNT(*) FROM words").fetchone()[0] == 1
+        assert cur.execute("SELECT COUNT(*) FROM lesson_words").fetchone()[0] == 2
+        canonical_row = cur.execute(
+            "SELECT id, translation_nl FROM words WHERE id = 'w_slomo'"
+        ).fetchone()
+        assert canonical_row is not None
+        assert canonical_row[1] == "hallo, vrede"
+        # Single-word stub sentence must be excluded
+        assert (
+            cur.execute(
+                "SELECT COUNT(*) FROM sentences WHERE id = 's_single_word_stub'"
+            ).fetchone()[0]
+            == 0
+        )
+    finally:
+        conn.close()

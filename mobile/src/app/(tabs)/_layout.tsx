@@ -110,8 +110,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="dictionary"
         options={{
-          title: "Woorden",
-          tabBarAccessibilityLabel: "Woordenboek",
+          title: "Naslag",
+          tabBarAccessibilityLabel: "Naslag en woordenboek",
           tabBarIcon: ({ color, focused }) => (
             <TabIcon focused={focused} activeBg={theme.primarySoft}>
               <DictionaryIcon size={21} color={color} strokeWidth={focused ? 2.4 : 2} />

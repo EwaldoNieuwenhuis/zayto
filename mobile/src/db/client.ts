@@ -49,6 +49,15 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
   sqliteInstance.execSync(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS lesson_words (
+      lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+      word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,
+      source_section TEXT,
+      context_translation_nl TEXT,
+      PRIMARY KEY (lesson_id, word_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_lesson_words_lesson ON lesson_words(lesson_id);
+    CREATE INDEX IF NOT EXISTS idx_lesson_words_word ON lesson_words(word_id);
     CREATE TABLE IF NOT EXISTS exam_results (
       exam_key TEXT PRIMARY KEY NOT NULL,
       exam_type TEXT NOT NULL,
@@ -170,6 +179,15 @@ function ensureSchemaV2(db: SQLite.SQLiteDatabase): void {
       instruction_nl TEXT NOT NULL,
       items_json TEXT NOT NULL DEFAULT '[]'
     );
+    CREATE TABLE IF NOT EXISTS lesson_words (
+      lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+      word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,
+      source_section TEXT,
+      context_translation_nl TEXT,
+      PRIMARY KEY (lesson_id, word_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_lesson_words_lesson ON lesson_words(lesson_id);
+    CREATE INDEX IF NOT EXISTS idx_lesson_words_word ON lesson_words(word_id);
   `);
 
   const additiveColumns = [
@@ -242,6 +260,7 @@ async function syncBundledContentIfNeeded(): Promise<void> {
     };
     const seedLessons = readOptional("lessons");
     const seedWords = readOptional("words");
+    const seedLessonWords = readOptional("lesson_words");
     const seedSentences = readOptional("sentences");
     const seedConjugations = readOptional("verb_conjugations");
     const seedAlphabetLetters = readOptional("alphabet_letters");
@@ -286,6 +305,22 @@ async function syncBundledContentIfNeeded(): Promise<void> {
         }
 
         syncAndReconcileWords(db, seedWords);
+
+        if (seedLessonWords.length > 0) {
+          db.runSync(`DELETE FROM lesson_words`);
+          for (const lw of seedLessonWords) {
+            db.runSync(
+              `INSERT OR REPLACE INTO lesson_words (lesson_id, word_id, source_section, context_translation_nl)
+               VALUES (?, ?, ?, ?)`,
+              [
+                lw.lesson_id,
+                lw.word_id,
+                lw.source_section ?? null,
+                lw.context_translation_nl ?? null,
+              ]
+            );
+          }
+        }
 
         for (const c of seedConjugations) {
           db.runSync(
@@ -337,6 +372,16 @@ async function syncBundledContentIfNeeded(): Promise<void> {
               s.word_tokens_json,
             ]
           );
+        }
+
+        if (seedSentences.length > 0) {
+          const seedSentenceIds = new Set(seedSentences.map((s) => s.id));
+          const existingSentences = db.getAllSync<{ id: string }>(`SELECT id FROM sentences`);
+          for (const existing of existingSentences) {
+            if (!seedSentenceIds.has(existing.id)) {
+              db.runSync(`DELETE FROM sentences WHERE id = ?`, [existing.id]);
+            }
+          }
         }
 
         for (const a of seedAlphabetLetters) {

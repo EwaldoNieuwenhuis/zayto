@@ -15,12 +15,14 @@ import {
   lessonExercises,
   lessons,
   readingTexts,
+  sentences,
   srsCards,
   srsReviewLogs,
   verbConjugations,
   words,
 } from "../../../src/db/schema";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
+import { buildWordDetailContext } from "../../../src/features/dictionary/wordContextGraph";
 
 describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
   test("ExamRepository persists and resumes sessions and tracks bestScore and remediation", async () => {
@@ -565,5 +567,143 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(contentRepo.isScriptPhaseSkipped()).toBe(true);
     contentRepo.setScriptPhaseSkipped(false);
     expect(contentRepo.isScriptPhaseSkipped()).toBe(false);
+  });
+
+  test("WordRepository.getDictionaryCatalog and getCandidateExampleSentences enrich words with SRS, lessons, and examples", async () => {
+    const { db } = await createTestDrizzleDb();
+    const wordRepo = new WordRepository(db as any);
+
+    db.insert(lessons)
+      .values({
+        id: "lesson_dict_1",
+        slug: "begroetingen",
+        titleNl: "Begroetingen",
+        titleSuraytLat: "Šlomo",
+        titleSuraytSerto: "ܫܠܳܡܳܐ",
+        locationTheme: "Midyat",
+        cefrLevel: "A1",
+        orderIndex: 1,
+        coursePart: 1,
+        sourceSection: "1.1",
+        descriptionNl: "Eerste begroetingen",
+      })
+      .run();
+
+    const w1 = {
+      ...SAMPLE_WORDS[0],
+      id: "w_dict_1",
+      lessonId: "lesson_dict_1",
+      suraytLat: "almanoyo",
+      suraytLatSearch: "almanoyo",
+      audioUrl: "https://example.com/1.mp3",
+    };
+    const w2 = {
+      ...SAMPLE_WORDS[1],
+      id: "w_dict_2",
+      lessonId: "lesson_dict_1",
+      suraytLat: "almanya",
+      suraytLatSearch: "almanya",
+      audioUrl: "https://example.com/2.mp3",
+    };
+    const w3 = {
+      ...SAMPLE_WORDS[2],
+      id: "w_dict_3",
+      lessonId: "lesson_dict_1",
+      suraytLat: "kotaw",
+      suraytLatSearch: "kotaw",
+      partOfSpeech: "verb",
+      audioUrl: "https://example.com/3.mp3",
+    };
+
+    db.insert(words).values([w1, w2, w3]).run();
+
+    db.insert(verbConjugations)
+      .values({
+        wordId: "w_dict_3",
+        tense: "Presens",
+        person: "1s",
+        suraytLat: "koṯawno",
+        suraytSerto: "ܟܳܬ݂ܰܘܢܳܐ",
+      })
+      .run();
+
+    db.insert(srsCards)
+      .values([
+        {
+          itemId: "w_dict_2",
+          itemType: "word",
+          status: "learning",
+          repetitions: 2,
+          nextReviewAt: 1_700_000_000_000,
+        },
+        {
+          itemId: "w_dict_3",
+          itemType: "word",
+          status: "mastered",
+          repetitions: 5,
+          nextReviewAt: 1_700_000_000_000,
+        },
+      ])
+      .run();
+
+    db.insert(sentences)
+      .values([
+        {
+          id: "sent_dict_1",
+          lessonId: "lesson_dict_1",
+          sourceSection: "1.1",
+          suraytLat: "U almanoyo towo yo.",
+          suraytSerto: "ܐܽܘ ܐܰܠܡܳܢܳܝܳܐ ܛܳܒܳܐ ܝܳܐ.",
+          suraytSertoUnvocalized: "ܐܘ ܐܠܡܢܝܐ ܛܒܐ ܝܐ",
+          translationNl: "Het Duits is goed.",
+          translationEn: "German is good.",
+          translationDe: "Deutsch ist gut.",
+          cefrLevel: "A1",
+          category: "dialoog",
+          audioUrl: "https://example.com/s1.mp3",
+          wordTokensJson: "[]",
+        },
+        {
+          id: "sent_dict_heading",
+          lessonId: "lesson_dict_1",
+          sourceSection: "1.0",
+          suraytLat: "Almanoyo bu Swed",
+          suraytSerto: "ܐܰܠܡܳܢܳܝܳܐ ܒܽܘ ܣܘܶܕ",
+          suraytSertoUnvocalized: "ܐܠܡܢܝܐ ܒܘ ܣܘܕ",
+          translationNl: "",
+          translationEn: "",
+          translationDe: "",
+          cefrLevel: "A1",
+          category: "titel",
+          audioUrl: "https://example.com/s0.mp3",
+          wordTokensJson: "[]",
+        },
+      ])
+      .run();
+
+    const catalog = wordRepo.getDictionaryCatalog();
+    expect(catalog).toHaveLength(3);
+
+    const byId = new Map(catalog.map((c) => [c.word.id, c]));
+    expect(byId.get("w_dict_1")?.learningState).toBe("new");
+    expect(byId.get("w_dict_1")?.lessonOrderIndex).toBe(1);
+    expect(byId.get("w_dict_2")?.learningState).toBe("learning");
+    expect(byId.get("w_dict_3")?.learningState).toBe("mastered");
+    expect(byId.get("w_dict_3")?.hasConjugations).toBe(true);
+
+    // Direct match returns only translated multi-word sentence, never the blank-translation heading
+    const detail = buildWordDetailContext(w1, catalog, wordRepo.getCandidateExampleSentences(w1));
+    expect(detail.exampleSentences.map((s) => s.id)).toEqual(["sent_dict_1"]);
+    expect(detail.relatedWords.map((r) => r.word.id)).toContain("w_dict_2");
+    expect(detail.relatedWords.map((r) => r.word.id)).not.toContain("w_dict_1");
+    expect(detail.relatedWords.map((r) => r.word.id)).not.toContain("w_dict_3");
+
+    // Word in the same lesson with no matching sentence must NOT fall back to unrelated lesson sentences
+    const noMatchDetail = buildWordDetailContext(
+      w2,
+      catalog,
+      wordRepo.getCandidateExampleSentences(w2)
+    );
+    expect(noMatchDetail.exampleSentences).toEqual([]);
   });
 });

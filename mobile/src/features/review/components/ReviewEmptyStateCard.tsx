@@ -39,8 +39,8 @@ const HOW_IT_WORKS_ITEMS = [
   },
   {
     key: "dictionary",
-    title: "Woorden",
-    description: "het woordenboek gebruiken als naslagwerk.",
+    title: "Naslag",
+    description: "het woordenboek, alfabet en verhalen gebruiken als naslagwerk.",
     Icon: TAB_ICONS.dictionary,
   },
 ] as const;

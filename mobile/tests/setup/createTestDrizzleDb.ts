@@ -48,6 +48,14 @@ CREATE TABLE IF NOT EXISTS words (
   category TEXT NOT NULL DEFAULT 'alledaags'
 );
 
+CREATE TABLE IF NOT EXISTS lesson_words (
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,
+  source_section TEXT,
+  context_translation_nl TEXT,
+  PRIMARY KEY (lesson_id, word_id)
+);
+
 CREATE TABLE IF NOT EXISTS verb_conjugations (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,

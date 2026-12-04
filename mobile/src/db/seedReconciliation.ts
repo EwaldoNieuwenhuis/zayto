@@ -359,6 +359,10 @@ export function syncAndReconcileWords(
         ]
       );
       db.runSync(`UPDATE srs_review_logs SET item_id = ? WHERE item_id = ?`, [target.id, row.id]);
+      db.runSync(`UPDATE OR IGNORE verb_conjugations SET word_id = ? WHERE word_id = ?`, [
+        target.id,
+        row.id,
+      ]);
       db.runSync(`DELETE FROM srs_cards WHERE item_id = ? AND item_type = 'word'`, [row.id]);
       db.runSync(`DELETE FROM verb_conjugations WHERE word_id = ?`, [row.id]);
       db.runSync(`DELETE FROM words WHERE id = ?`, [row.id]);

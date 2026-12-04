@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import json
 import logging
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -75,6 +76,17 @@ CREATE INDEX IF NOT EXISTS idx_words_serto_unvoc ON words(surayt_serto_unvocaliz
 CREATE INDEX IF NOT EXISTS idx_words_root ON words(root_radicals);
 CREATE INDEX IF NOT EXISTS idx_words_category ON words(category);
 CREATE INDEX IF NOT EXISTS idx_words_lesson ON words(lesson_id);
+
+CREATE TABLE IF NOT EXISTS lesson_words (
+    lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+    word_id TEXT NOT NULL REFERENCES words(id) ON DELETE CASCADE,
+    source_section TEXT,
+    context_translation_nl TEXT,
+    PRIMARY KEY (lesson_id, word_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_lesson_words_lesson ON lesson_words(lesson_id);
+CREATE INDEX IF NOT EXISTS idx_lesson_words_word ON lesson_words(word_id);
 
 CREATE TABLE IF NOT EXISTS verb_conjugations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -392,13 +404,86 @@ class SuraytDatabaseBuilder:
                 ),
             )
 
-        # 2. UPSERT Words & Conjugations
+        lesson_order_map: dict[str, int] = {
+            lesson["id"]: int(lesson.get("order_index", 9999)) for lesson in data.get("lessons", [])
+        }
+
+        # 2. Deduplicate canonical lemmas and UPSERT Words, lesson_words, and Conjugations
+        canonical_groups: dict[str, list[dict[str, Any]]] = {}
         for word in data.get("words", []):
             voc, unvoc = self.normalizer.normalize_serto(word["surayt_serto"])
             surayt_lat = self.normalizer.normalize_latin(word["surayt_lat"])
-            search_key = self.strip_latin_diacritics_for_search(surayt_lat)
-            trans = word.get("translations", {})
+            lat_clean = re.sub(
+                r"\s*\((?:m\.|f\.|v\.|pl\.|sg\.|m\.ev\.|m\./ev\.|m\./f\.|L\.\d+)\)",
+                "",
+                surayt_lat,
+                flags=re.IGNORECASE,
+            )
+            lat_key = re.sub(r"\s+", " ", lat_clean).strip().lower()
+            serto_key = re.sub(r"\s+", " ", re.sub(r"\([^)]*\)", "", unvoc)).strip()
+            lemma_key = f"{lat_key}||{serto_key}"
+            prepared = {
+                **word,
+                "_voc": voc,
+                "_unvoc": unvoc,
+                "_surayt_lat": surayt_lat,
+            }
+            canonical_groups.setdefault(lemma_key, []).append(prepared)
 
+        for group in canonical_groups.values():
+            group.sort(
+                key=lambda w: (
+                    lesson_order_map.get(w.get("lesson_id") or "", 9999),
+                    w["id"],
+                )
+            )
+            primary = group[0]
+            canonical_id = primary["id"]
+            surayt_lat = primary["_surayt_lat"]
+            voc = primary["_voc"]
+            unvoc = primary["_unvoc"]
+            search_key = self.strip_latin_diacritics_for_search(surayt_lat)
+
+            # Merge richest attributes across all lesson occurrences of this lemma
+            best_gender = next((w.get("gender") for w in group if w.get("gender")), None)
+            best_plural_lat = next(
+                (w.get("plural_lat") for w in group if w.get("plural_lat")), None
+            )
+            best_plural_serto = next(
+                (w.get("plural_serto") for w in group if w.get("plural_serto")), None
+            )
+            best_root = next(
+                (w.get("root_radicals") for w in group if w.get("root_radicals")), None
+            )
+            best_audio_word = next(
+                (w for w in group if int(w.get("audio_verified", 0)) == 1 and w.get("audio_url")),
+                next((w for w in group if w.get("audio_url") or w.get("audio_alt_url")), primary),
+            )
+
+            # Pick the richest Dutch gloss without creating apostrophe-variant duplicates
+            def _norm_gloss(text: str) -> str:
+                return (
+                    re.sub(r"\s+", " ", text.replace("\u2019", "'").replace("\u2018", "'"))
+                    .strip()
+                    .lower()
+                )
+
+            nl_candidates = [
+                (w.get("translations", {}).get("nl") or "").strip()
+                for w in group
+                if (w.get("translations", {}).get("nl") or "").strip()
+            ]
+            best_nl = nl_candidates[0] if nl_candidates else ""
+            best_nl_norm = _norm_gloss(best_nl)
+            for cand in nl_candidates[1:]:
+                cand_norm = _norm_gloss(cand)
+                if cand_norm == best_nl_norm:
+                    continue
+                if best_nl_norm in cand_norm and len(cand) > len(best_nl):
+                    best_nl = cand
+                    best_nl_norm = cand_norm
+
+            trans = primary.get("translations", {})
             cursor.execute(
                 """
                 INSERT INTO words (
@@ -430,62 +515,91 @@ class SuraytDatabaseBuilder:
                     category = excluded.category
                 """,
                 (
-                    word["id"],
-                    word.get("lesson_id"),
-                    word.get("source_section"),
+                    canonical_id,
+                    primary.get("lesson_id"),
+                    primary.get("source_section"),
                     surayt_lat,
                     search_key,
                     voc,
                     unvoc,
-                    word.get("root_radicals"),
-                    word.get("part_of_speech", "noun"),
-                    word.get("gender"),
-                    word.get("plural_lat"),
-                    word.get("plural_serto"),
-                    trans.get("nl", ""),
+                    best_root,
+                    primary.get("part_of_speech", "noun"),
+                    best_gender,
+                    best_plural_lat,
+                    best_plural_serto,
+                    best_nl,
                     trans.get("en", ""),
                     trans.get("de", ""),
-                    word.get("audio_url"),
-                    word.get("audio_alt_url"),
-                    int(word.get("audio_verified", 0)),
-                    word.get("audio_local"),
-                    word.get("cefr_level", "A1"),
-                    word.get("category", "alledaags"),
+                    best_audio_word.get("audio_url"),
+                    best_audio_word.get("audio_alt_url"),
+                    int(best_audio_word.get("audio_verified", 0)),
+                    best_audio_word.get("audio_local"),
+                    primary.get("cefr_level", "A1"),
+                    primary.get("category", "alledaags"),
                 ),
             )
 
-            # INSERT OR IGNORE: only create an SRS card for newly added words
+            # INSERT OR IGNORE: only create an SRS card for newly added canonical words
             cursor.execute(
                 """
                 INSERT OR IGNORE INTO srs_cards (item_id, item_type, status, next_review_at)
                 VALUES (?, 'word', 'new', 0)
                 """,
-                (word["id"],),
+                (canonical_id,),
             )
 
-            for conj in word.get("conjugations", []):
-                cursor.execute(
-                    """
-                    INSERT INTO verb_conjugations (word_id, tense, person, surayt_lat, surayt_serto)
-                    VALUES (?, ?, ?, ?, ?)
-                    ON CONFLICT(word_id, tense, person) DO UPDATE SET
-                        surayt_lat = excluded.surayt_lat,
-                        surayt_serto = excluded.surayt_serto
-                    """,
-                    (
-                        word["id"],
-                        conj["tense"],
-                        conj["person"],
-                        self.normalizer.normalize_latin(conj["surayt_lat"]),
-                        self.normalizer.normalize_serto(conj["surayt_serto"])[0],
-                    ),
-                )
+            for occ in group:
+                occ_lesson_id = occ.get("lesson_id")
+                if occ_lesson_id:
+                    occ_nl = (occ.get("translations", {}).get("nl") or "").strip()
+                    context_nl = occ_nl if occ_nl and _norm_gloss(occ_nl) != best_nl_norm else None
+                    cursor.execute(
+                        """
+                        INSERT INTO lesson_words (lesson_id, word_id, source_section, context_translation_nl)
+                        VALUES (?, ?, ?, ?)
+                        ON CONFLICT(lesson_id, word_id) DO UPDATE SET
+                            source_section = COALESCE(excluded.source_section, lesson_words.source_section),
+                            context_translation_nl = COALESCE(excluded.context_translation_nl, lesson_words.context_translation_nl)
+                        """,
+                        (
+                            occ_lesson_id,
+                            canonical_id,
+                            occ.get("source_section"),
+                            context_nl,
+                        ),
+                    )
 
-        # 3. UPSERT Sentences
+                for conj in occ.get("conjugations", []):
+                    cursor.execute(
+                        """
+                        INSERT INTO verb_conjugations (word_id, tense, person, surayt_lat, surayt_serto)
+                        VALUES (?, ?, ?, ?, ?)
+                        ON CONFLICT(word_id, tense, person) DO UPDATE SET
+                            surayt_lat = excluded.surayt_lat,
+                            surayt_serto = excluded.surayt_serto
+                        """,
+                        (
+                            canonical_id,
+                            conj["tense"],
+                            conj["person"],
+                            self.normalizer.normalize_latin(conj["surayt_lat"]),
+                            self.normalizer.normalize_serto(conj["surayt_serto"])[0],
+                        ),
+                    )
+
+        # 3. UPSERT Sentences (filtering out 1-word headers, numbered vocab lines, and non-Dutch stubs)
         for sent in data.get("sentences", []):
             voc, unvoc = self.normalizer.normalize_serto(sent["surayt_serto"])
             surayt_lat = self.normalizer.normalize_latin(sent["surayt_lat"])
             trans = sent.get("translations", {})
+            nl_text = (trans.get("nl") or "").strip()
+            lat_tokens = [tok for tok in re.split(r"[\s.,;:!?()\[\]\"'«»/]+", surayt_lat) if tok]
+            if (
+                len(lat_tokens) < 2
+                or re.match(r"^\d+\.\s", surayt_lat.strip())
+                or nl_text.lower() == "schule"
+            ):
+                continue
 
             cursor.execute(
                 """
