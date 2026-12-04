@@ -1,11 +1,6 @@
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FlatList } from "react-native";
-import {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
+import { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useFocusEffect } from "expo-router";
 import * as Haptics from "expo-haptics";
 import {
@@ -47,10 +42,7 @@ function resolveActiveLessonMeta(): { orderIndex: number | null; cefrLevel: stri
   return { orderIndex: target.orderIndex, cefrLevel: target.cefrLevel ?? null };
 }
 
-function loadWordDetailContext(
-  word: WordRow,
-  catalog: DictionaryWordEntry[]
-): WordDetailContext {
+function loadWordDetailContext(word: WordRow, catalog: DictionaryWordEntry[]): WordDetailContext {
   const candidateSentences = wordRepository.getCandidateExampleSentences(word);
   return buildWordDetailContext(word, catalog, candidateSentences);
 }
@@ -59,7 +51,9 @@ function loadWordDetailContext(
  * Manages catalog hydration, cached sort/filter views, Reanimated mode transitions,
  * A-Z quick-jump state, and pure word-detail modal navigation for DictionaryScreen.
  */
-export function useDictionaryController(flatListRef: React.RefObject<FlatList<DictionaryListItem> | null>) {
+export function useDictionaryController(
+  flatListRef: React.RefObject<FlatList<DictionaryListItem> | null>
+) {
   const [catalog, setCatalog] = useState<DictionaryWordEntry[]>(() =>
     wordRepository.getDictionaryCatalog()
   );
@@ -358,7 +352,7 @@ export function useDictionaryController(flatListRef: React.RefObject<FlatList<Di
 
   const viewabilityConfigRef = useRef({ itemVisiblePercentThreshold: 10 });
   const handleViewableItemsChanged = useRef(
-    ({ viewableItems }: { viewableItems: Array<{ item: DictionaryListItem }> }) => {
+    ({ viewableItems }: { viewableItems: { item: DictionaryListItem }[] }) => {
       if (isModeTransitioningRef.current) return;
       const mode = sortModeRef.current;
       if (!isAlphabeticalSortMode(mode) || viewableItems.length === 0) return;

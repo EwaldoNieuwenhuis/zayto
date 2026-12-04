@@ -36,12 +36,7 @@ export const WordDetailMetaCard: React.FC<WordDetailMetaCardProps> = ({
     lessonOrderIndex !== null ? formatLessonSectionTitle(lessonTitleNl, lessonOrderIndex) : null;
 
   return (
-    <View
-      style={[
-        styles.metaCard,
-        { backgroundColor: theme.surface, borderColor: theme.border },
-      ]}
-    >
+    <View style={[styles.metaCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       {wordTypeLabel && (
         <View style={styles.metaLine}>
           <Text style={[styles.metaKey, { color: theme.textMuted }]}>Type</Text>

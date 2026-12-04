@@ -32,9 +32,7 @@ export {
 export type DictionaryFilter = "all" | "learned";
 export type DictionarySortMode = "curriculum" | "az_nl" | "az_surayt";
 
-export function isAlphabeticalSortMode(
-  mode: DictionarySortMode
-): mode is "az_nl" | "az_surayt" {
+export function isAlphabeticalSortMode(mode: DictionarySortMode): mode is "az_nl" | "az_surayt" {
   return mode === "az_nl" || mode === "az_surayt";
 }
 
@@ -140,9 +138,7 @@ function formatAlphabetSectionTitle(
 /**
  * Computes O(N) prefix-sum item offsets and lengths for O(1) FlatList getItemLayout lookups.
  */
-export function computeDictionaryItemLayouts(
-  items: DictionaryListItem[]
-): DictionaryItemLayout[] {
+export function computeDictionaryItemLayouts(items: DictionaryListItem[]): DictionaryItemLayout[] {
   const layouts: DictionaryItemLayout[] = new Array(items.length);
   let offset = 0;
   for (let i = 0; i < items.length; i += 1) {
@@ -223,13 +219,7 @@ export function filterPreparedEntries(
   if (!hasQuery && filter === "all") return items;
 
   const matched = hasQuery
-    ? rankSearchMatches(
-        items,
-        getEntrySearchIndex,
-        getEntrySortKey,
-        getEntryPrimaryLength,
-        query
-      )
+    ? rankSearchMatches(items, getEntrySearchIndex, getEntrySortKey, getEntryPrimaryLength, query)
     : items;
 
   if (filter !== "learned") return matched;
@@ -252,13 +242,7 @@ export function computePreparedCounts(
 ): DictionaryCounts {
   const matched =
     query.trim().length > 0
-      ? rankSearchMatches(
-          items,
-          getEntrySearchIndex,
-          getEntrySortKey,
-          getEntryPrimaryLength,
-          query
-        )
+      ? rankSearchMatches(items, getEntrySearchIndex, getEntrySortKey, getEntryPrimaryLength, query)
       : items;
 
   let learned = 0;
@@ -330,7 +314,12 @@ export function buildDictionaryFlatItems(
       }
       list.push(item);
 
-      if (!isDutch && bucket !== "#" && item.suraytInitialChar && item.suraytInitialChar !== bucket) {
+      if (
+        !isDutch &&
+        bucket !== "#" &&
+        item.suraytInitialChar &&
+        item.suraytInitialChar !== bucket
+      ) {
         let diagSet = diacriticsByBucket.get(bucket);
         if (!diagSet) {
           diagSet = new Set<string>();
@@ -416,8 +405,7 @@ export function buildDictionaryFlatItems(
 
   for (let g = 0; g < orderedGroups.length; g += 1) {
     const group = orderedGroups[g];
-    const isActive =
-      activeLessonOrderIndex !== null && group.orderIndex === activeLessonOrderIndex;
+    const isActive = activeLessonOrderIndex !== null && group.orderIndex === activeLessonOrderIndex;
     stickyHeaderIndices.push(items.length);
     items.push({
       type: "header",

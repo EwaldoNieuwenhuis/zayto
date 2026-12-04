@@ -173,12 +173,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               {Boolean(word.audioUrl || word.audioAltUrl) && (
                 <Pressable
                   onPress={() => {
-                    suraytAudio.togglePronunciation(
-                      word.id,
-                      word.audioUrl,
-                      1.0,
-                      word.audioAltUrl
-                    );
+                    suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
                   }}
                   style={[
                     styles.audioBtn,

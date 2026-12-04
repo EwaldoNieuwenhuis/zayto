@@ -1,13 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import {
-  BookText,
-  ChevronDown,
-  Languages,
-  RotateCcw,
-  ScrollText,
-} from "lucide-react-native";
+import { BookText, ChevronDown, Languages, RotateCcw, ScrollText } from "lucide-react-native";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DICT_LAYOUT_HEIGHTS } from "../dictionaryFormatters";

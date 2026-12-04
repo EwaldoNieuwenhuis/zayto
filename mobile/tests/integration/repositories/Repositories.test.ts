@@ -692,11 +692,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     expect(byId.get("w_dict_3")?.hasConjugations).toBe(true);
 
     // Direct match returns only translated multi-word sentence, never the blank-translation heading
-    const detail = buildWordDetailContext(
-      w1,
-      catalog,
-      wordRepo.getCandidateExampleSentences(w1)
-    );
+    const detail = buildWordDetailContext(w1, catalog, wordRepo.getCandidateExampleSentences(w1));
     expect(detail.exampleSentences.map((s) => s.id)).toEqual(["sent_dict_1"]);
     expect(detail.relatedWords.map((r) => r.word.id)).toContain("w_dict_2");
     expect(detail.relatedWords.map((r) => r.word.id)).not.toContain("w_dict_1");

@@ -95,7 +95,8 @@ export default function DictionaryScreen() {
   );
 
   const showAlphaRail = ctrl.alphabetIndex.length > 1;
-  const hasActiveOptions = ctrl.visualSortMode !== "curriculum" || ctrl.effectiveFilter === "learned";
+  const hasActiveOptions =
+    ctrl.visualSortMode !== "curriculum" || ctrl.effectiveFilter === "learned";
   const listRenderKey = ctrl.isSearching ? "search" : ctrl.sortMode;
 
   return (

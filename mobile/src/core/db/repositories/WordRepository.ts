@@ -254,9 +254,14 @@ export class WordRepository extends BaseRepository {
    * in Latin transliteration or unvocalized Serto for downstream whole-word verification.
    */
   getCandidateExampleSentences(word: WordRow, limit = 18): SentenceRow[] {
-    const cleanLatSearch = word.suraytLatSearch.trim().toLowerCase().split(/[,;/]/)[0]?.trim() ?? "";
+    const cleanLatSearch =
+      word.suraytLatSearch.trim().toLowerCase().split(/[,;/]/)[0]?.trim() ?? "";
     const cleanLatRaw = word.suraytLat.trim().toLowerCase().split(/[,;/]/)[0]?.trim() ?? "";
-    const cleanSerto = word.suraytSertoUnvocalized.trim().split(/[,;܆/]/)[0]?.trim() ?? "";
+    const cleanSerto =
+      word.suraytSertoUnvocalized
+        .trim()
+        .split(/[,;܆/]/)[0]
+        ?.trim() ?? "";
     const pluralLatParts = (word.pluralLat ?? "")
       .split(/[,;/]/)
       .map((p) => p.trim().toLowerCase())
@@ -281,7 +286,9 @@ export class WordRepository extends BaseRepository {
     }
     if (cleanSerto.length >= 2) {
       const sertoPattern = `%${escapeLikePattern(cleanSerto)}%`;
-      candidateConds.push(sql`${sentences.suraytSertoUnvocalized} LIKE ${sertoPattern} ESCAPE '\\'`);
+      candidateConds.push(
+        sql`${sentences.suraytSertoUnvocalized} LIKE ${sertoPattern} ESCAPE '\\'`
+      );
     }
     for (const pluralSerto of pluralSertoParts) {
       const psPattern = `%${escapeLikePattern(pluralSerto)}%`;
