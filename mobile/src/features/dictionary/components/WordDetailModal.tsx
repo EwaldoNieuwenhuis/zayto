@@ -1,21 +1,39 @@
-import React from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Modal,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import * as Haptics from "expo-haptics";
-import { BookOpen, BookText, Volume2, X } from "lucide-react-native";
+import { BookOpen, BookText, ChevronDown, Square, Volume2, X } from "lucide-react-native";
 import type {
   DictionaryWordEntry,
   WordDetailContext,
 } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
+import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import { formatGenderNl, formatLessonSectionTitle } from "../dictionaryModel";
+import {
+  formatCefrContextNl,
+  formatGenderNl,
+  formatLessonSectionTitle,
+  formatWordTypeNl,
+} from "../dictionaryModel";
+import { WordDetailSentenceCard } from "./WordDetailSentenceCard";
 
 interface WordDetailModalProps {
   entry: DictionaryWordEntry | null;
   context: WordDetailContext | null;
+  userCefrLevel?: string | null;
   onClose: () => void;
   onOpenConjugations: (word: WordRow) => void;
   onSelectRelatedWord: (wordId: string) => void;
@@ -23,17 +41,43 @@ interface WordDetailModalProps {
 
 /**
  * Bottom-sheet modal presenting verified dictionary context for a tapped word:
- * vocalized Serto, Latin transliteration, Dutch meaning, SRS mastery state,
- * verified grammar attributes (gender, plural, root), conjugations, examples, and related words.
+ * vocalized Serto (RTL aligned), Latin transliteration, Dutch meaning, SRS state,
+ * verified grammar attributes, conjugations, strictly matched example sentences,
+ * and related words with smooth native scrolling and live audio controls.
  */
 export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   entry,
   context,
+  userCefrLevel,
   onClose,
   onOpenConjugations,
   onSelectRelatedWord,
 }) => {
   const theme = useSuryoyeTheme();
+  const audioState = useAudioPlaybackState();
+
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const [scrollOffsetY, setScrollOffsetY] = useState(0);
+
+  const wordId = entry?.word.id ?? null;
+
+  useEffect(() => {
+    setScrollOffsetY(0);
+    suraytAudio.stop();
+    return () => {
+      suraytAudio.stop();
+    };
+  }, [wordId]);
+
+  const handleClose = useCallback(() => {
+    suraytAudio.stop();
+    onClose();
+  }, [onClose]);
+
+  const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    setScrollOffsetY(event.nativeEvent.contentOffset.y);
+  }, []);
 
   if (!entry) return null;
 
@@ -42,7 +86,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
   const sertoDisplay = padSertoText(cleanSertoDisplay(word.suraytSerto));
   const latinDisplay = cleanLatinDisplay(word.suraytLat);
+  const wordTypeLabel = formatWordTypeNl(word, hasConjugations);
   const genderLabel = formatGenderNl(word.gender);
+  const cefrLabel = formatCefrContextNl(word.cefrLevel, userCefrLevel);
   const lessonLabel =
     lessonOrderIndex !== null ? formatLessonSectionTitle(lessonTitleNl, lessonOrderIndex) : null;
 
@@ -63,16 +109,31 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const heroSertoStyle = getSertoTextStyle("xl", false);
   const detailSertoStyle = getSertoTextStyle("sm", false);
 
+  const isWordLoading = audioState.activeItemId === word.id && audioState.status === "loading";
+  const isWordPlaying = audioState.activeItemId === word.id && audioState.status === "playing";
+  const hasWordAudioError = audioState.errorItemId === word.id && audioState.status === "error";
+
+  const hasMoreBelow =
+    contentHeight > viewportHeight + 16 && scrollOffsetY + viewportHeight < contentHeight - 16;
+
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+    <Modal visible transparent animationType="fade" onRequestClose={handleClose}>
+      <View style={styles.backdrop}>
         <Pressable
-          onPress={(e) => e.stopPropagation()}
+          style={StyleSheet.absoluteFill}
+          onPress={handleClose}
+          accessibilityRole="button"
+          accessibilityLabel="Sluit woorddetails"
+        />
+
+        <View
           style={[
             styles.sheet,
             { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
           ]}
         >
+          <View style={[styles.dragHandle, { backgroundColor: theme.border }]} />
+
           <View style={styles.topRow}>
             <View style={[styles.statusBadge, { backgroundColor: statusColors.bg }]}>
               <Text style={[styles.statusBadgeText, { color: statusColors.text }]}>
@@ -83,18 +144,31 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               {Boolean(word.audioUrl || word.audioAltUrl) && (
                 <Pressable
                   onPress={() => {
-                    Haptics.selectionAsync();
-                    suraytAudio.playPronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
+                    suraytAudio.togglePronunciation(
+                      word.id,
+                      word.audioUrl,
+                      1.0,
+                      word.audioAltUrl
+                    );
                   }}
-                  style={[styles.audioBtn, { backgroundColor: theme.primarySoft }]}
+                  style={[
+                    styles.audioBtn,
+                    { backgroundColor: isWordPlaying ? theme.primary : theme.primarySoft },
+                  ]}
                   accessibilityRole="button"
-                  accessibilityLabel="Beluister uitspraak"
+                  accessibilityLabel={isWordPlaying ? "Stop uitspraak" : "Beluister uitspraak"}
                 >
-                  <Volume2 size={18} color={theme.primary} />
+                  {isWordLoading ? (
+                    <ActivityIndicator size="small" color={theme.primary} />
+                  ) : isWordPlaying ? (
+                    <Square size={14} color="#FFFFFF" fill="#FFFFFF" />
+                  ) : (
+                    <Volume2 size={18} color={theme.primary} />
+                  )}
                 </Pressable>
               )}
               <Pressable
-                onPress={onClose}
+                onPress={handleClose}
                 hitSlop={10}
                 accessibilityRole="button"
                 accessibilityLabel="Sluiten"
@@ -104,7 +178,23 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
             </View>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.body}>
+          {hasWordAudioError && (
+            <Text style={[styles.audioErrorBanner, { color: theme.terracotta }]}>
+              Audio niet beschikbaar
+            </Text>
+          )}
+
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.body}
+            showsVerticalScrollIndicator
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            onLayout={(e) => setViewportHeight(e.nativeEvent.layout.height)}
+            onContentSizeChange={(_w, h) => setContentHeight(h)}
+            onScroll={handleScroll}
+            scrollEventThrottle={32}
+          >
             <View style={styles.heroBlock}>
               {sertoDisplay.length > 0 && (
                 <Text style={[heroSertoStyle, styles.heroSerto, { color: theme.textPrimary }]}>
@@ -123,6 +213,13 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                 { backgroundColor: theme.surface, borderColor: theme.border },
               ]}
             >
+              {wordTypeLabel && (
+                <View style={styles.metaLine}>
+                  <Text style={[styles.metaKey, { color: theme.textMuted }]}>Type</Text>
+                  <Text style={[styles.metaVal, { color: theme.textPrimary }]}>{wordTypeLabel}</Text>
+                </View>
+              )}
+
               {genderLabel && (
                 <View style={styles.metaLine}>
                   <Text style={[styles.metaKey, { color: theme.textMuted }]}>Geslacht</Text>
@@ -159,7 +256,11 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
               <View style={styles.metaLine}>
                 <Text style={[styles.metaKey, { color: theme.textMuted }]}>Niveau</Text>
-                <Text style={[styles.metaVal, { color: theme.textPrimary }]}>{word.cefrLevel}</Text>
+                <Text
+                  style={[styles.metaVal, { color: theme.textPrimary, flex: 1, textAlign: "right" }]}
+                >
+                  {cefrLabel}
+                </Text>
               </View>
 
               {lessonLabel && (
@@ -179,6 +280,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               <Pressable
                 onPress={() => {
                   Haptics.selectionAsync();
+                  suraytAudio.stop();
                   onOpenConjugations(word);
                 }}
                 accessibilityRole="button"
@@ -208,51 +310,13 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                   </Text>
                 </View>
                 {context.exampleSentences.map((sentence) => (
-                  <View
+                  <WordDetailSentenceCard
                     key={sentence.id}
-                    style={[
-                      styles.sentenceCard,
-                      { backgroundColor: theme.surface, borderColor: theme.border },
-                    ]}
-                  >
-                    <View style={styles.sentenceTextWrap}>
-                      {sentence.suraytSerto ? (
-                        <Text
-                          style={[
-                            detailSertoStyle,
-                            styles.sentenceSerto,
-                            { color: theme.textPrimary },
-                          ]}
-                        >
-                          {padSertoText(cleanSertoDisplay(sentence.suraytSerto))}
-                        </Text>
-                      ) : null}
-                      <Text style={[styles.sentenceLat, { color: theme.textSecondary }]}>
-                        {sentence.suraytLat}
-                      </Text>
-                      <Text style={[styles.sentenceNl, { color: theme.textPrimary }]}>
-                        {sentence.translationNl}
-                      </Text>
-                    </View>
-                    {Boolean(sentence.audioUrl || sentence.audioAltUrl) && (
-                      <Pressable
-                        onPress={() => {
-                          Haptics.selectionAsync();
-                          suraytAudio.playPronunciation(
-                            sentence.id,
-                            sentence.audioUrl,
-                            1.0,
-                            sentence.audioAltUrl
-                          );
-                        }}
-                        style={[styles.sentenceAudioBtn, { backgroundColor: theme.surfaceElevated }]}
-                        accessibilityRole="button"
-                        accessibilityLabel="Beluister voorbeeldzin"
-                      >
-                        <Volume2 size={15} color={theme.primary} />
-                      </Pressable>
-                    )}
-                  </View>
+                    sentence={sentence}
+                    word={word}
+                    theme={theme}
+                    audioState={audioState}
+                  />
                 ))}
               </View>
             )}
@@ -268,6 +332,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
                       key={related.id}
                       onPress={() => {
                         Haptics.selectionAsync();
+                        suraytAudio.stop();
                         onSelectRelatedWord(related.id);
                       }}
                       style={({ pressed }) => [
@@ -291,8 +356,23 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
               </View>
             )}
           </ScrollView>
-        </Pressable>
-      </Pressable>
+
+          {hasMoreBelow && (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.scrollHintBar,
+                { borderTopColor: theme.border, backgroundColor: theme.surfaceElevated },
+              ]}
+            >
+              <ChevronDown size={14} color={theme.textMuted} />
+              <Text style={[styles.scrollHintText, { color: theme.textMuted }]}>
+                Scroll voor meer
+              </Text>
+            </View>
+          )}
+        </View>
+      </View>
     </Modal>
   );
 };
@@ -305,12 +385,20 @@ const styles = StyleSheet.create({
   },
   sheet: {
     maxHeight: "86%",
+    flexShrink: 1,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderWidth: 1,
-    paddingTop: 16,
+    paddingTop: 10,
     paddingHorizontal: 18,
-    paddingBottom: 24,
+    paddingBottom: 20,
+  },
+  dragHandle: {
+    width: 38,
+    height: 4,
+    borderRadius: 999,
+    alignSelf: "center",
+    marginBottom: 10,
   },
   topRow: {
     flexDirection: "row",
@@ -339,17 +427,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  audioErrorBanner: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 11,
+    marginBottom: 6,
+    textAlign: "right",
+  },
+  scrollView: {
+    flexShrink: 1,
+  },
   body: {
     paddingBottom: 18,
     gap: 14,
   },
   heroBlock: {
-    alignItems: "flex-start",
+    alignItems: "stretch",
     gap: 3,
   },
   heroSerto: {
+    alignSelf: "stretch",
     textAlign: "right",
-    alignSelf: "flex-start",
   },
   heroLatin: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -411,37 +508,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
   },
-  sentenceCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 10,
-  },
-  sentenceTextWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  sentenceSerto: {
-    textAlign: "right",
-    alignSelf: "flex-start",
-  },
-  sentenceLat: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-  },
-  sentenceNl: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  sentenceAudioBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   relatedWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -458,6 +524,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   relatedLat: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 11,
+  },
+  scrollHintBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 6,
+    marginTop: 4,
+  },
+  scrollHintText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,
   },

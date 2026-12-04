@@ -9,6 +9,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { sentenceContainsWord } from "../../../features/dictionary/exampleSentenceMatcher";
 
 export type DictionaryLearningState = "new" | "learning" | "mastered";
 
@@ -186,49 +187,51 @@ export class WordRepository extends BaseRepository {
   }
 
   /**
-   * Returns example sentences and semantically or topically related words
-   * for the dictionary detail sheet.
+   * Returns verified example sentences (strictly containing the word on whole-word
+   * boundaries with a non-empty Dutch translation) and related words for the detail sheet.
    */
   getWordDetailContext(word: WordRow): WordDetailContext {
-    const cleanLat = word.suraytLatSearch.trim().toLowerCase();
-    const cleanSerto = word.suraytSertoUnvocalized.trim();
+    const cleanLatSearch = word.suraytLatSearch.trim().toLowerCase().split(/[,;/]/)[0]?.trim() ?? "";
+    const cleanLatRaw = word.suraytLat.trim().toLowerCase().split(/[,;/]/)[0]?.trim() ?? "";
+    const cleanSerto = word.suraytSertoUnvocalized.trim().split(/[,;܆/]/)[0]?.trim() ?? "";
 
     const sentenceMatches: SentenceRow[] = [];
     const seenSentenceIds = new Set<string>();
 
-    if (cleanLat.length >= 2) {
-      const latPattern = `%${escapeLikePattern(cleanLat)}%`;
-      const sertoPattern = cleanSerto.length >= 2 ? `%${escapeLikePattern(cleanSerto)}%` : null;
-      const matchCond = sertoPattern
-        ? or(
-            sql`lower(${sentences.suraytLat}) LIKE ${latPattern} ESCAPE '\\'`,
-            sql`${sentences.suraytSertoUnvocalized} LIKE ${sertoPattern} ESCAPE '\\'`
-          )
-        : sql`lower(${sentences.suraytLat}) LIKE ${latPattern} ESCAPE '\\'`;
-
-      const directHits = this.db.select().from(sentences).where(matchCond).limit(3).all();
-      for (const hit of directHits) {
-        if (!seenSentenceIds.has(hit.id)) {
-          seenSentenceIds.add(hit.id);
-          sentenceMatches.push(hit);
-        }
-      }
+    const candidateConds = [];
+    if (cleanLatSearch.length >= 2) {
+      const latSearchPattern = `%${escapeLikePattern(cleanLatSearch)}%`;
+      candidateConds.push(sql`lower(${sentences.suraytLat}) LIKE ${latSearchPattern} ESCAPE '\\'`);
+    }
+    if (cleanLatRaw.length >= 2 && cleanLatRaw !== cleanLatSearch) {
+      const latRawPattern = `%${escapeLikePattern(cleanLatRaw)}%`;
+      candidateConds.push(sql`lower(${sentences.suraytLat}) LIKE ${latRawPattern} ESCAPE '\\'`);
+    }
+    if (cleanSerto.length >= 2) {
+      const sertoPattern = `%${escapeLikePattern(cleanSerto)}%`;
+      candidateConds.push(sql`${sentences.suraytSertoUnvocalized} LIKE ${sertoPattern} ESCAPE '\\'`);
     }
 
-    if (sentenceMatches.length === 0 && word.lessonId) {
-      const lessonHits = this.db
+    if (candidateConds.length > 0) {
+      const matchCond = candidateConds.length === 1 ? candidateConds[0] : or(...candidateConds);
+      const hasTranslationCond = sql`length(trim(coalesce(${sentences.translationNl}, ''))) > 0`;
+      const candidates = this.db
         .select()
         .from(sentences)
-        .where(eq(sentences.lessonId, word.lessonId))
-        .limit(2)
+        .where(and(hasTranslationCond, matchCond))
+        .limit(12)
         .all();
-      for (const hit of lessonHits) {
-        if (!seenSentenceIds.has(hit.id)) {
-          seenSentenceIds.add(hit.id);
-          sentenceMatches.push(hit);
-        }
+
+      for (const candidate of candidates) {
+        if (sentenceMatches.length >= 3) break;
+        if (seenSentenceIds.has(candidate.id)) continue;
+        if (!sentenceContainsWord(candidate, word)) continue;
+        seenSentenceIds.add(candidate.id);
+        sentenceMatches.push(candidate);
       }
     }
+
+    const cleanLat = cleanLatSearch;
 
     const relatedWords: WordRow[] = [];
     const seenWordIds = new Set<string>([word.id]);

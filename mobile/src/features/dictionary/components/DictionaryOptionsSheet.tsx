@@ -61,8 +61,8 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
               <Pressable
                 onPress={() => {
                   Haptics.selectionAsync();
-                  onChangeSortMode("curriculum");
                   onClose();
+                  requestAnimationFrame(() => onChangeSortMode("curriculum"));
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: sortMode === "curriculum" }}
@@ -93,8 +93,8 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
               <Pressable
                 onPress={() => {
                   Haptics.selectionAsync();
-                  onChangeSortMode("az");
                   onClose();
+                  requestAnimationFrame(() => onChangeSortMode("az"));
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: sortMode === "az" }}
@@ -129,8 +129,10 @@ export const DictionaryOptionsSheet: React.FC<DictionaryOptionsSheetProps> = ({
               <Pressable
                 onPress={() => {
                   Haptics.selectionAsync();
-                  onChangeFilter(activeFilter === "learned" ? "all" : "learned");
+                  const nextFilter: DictionaryFilter =
+                    activeFilter === "learned" ? "all" : "learned";
                   onClose();
+                  requestAnimationFrame(() => onChangeFilter(nextFilter));
                 }}
                 accessibilityRole="button"
                 accessibilityState={{ selected: activeFilter === "learned" }}

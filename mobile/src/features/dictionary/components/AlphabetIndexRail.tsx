@@ -7,46 +7,47 @@ import type { AlphabetIndexEntry } from "../dictionaryModel";
 
 interface AlphabetIndexRailProps {
   items: AlphabetIndexEntry[];
-  onSelectSection: (sectionIndex: number) => void;
+  onSelectIndex: (listIndex: number) => void;
 }
 
 /**
  * Compact right-edge A-Z quick-jump rail shown in alphabetical dictionary mode.
  */
-export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = ({
-  items,
-  onSelectSection,
-}) => {
-  const theme = useSuryoyeTheme();
+export const AlphabetIndexRail: React.FC<AlphabetIndexRailProps> = React.memo(
+  ({ items, onSelectIndex }) => {
+    const theme = useSuryoyeTheme();
 
-  if (items.length <= 1) return null;
+    if (items.length <= 1) return null;
 
-  return (
-    <View
-      style={[
-        styles.rail,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
-      pointerEvents="box-none"
-    >
-      {items.map((item) => (
-        <Pressable
-          key={item.letter}
-          onPress={() => {
-            Haptics.selectionAsync();
-            onSelectSection(item.sectionIndex);
-          }}
-          hitSlop={4}
-          accessibilityRole="button"
-          accessibilityLabel={`Spring naar letter ${item.letter}`}
-          style={styles.letterBtn}
-        >
-          <Text style={[styles.letterText, { color: theme.primary }]}>{item.letter}</Text>
-        </Pressable>
-      ))}
-    </View>
-  );
-};
+    return (
+      <View
+        style={[
+          styles.rail,
+          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+        ]}
+        pointerEvents="box-none"
+      >
+        {items.map((item) => (
+          <Pressable
+            key={item.letter}
+            onPress={() => {
+              Haptics.selectionAsync();
+              onSelectIndex(item.listIndex);
+            }}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={`Spring naar letter ${item.letter}`}
+            style={styles.letterBtn}
+          >
+            <Text style={[styles.letterText, { color: theme.primary }]}>{item.letter}</Text>
+          </Pressable>
+        ))}
+      </View>
+    );
+  }
+);
+
+AlphabetIndexRail.displayName = "AlphabetIndexRail";
 
 const styles = StyleSheet.create({
   rail: {

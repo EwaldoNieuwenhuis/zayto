@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, SectionList, StyleSheet, Text, View } from "react-native";
+import React, { startTransition, useCallback, useMemo, useRef, useState } from "react";
+import { FlatList, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -24,42 +24,52 @@ import { DictionaryWordRow } from "./components/DictionaryWordRow";
 import { VerbConjugationModal } from "./components/VerbConjugationModal";
 import { WordDetailModal } from "./components/WordDetailModal";
 import {
-  buildDictionarySections,
-  computeDictionaryCounts,
+  buildDictionaryFlatItems,
+  computePreparedCounts,
   DictionaryFilter,
-  DictionarySection,
+  DictionaryListItem,
   DictionarySortMode,
-  extractAlphabetIndex,
-  filterDictionaryEntries,
+  filterPreparedEntries,
+  prepareDictionaryEntries,
 } from "./dictionaryModel";
 
-function resolveActiveLessonOrder(): number | null {
+const keyExtractor = (item: DictionaryListItem): string => item.key;
+
+function resolveActiveLessonMeta(): { orderIndex: number | null; cefrLevel: string | null } {
   const lessonsWithProgress = lessonRepository.getAllWithProgress();
-  if (lessonsWithProgress.length === 0) return null;
+  if (lessonsWithProgress.length === 0) {
+    return { orderIndex: null, cefrLevel: null };
+  }
   const inProgress = lessonsWithProgress.find(
     (l) => l.chapterState === "in_progress" || l.chapterState === "ready_for_exam"
   );
-  if (inProgress) return inProgress.orderIndex;
+  if (inProgress) {
+    return { orderIndex: inProgress.orderIndex, cefrLevel: inProgress.cefrLevel ?? null };
+  }
   const firstUnpassed = lessonsWithProgress.find((l) => l.chapterState !== "passed");
-  return firstUnpassed ? firstUnpassed.orderIndex : lessonsWithProgress[0].orderIndex;
+  const target = firstUnpassed ?? lessonsWithProgress[0];
+  return { orderIndex: target.orderIndex, cefrLevel: target.cefrLevel ?? null };
 }
 
 /**
- * Calm, offline Surayt-Dutch reference screen (Naslag) with a minimal two-layer
- * fixed header, scrolling reference shortcuts, chapter or A-Z grouping,
- * and verified word detail sheets.
+ * High-performance offline Surayt-Dutch reference screen (Naslag) powered by
+ * precomputed display entries, a flattened FlatList with sticky headers,
+ * and non-blocking sort/filter transitions.
  */
 export default function DictionaryScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const sectionListRef = useRef<SectionList<DictionaryWordEntry, DictionarySection>>(null);
+  const flatListRef = useRef<FlatList<DictionaryListItem>>(null);
 
   const [catalog, setCatalog] = useState<DictionaryWordEntry[]>(() =>
     wordRepository.getDictionaryCatalog()
   );
-  const [activeLessonOrder, setActiveLessonOrder] = useState<number | null>(() =>
-    resolveActiveLessonOrder()
-  );
+  const [activeLessonMeta, setActiveLessonMeta] = useState<{
+    orderIndex: number | null;
+    cefrLevel: string | null;
+  }>(() => resolveActiveLessonMeta());
+  const activeLessonOrder = activeLessonMeta.orderIndex;
+  const activeCefrLevel = activeLessonMeta.cefrLevel;
   const [query, setQuery] = useState("");
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [activeFilter, setActiveFilter] = useState<DictionaryFilter>("all");
@@ -74,36 +84,49 @@ export default function DictionaryScreen() {
   useFocusEffect(
     useCallback(() => {
       setCatalog(wordRepository.getDictionaryCatalog());
-      setActiveLessonOrder(resolveActiveLessonOrder());
+      setActiveLessonMeta(resolveActiveLessonMeta());
     }, [])
   );
 
+  const preparedCatalog = useMemo(() => prepareDictionaryEntries(catalog), [catalog]);
+
   const catalogById = useMemo(() => {
     const map = new Map<string, DictionaryWordEntry>();
-    for (const entry of catalog) {
-      map.set(entry.word.id, entry);
+    for (let i = 0; i < catalog.length; i += 1) {
+      map.set(catalog[i].word.id, catalog[i]);
     }
     return map;
   }, [catalog]);
 
-  const counts = useMemo(() => computeDictionaryCounts(catalog, query), [catalog, query]);
+  const counts = useMemo(
+    () => computePreparedCounts(preparedCatalog, query),
+    [preparedCatalog, query]
+  );
 
   const effectiveFilter: DictionaryFilter =
     activeFilter === "learned" && counts.learned === 0 ? "all" : activeFilter;
 
   const filteredEntries = useMemo(
-    () => filterDictionaryEntries(catalog, query, effectiveFilter),
-    [catalog, query, effectiveFilter]
+    () => filterPreparedEntries(preparedCatalog, query, effectiveFilter),
+    [preparedCatalog, query, effectiveFilter]
   );
 
-  const sections = useMemo(
-    () => buildDictionarySections(filteredEntries, sortMode, activeLessonOrder),
-    [filteredEntries, sortMode, activeLessonOrder]
+  const isSearching = query.trim().length > 0;
+
+  const flatResult = useMemo(
+    () =>
+      buildDictionaryFlatItems(
+        filteredEntries,
+        sortMode,
+        activeLessonOrder,
+        !isSearching
+      ),
+    [filteredEntries, sortMode, activeLessonOrder, isSearching]
   );
 
   const alphabetIndex = useMemo(
-    () => (sortMode === "az" && query.trim().length === 0 ? extractAlphabetIndex(sections) : []),
-    [sections, sortMode, query]
+    () => (sortMode === "az" && !isSearching ? flatResult.alphabetIndex : []),
+    [flatResult.alphabetIndex, sortMode, isSearching]
   );
 
   const recordRecentSearch = useCallback((rawTerm: string) => {
@@ -120,9 +143,22 @@ export default function DictionaryScreen() {
     [recordRecentSearch]
   );
 
+  const handleChangeSortMode = useCallback((nextMode: DictionarySortMode) => {
+    flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
+    startTransition(() => {
+      setSortMode(nextMode);
+    });
+  }, []);
+
+  const handleChangeFilter = useCallback((nextFilter: DictionaryFilter) => {
+    flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
+    startTransition(() => {
+      setActiveFilter(nextFilter);
+    });
+  }, []);
+
   const handlePlayAudio = useCallback((entry: DictionaryWordEntry) => {
-    Haptics.selectionAsync();
-    suraytAudio.playPronunciation(
+    suraytAudio.togglePronunciation(
       entry.word.id,
       entry.word.audioUrl,
       1.0,
@@ -152,24 +188,151 @@ export default function DictionaryScreen() {
     setSelectedVerb(word);
   }, []);
 
-  const handleJumpToSection = useCallback((sectionIndex: number) => {
-    sectionListRef.current?.scrollToLocation({
-      sectionIndex,
-      itemIndex: 0,
-      animated: true,
-      viewOffset: 0,
+  const handleJumpToIndex = useCallback((listIndex: number) => {
+    flatListRef.current?.scrollToIndex({
+      index: listIndex,
+      animated: false,
+      viewPosition: 0,
     });
   }, []);
+
+  const handleScrollToIndexFailed = useCallback(
+    (info: { index: number; averageItemLength: number }) => {
+      flatListRef.current?.scrollToOffset({
+        offset: Math.max(0, info.averageItemLength * info.index),
+        animated: false,
+      });
+    },
+    []
+  );
 
   const handleResetFilters = useCallback(() => {
     Haptics.selectionAsync();
     setQuery("");
-    setActiveFilter("all");
+    startTransition(() => {
+      setActiveFilter("all");
+    });
   }, []);
+
+  const renderItem = useCallback(
+    ({ item }: { item: DictionaryListItem }) => {
+      if (item.type === "quick_links") {
+        return (
+          <View style={[styles.quickLinksRow, { borderBottomColor: theme.border }]}>
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                router.push("/alphabet" as any);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Open Alfabet"
+              style={({ pressed }) => [
+                styles.quickLink,
+                { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
+              ]}
+            >
+              <Languages size={14} color={theme.primary} />
+              <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>Alfabet</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                router.push("/reading" as any);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Open Verhalen"
+              style={({ pressed }) => [
+                styles.quickLink,
+                { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
+              ]}
+            >
+              <ScrollText size={14} color={theme.primary} />
+              <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>Verhalen</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync();
+                router.push("/reading?tab=surcofo" as any);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Open Surcofo"
+              style={({ pressed }) => [
+                styles.quickLink,
+                { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
+              ]}
+            >
+              <BookText size={14} color={theme.primary} />
+              <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>Surcofo</Text>
+            </Pressable>
+          </View>
+        );
+      }
+
+      if (item.type === "header") {
+        return (
+          <View style={[styles.sectionHeader, { backgroundColor: theme.background }]}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: item.isActiveChapter ? theme.primary : theme.textPrimary },
+              ]}
+              numberOfLines={1}
+            >
+              {item.title}
+            </Text>
+            <Text style={[styles.sectionSubtitle, { color: theme.textMuted }]}>
+              {item.subtitle}
+            </Text>
+          </View>
+        );
+      }
+
+      return (
+        <DictionaryWordRow
+          item={item.item}
+          theme={theme}
+          onPressRow={handleOpenDetail}
+          onPressAudio={handlePlayAudio}
+        />
+      );
+    },
+    [theme, router, handleOpenDetail, handlePlayAudio]
+  );
+
+  const emptyComponent = useMemo(
+    () => (
+      <View
+        style={[
+          styles.emptyCard,
+          { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+        ]}
+      >
+        <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
+          Geen woorden gevonden
+        </Text>
+        <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
+          Probeer een andere zoekterm in het Nederlands, Latijn of Serto.
+        </Text>
+        {(isSearching || effectiveFilter !== "all") && (
+          <Pressable
+            onPress={handleResetFilters}
+            style={[styles.resetBtn, { backgroundColor: theme.primary }]}
+            accessibilityRole="button"
+            accessibilityLabel="Zoekopdracht wissen"
+          >
+            <RotateCcw size={14} color="#FFFFFF" />
+            <Text style={styles.resetBtnText}>Opnieuw tonen</Text>
+          </Pressable>
+        )}
+      </View>
+    ),
+    [theme, isSearching, effectiveFilter, handleResetFilters]
+  );
 
   const showAlphaRail = alphabetIndex.length > 1;
   const hasActiveOptions = sortMode !== "curriculum" || effectiveFilter === "learned";
-  const isSearching = query.trim().length > 0;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -184,134 +347,34 @@ export default function DictionaryScreen() {
         onSubmitSearch={recordRecentSearch}
         onSelectSuggestion={handleSelectSuggestion}
         onOpenOptions={() => setOptionsVisible(true)}
-        onClearLearnedFilter={() => setActiveFilter("all")}
+        onClearLearnedFilter={() => handleChangeFilter("all")}
       />
 
       <View style={styles.listWrap}>
-        <SectionList
-          ref={sectionListRef}
-          sections={sections}
-          keyExtractor={(item) => item.word.id}
-          stickySectionHeadersEnabled
+        <FlatList
+          ref={flatListRef}
+          data={flatResult.items}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          stickyHeaderIndices={flatResult.stickyHeaderIndices}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
-          initialNumToRender={18}
-          maxToRenderPerBatch={22}
-          windowSize={7}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          updateCellsBatchingPeriod={25}
+          removeClippedSubviews={Platform.OS === "android"}
           contentContainerStyle={[
             styles.listContent,
             showAlphaRail && styles.listContentWithRail,
           ]}
-          onScrollToIndexFailed={() => {
-            // Gracefully ignore out-of-window jumps on dynamic row heights
-          }}
-          ListHeaderComponent={
-            !isSearching ? (
-              <View style={[styles.quickLinksRow, { borderBottomColor: theme.border }]}>
-                <Pressable
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    router.push("/alphabet" as any);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open Alfabet"
-                  style={({ pressed }) => [
-                    styles.quickLink,
-                    { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
-                  ]}
-                >
-                  <Languages size={14} color={theme.primary} />
-                  <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>Alfabet</Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    router.push("/reading" as any);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open Verhalen"
-                  style={({ pressed }) => [
-                    styles.quickLink,
-                    { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
-                  ]}
-                >
-                  <ScrollText size={14} color={theme.primary} />
-                  <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>Verhalen</Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    router.push("/reading?tab=surcofo" as any);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open Surcofo"
-                  style={({ pressed }) => [
-                    styles.quickLink,
-                    { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
-                  ]}
-                >
-                  <BookText size={14} color={theme.primary} />
-                  <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>Surcofo</Text>
-                </Pressable>
-              </View>
-            ) : undefined
-          }
-          renderSectionHeader={({ section }) => (
-            <View style={[styles.sectionHeader, { backgroundColor: theme.background }]}>
-              <Text
-                style={[
-                  styles.sectionTitle,
-                  { color: section.isActiveChapter ? theme.primary : theme.textPrimary },
-                ]}
-                numberOfLines={1}
-              >
-                {section.title}
-              </Text>
-              <Text style={[styles.sectionSubtitle, { color: theme.textMuted }]}>
-                {section.subtitle}
-              </Text>
-            </View>
-          )}
-          renderItem={({ item }) => (
-            <DictionaryWordRow
-              entry={item}
-              onPressRow={handleOpenDetail}
-              onPressAudio={handlePlayAudio}
-            />
-          )}
-          ListEmptyComponent={
-            <View
-              style={[
-                styles.emptyCard,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
-                Geen woorden gevonden
-              </Text>
-              <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
-                Probeer een andere zoekterm in het Nederlands, Latijn of Serto.
-              </Text>
-              {(isSearching || effectiveFilter !== "all") && (
-                <Pressable
-                  onPress={handleResetFilters}
-                  style={[styles.resetBtn, { backgroundColor: theme.primary }]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Zoekopdracht wissen"
-                >
-                  <RotateCcw size={14} color="#FFFFFF" />
-                  <Text style={styles.resetBtnText}>Opnieuw tonen</Text>
-                </Pressable>
-              )}
-            </View>
-          }
+          onScrollToIndexFailed={handleScrollToIndexFailed}
+          ListEmptyComponent={emptyComponent}
         />
 
         {showAlphaRail && (
-          <AlphabetIndexRail items={alphabetIndex} onSelectSection={handleJumpToSection} />
+          <AlphabetIndexRail items={alphabetIndex} onSelectIndex={handleJumpToIndex} />
         )}
       </View>
 
@@ -320,14 +383,15 @@ export default function DictionaryScreen() {
         sortMode={sortMode}
         activeFilter={effectiveFilter}
         learnedCount={counts.learned}
-        onChangeSortMode={setSortMode}
-        onChangeFilter={setActiveFilter}
+        onChangeSortMode={handleChangeSortMode}
+        onChangeFilter={handleChangeFilter}
         onClose={() => setOptionsVisible(false)}
       />
 
       <WordDetailModal
         entry={selectedEntry}
         context={selectedContext}
+        userCefrLevel={activeCefrLevel}
         onClose={() => setSelectedEntry(null)}
         onOpenConjugations={handleOpenConjugations}
         onSelectRelatedWord={handleSelectRelatedWord}

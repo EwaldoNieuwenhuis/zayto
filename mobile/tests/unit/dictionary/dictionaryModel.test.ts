@@ -1,11 +1,13 @@
 import type { DictionaryWordEntry } from "../../../src/core/db/repositories/WordRepository";
 import {
-  buildDictionarySections,
-  computeDictionaryCounts,
-  extractAlphabetIndex,
-  filterDictionaryEntries,
+  buildDictionaryFlatItems,
+  computePreparedCounts,
+  filterPreparedEntries,
+  formatCefrContextNl,
   formatGenderNl,
   formatLessonSectionTitle,
+  formatWordTypeNl,
+  prepareDictionaryEntries,
   shouldStackSertoRow,
 } from "../../../src/features/dictionary/dictionaryModel";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
@@ -30,7 +32,7 @@ function makeEntry(
 }
 
 describe("dictionaryModel", () => {
-  const entries: DictionaryWordEntry[] = [
+  const rawEntries: DictionaryWordEntry[] = [
     makeEntry(0, {
       word: {
         ...SAMPLE_WORDS[0],
@@ -81,25 +83,27 @@ describe("dictionaryModel", () => {
     }),
   ];
 
-  test("filters by Dutch, Latin Surayt, and Serto queries", () => {
-    expect(filterDictionaryEntries(entries, "huis", "all").map((e) => e.word.id)).toEqual([
+  const prepared = prepareDictionaryEntries(rawEntries);
+
+  test("filters prepared entries by Dutch, Latin Surayt, and Serto queries", () => {
+    expect(filterPreparedEntries(prepared, "huis", "all").map((e) => e.entry.word.id)).toEqual([
       "w_bayto",
     ]);
-    expect(filterDictionaryEntries(entries, "kotaw", "all").map((e) => e.word.id)).toEqual([
+    expect(filterPreparedEntries(prepared, "kotaw", "all").map((e) => e.entry.word.id)).toEqual([
       "w_kotaw",
     ]);
-    expect(filterDictionaryEntries(entries, "ܒܝܬܐ", "all").map((e) => e.word.id)).toEqual([
+    expect(filterPreparedEntries(prepared, "ܒܝܬܐ", "all").map((e) => e.entry.word.id)).toEqual([
       "w_bayto",
     ]);
   });
 
   test("computes accurate live counts for all and learned filters", () => {
-    expect(computeDictionaryCounts(entries, "")).toEqual({
+    expect(computePreparedCounts(prepared, "")).toEqual({
       all: 3,
       learned: 2,
     });
 
-    expect(filterDictionaryEntries(entries, "", "learned").map((e) => e.word.id)).toEqual([
+    expect(filterPreparedEntries(prepared, "", "learned").map((e) => e.entry.word.id)).toEqual([
       "w_bayto",
       "w_kotaw",
     ]);
@@ -112,23 +116,28 @@ describe("dictionaryModel", () => {
     expect(formatLessonSectionTitle(null, 5)).toBe("Les 5");
   });
 
-  test("groups by curriculum with active chapter elevated and consistent word counts", () => {
-    const sections = buildDictionarySections(entries, "curriculum", 2);
-    expect(sections.map((s) => s.key)).toEqual(["lesson_2", "lesson_1", "lesson_3"]);
-    expect(sections[0].title).toBe("Les 2: Thuis en familie");
-    expect(sections[0].subtitle).toBe("1 woord");
-    expect(sections[0].isActiveChapter).toBe(true);
-    expect(sections[1].title).toBe("Les 1: Dagelijkse acties");
-    expect(sections[1].isActiveChapter).toBe(false);
+  test("builds flat curriculum items with quick_links at index 0 and exact stickyHeaderIndices", () => {
+    const result = buildDictionaryFlatItems(prepared, "curriculum", 2, true);
+    expect(result.items[0]).toEqual({ type: "quick_links", key: "quick_links" });
+    expect(result.stickyHeaderIndices).toEqual([1, 3, 5]);
+
+    const firstHeader = result.items[1];
+    expect(firstHeader.type).toBe("header");
+    if (firstHeader.type === "header") {
+      expect(firstHeader.title).toBe("Les 2: Thuis en familie");
+      expect(firstHeader.subtitle).toBe("1 woord");
+      expect(firstHeader.isActiveChapter).toBe(true);
+    }
   });
 
-  test("groups alphabetically and extracts A-Z quick-jump index", () => {
-    const sections = buildDictionarySections(entries, "az", 2);
-    expect(sections.map((s) => s.title)).toEqual(["A", "B", "K"]);
-    expect(extractAlphabetIndex(sections)).toEqual([
-      { letter: "A", sectionIndex: 0 },
-      { letter: "B", sectionIndex: 1 },
-      { letter: "K", sectionIndex: 2 },
+  test("builds flat A-Z items with fast ASCII ordering and exact alphabetIndex offsets", () => {
+    const result = buildDictionaryFlatItems(prepared, "az", 2, true);
+    expect(result.items[0].type).toBe("quick_links");
+    expect(result.stickyHeaderIndices).toEqual([1, 3, 5]);
+    expect(result.alphabetIndex).toEqual([
+      { letter: "A", listIndex: 1 },
+      { letter: "B", listIndex: 3 },
+      { letter: "K", listIndex: 5 },
     ]);
   });
 
@@ -143,5 +152,51 @@ describe("dictionaryModel", () => {
     expect(formatGenderNl("m")).toBe("Mannelijk");
     expect(formatGenderNl("f")).toBe("Vrouwelijk");
     expect(formatGenderNl(null)).toBeNull();
+  });
+
+  test("derives honest Dutch word types and CEFR context labels", () => {
+    expect(
+      formatWordTypeNl({ partOfSpeech: "verb", suraytLat: "ḥoze", gender: null, pluralLat: null }, false)
+    ).toBe("Werkwoord");
+    expect(
+      formatWordTypeNl({ partOfSpeech: "noun", suraytLat: "gëd mëfṣoḥina", gender: null, pluralLat: null }, false)
+    ).toBe("Uitdrukking");
+    expect(
+      formatWordTypeNl({ partOfSpeech: "noun", suraytLat: "bayto", gender: "m", pluralLat: "bote" }, false)
+    ).toBe("Zelfstandig naamwoord");
+    expect(
+      formatWordTypeNl({ partOfSpeech: "noun", suraytLat: "towo", gender: null, pluralLat: null }, false)
+    ).toBeNull();
+
+    expect(formatCefrContextNl("A2", "A1")).toBe("A2 (boven jouw niveau A1)");
+    expect(formatCefrContextNl("A1", "A1")).toBe("A1");
+    expect(formatCefrContextNl("A1", "A2")).toBe("A1");
+    expect(formatCefrContextNl("A2", null)).toBe("A2");
+  });
+
+  test("switches 2,500 prepared entries between curriculum and A-Z rapidly without localeCompare", () => {
+    const bulkRaw: DictionaryWordEntry[] = Array.from({ length: 2500 }, (_, i) =>
+      makeEntry(i, {
+        word: {
+          ...SAMPLE_WORDS[i % SAMPLE_WORDS.length],
+          id: `w_bulk_${i}`,
+          suraytLat: `${String.fromCharCode(97 + (i % 26))}word${i}`,
+          suraytLatSearch: `${String.fromCharCode(97 + (i % 26))}word${i}`,
+        },
+        lessonOrderIndex: (i % 24) + 1,
+        learningState: i % 5 === 0 ? "learning" : "new",
+      })
+    );
+
+    const bulkPrepared = prepareDictionaryEntries(bulkRaw);
+    const start = Date.now();
+    const azResult = buildDictionaryFlatItems(bulkPrepared, "az", 1, true);
+    const learnedOnly = filterPreparedEntries(bulkPrepared, "", "learned");
+    const currResult = buildDictionaryFlatItems(learnedOnly, "curriculum", 1, true);
+    const elapsedMs = Date.now() - start;
+
+    expect(azResult.items.length).toBeGreaterThan(2500);
+    expect(currResult.items.length).toBeGreaterThan(500);
+    expect(elapsedMs).toBeLessThan(150);
   });
 });

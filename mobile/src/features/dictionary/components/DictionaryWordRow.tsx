@@ -2,32 +2,29 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronRight, Volume2 } from "lucide-react-native";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
-import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
-import { useSuryoyeTheme } from "../../../theme/colors";
-import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import { shouldStackSertoRow } from "../dictionaryModel";
+import type { SuryoyeTheme } from "../../../theme/colors";
+import { getSertoTextStyle, SURAYT_FONTS } from "../../../theme/typography";
+import type { PreparedDictionaryEntry } from "../dictionaryModel";
+
+const SERTO_ROW_STYLE = getSertoTextStyle("sm", false);
 
 interface DictionaryWordRowProps {
-  entry: DictionaryWordEntry;
+  item: PreparedDictionaryEntry;
+  theme: SuryoyeTheme;
   onPressRow: (entry: DictionaryWordEntry) => void;
   onPressAudio: (entry: DictionaryWordEntry) => void;
 }
 
 /**
- * Clean, high-contrast dictionary row without redundant pill clutter.
+ * Zero-allocation, high-contrast dictionary row driven by precomputed display fields.
  * Uses a compact two-column LTR/RTL layout for single words and automatically
  * stacks synonym pairs or longer Serto forms onto a full-width line so Serto
  * never truncates with ellipses.
  */
 export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
-  ({ entry, onPressRow, onPressAudio }) => {
-    const theme = useSuryoyeTheme();
+  ({ item, theme, onPressRow, onPressAudio }) => {
+    const { entry, displaySerto, displayLatin, isStacked } = item;
     const { word, learningState } = entry;
-
-    const cleanedSerto = cleanSertoDisplay(word.suraytSerto);
-    const sertoText = padSertoText(cleanedSerto);
-    const latinText = cleanLatinDisplay(word.suraytLat);
-    const isStacked = shouldStackSertoRow(cleanedSerto);
 
     const statusBarColor =
       learningState === "mastered"
@@ -36,13 +33,11 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
           ? theme.saffron
           : "transparent";
 
-    const sertoStyle = getSertoTextStyle("sm", false);
-
     return (
       <Pressable
         onPress={() => onPressRow(entry)}
         accessibilityRole="button"
-        accessibilityLabel={`${word.translationNl}, ${latinText}`}
+        accessibilityLabel={`${word.translationNl}, ${displayLatin}`}
         style={({ pressed }) => [
           styles.rowCard,
           {
@@ -60,11 +55,11 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
               {word.translationNl}
             </Text>
             <Text style={[styles.secondaryLat, { color: theme.textSecondary }]} numberOfLines={2}>
-              {latinText}
+              {displayLatin}
             </Text>
-            {sertoText.length > 0 && (
-              <Text style={[sertoStyle, styles.sertoStacked, { color: theme.textPrimary }]}>
-                {sertoText}
+            {displaySerto.length > 0 && (
+              <Text style={[SERTO_ROW_STYLE, styles.sertoStacked, { color: theme.textPrimary }]}>
+                {displaySerto}
               </Text>
             )}
           </View>
@@ -75,14 +70,14 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
                 {word.translationNl}
               </Text>
               <Text style={[styles.secondaryLat, { color: theme.textSecondary }]} numberOfLines={1}>
-                {latinText}
+                {displayLatin}
               </Text>
             </View>
 
-            {sertoText.length > 0 && (
+            {displaySerto.length > 0 && (
               <View style={styles.rightCol}>
-                <Text style={[sertoStyle, styles.sertoInline, { color: theme.textPrimary }]}>
-                  {sertoText}
+                <Text style={[SERTO_ROW_STYLE, styles.sertoInline, { color: theme.textPrimary }]}>
+                  {displaySerto}
                 </Text>
               </View>
             )}
@@ -98,7 +93,7 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
               }}
               hitSlop={6}
               accessibilityRole="button"
-              accessibilityLabel={`Beluister ${latinText}`}
+              accessibilityLabel={`Beluister ${displayLatin}`}
               style={({ pressed }) => [
                 styles.audioBtn,
                 {

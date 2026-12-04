@@ -128,22 +128,45 @@ function isPackageInstalled(adb, serial, pkgName) {
   }
 }
 
-function dismissTransientOverlays(adb, serial) {
-  try {
-    runAdb(adb, ["-s", serial, "shell", "uiautomator", "dump", "/sdcard/zayto_overlay_check.xml"]);
-    const xml = runAdb(adb, ["-s", serial, "shell", "cat", "/sdcard/zayto_overlay_check.xml"]);
-    if (
-      xml.includes("Open React Native dev menu") ||
-      xml.includes("Toggle performance monitor") ||
-      xml.includes("See and do more")
-    ) {
-      runAdb(adb, ["-s", serial, "shell", "input", "keyevent", "KEYCODE_BACK"]);
-      return true;
+function findButtonCenterInXml(xml, labels) {
+  for (const label of labels) {
+    const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`text="${escaped}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`);
+    const match = re.exec(xml);
+    if (match) {
+      const cx = Math.round((Number(match[1]) + Number(match[3])) / 2);
+      const cy = Math.round((Number(match[2]) + Number(match[4])) / 2);
+      return { label, cx, cy };
     }
-  } catch {
-    // Best-effort overlay check.
   }
-  return false;
+  return null;
+}
+
+async function dismissTransientOverlays(adb, serial) {
+  let dismissedAny = false;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      runAdb(adb, ["-s", serial, "shell", "uiautomator", "dump", "/sdcard/zayto_overlay_check.xml"]);
+      const xml = runAdb(adb, ["-s", serial, "shell", "cat", "/sdcard/zayto_overlay_check.xml"]);
+      const button = findButtonCenterInXml(xml, ["Got it", "Continue"]);
+      if (button) {
+        runAdb(adb, ["-s", serial, "shell", "input", "tap", String(button.cx), String(button.cy)]);
+        dismissedAny = true;
+        await sleep(800);
+        continue;
+      }
+      if (xml.includes("Open React Native dev menu") || xml.includes("Toggle performance monitor")) {
+        runAdb(adb, ["-s", serial, "shell", "input", "keyevent", "KEYCODE_BACK"]);
+        dismissedAny = true;
+        await sleep(800);
+        continue;
+      }
+      break;
+    } catch {
+      break;
+    }
+  }
+  return dismissedAny;
 }
 
 function sanitizeRouteName(route) {
@@ -227,8 +250,8 @@ export async function runAndroidVerification({
         if (pkgInstalled) {
           runAdb(sdk.adb, ["-s", serial, "shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", url]);
           await sleep(idx === 0 ? initialWaitMs : waitMs);
-          if (dismissTransientOverlays(sdk.adb, serial)) {
-            await sleep(800);
+          if (await dismissTransientOverlays(sdk.adb, serial)) {
+            await sleep(600);
           }
         }
         const fileBase = sanitizeRouteName(route);
