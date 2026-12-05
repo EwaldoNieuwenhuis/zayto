@@ -2,13 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { runAndroidVerification } from "./verify/android-driver.mjs";
-import { runIosVerification } from "./verify/ios-driver.mjs";
 import { ensureMetro } from "./verify/metro-manager.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const mobileRoot = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(mobileRoot, "..");
+
+const SUPPORTED_PLATFORMS = ["android"];
 
 function printHelp() {
   console.log(`Zayto Multi-Device Visual Verification Harness
@@ -17,7 +18,7 @@ Usage:
   node scripts/verify-devices.mjs [options]
 
 Options:
-  --platforms <list>   Comma-separated platforms: android,ios (default: android,ios)
+  --platforms <list>   Comma-separated platforms: android (default: android)
   --devices <list>     Comma-separated form factors: phone,tablet,small-phone,large-phone (default: phone,tablet)
   --all-android        Verify all 4 Android AVDs (small-phone,phone,large-phone,tablet)
   --routes <list>      Comma-separated Expo Router paths (default: /,/learn,/dictionary,/stats)
@@ -26,7 +27,7 @@ Options:
   --initial-wait-ms <num>  Settle wait in ms for first route cold bundle (default: 15000)
   --wait-ms <number>       Settle wait in ms after subsequent routes (default: 4500)
   --headless           Run Android emulators without a GUI window
-  --keep-alive         Leave newly booted emulators/simulators running after exit
+  --keep-alive         Leave newly booted emulators running after exit
   --dump-ui            Dump Android uiautomator XML alongside PNG screenshots
   --flow <path>        Optional Maestro YAML flow to execute per device
   --skip-metro         Do not start Metro (useful for offline smoke checks)
@@ -37,7 +38,7 @@ Options:
 
 function parseArgs(argv) {
   const opts = {
-    platforms: ["android", "ios"],
+    platforms: ["android"],
     devices: ["phone", "tablet"],
     routes: ["/", "/learn", "/dictionary", "/stats"],
     mode: "expo-go",
@@ -102,6 +103,11 @@ function parseArgs(argv) {
       throw new Error(`Unknown argument: ${arg}`);
     }
   }
+  for (const platform of opts.platforms) {
+    if (!SUPPORTED_PLATFORMS.includes(platform)) {
+      throw new Error(`Unsupported platform "${platform}". Only "android" is supported.`);
+    }
+  }
   return opts;
 }
 
@@ -114,8 +120,7 @@ async function main() {
 
   try {
     if (!opts.skipMetro) {
-      const hostType = process.env.ZAYTO_METRO_HOST ? "lan" : "localhost";
-      metro = await ensureMetro({ mobileRoot, mode: opts.mode, hostType, port: opts.port });
+      metro = await ensureMetro({ mobileRoot, mode: opts.mode, port: opts.port });
     }
 
     if (opts.platforms.includes("android")) {
@@ -133,23 +138,6 @@ async function main() {
         outRoot: opts.outRoot,
       });
       results.push(...androidRes);
-    }
-
-    if (opts.platforms.includes("ios")) {
-      const iosDevices = opts.devices.filter((d) => d === "phone" || d === "tablet");
-      const iosRes = await runIosVerification({
-        devices: iosDevices.length > 0 ? iosDevices : ["phone", "tablet"],
-        routes: opts.routes,
-        mode: opts.mode,
-        port: opts.port,
-        headless: opts.headless,
-        keepAlive: opts.keepAlive,
-        initialWaitMs: opts.initialWaitMs,
-        waitMs: opts.waitMs,
-        flowPath: opts.flowPath,
-        outRoot: opts.outRoot,
-      });
-      results.push(...iosRes);
     }
   } finally {
     if (metro) {

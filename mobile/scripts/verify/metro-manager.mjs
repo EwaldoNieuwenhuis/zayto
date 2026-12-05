@@ -1,24 +1,6 @@
 import { spawn } from "node:child_process";
-import os from "node:os";
 
 const DEFAULT_PORT = 8081;
-
-/**
- * Returns the first non-internal IPv4 LAN address of this host so remote
- * targets (such as the macOS VM over NAT) can reach the local Metro server.
- */
-export function getHostLanIp() {
-  const interfaces = os.networkInterfaces();
-  for (const entries of Object.values(interfaces)) {
-    if (!entries) continue;
-    for (const addr of entries) {
-      if (addr.family === "IPv4" && !addr.internal && !addr.address.startsWith("169.254.")) {
-        return addr.address;
-      }
-    }
-  }
-  return "127.0.0.1";
-}
 
 /**
  * Builds an Expo Go (`exp://`) or native dev-client (`zayto://`) URL for a route.
@@ -56,7 +38,6 @@ export async function isMetroRunning(port = DEFAULT_PORT) {
 export async function ensureMetro({
   mobileRoot,
   mode = "expo-go",
-  hostType = "localhost",
   port = DEFAULT_PORT,
   timeoutMs = 45000,
 }) {
@@ -65,13 +46,7 @@ export async function ensureMetro({
     return { startedByUs: false, port, stop: async () => {} };
   }
 
-  const args = [
-    "expo",
-    "start",
-    hostType === "lan" ? "--lan" : "--localhost",
-    "--port",
-    String(port),
-  ];
+  const args = ["expo", "start", "--localhost", "--port", String(port)];
   if (mode === "dev-client") {
     args.push("--dev-client");
   }

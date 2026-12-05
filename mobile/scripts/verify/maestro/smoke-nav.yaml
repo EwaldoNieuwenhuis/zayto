@@ -1,4 +1,4 @@
-# Optional cross-platform Maestro smoke flow for Zayto (Android + iOS Simulator)
+# Optional Maestro smoke flow for Zayto (Android emulator)
 # Run via: npm run verify:devices -- --flow scripts/verify/maestro/smoke-nav.yaml
 appId: com.zayto.app
 ---
