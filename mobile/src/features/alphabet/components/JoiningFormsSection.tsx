@@ -26,10 +26,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
   return (
     <View style={styles.wrapper}>
       <View style={styles.headerRow}>
-        <Text
-          style={[styles.sectionTitle, { color: theme.textMuted }]}
-          accessibilityRole="header"
-        >
+        <Text style={[styles.sectionTitle, { color: theme.textMuted }]} accessibilityRole="header">
           VERBINDINGSVORMEN
         </Text>
         <Text
@@ -96,9 +93,7 @@ export const JoiningFormsSection: React.FC<JoiningFormsSectionProps> = ({
             { backgroundColor: model.isRightOnly ? theme.terracotta : theme.olive },
           ]}
         />
-        <Text style={[styles.ruleText, { color: theme.textSecondary }]}>
-          {model.ruleSummaryNl}
-        </Text>
+        <Text style={[styles.ruleText, { color: theme.textSecondary }]}>{model.ruleSummaryNl}</Text>
       </View>
     </View>
   );

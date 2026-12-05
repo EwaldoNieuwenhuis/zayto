@@ -143,7 +143,10 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                   <Text style={[styles.classicalLatin, { color: theme.primary }]}>
                     {v.latinValue}
                   </Text>
-                  <Text style={[styles.classicalName, { color: theme.textMuted }]} numberOfLines={1}>
+                  <Text
+                    style={[styles.classicalName, { color: theme.textMuted }]}
+                    numberOfLines={1}
+                  >
                     {v.nameLat}
                   </Text>
                 </View>

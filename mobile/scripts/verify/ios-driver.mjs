@@ -146,139 +146,152 @@ export async function runIosVerification({
 
   try {
     for (const form of devices) {
-    const sim = pickSimulatorDevice(simListJson, form);
-    if (!sim) {
-      results.push({
-        platform: "ios",
-        device: form,
-        status: "error",
-        error: `No available iOS simulator found for form factor "${form}".`,
-      });
-      continue;
-    }
-
-    const targetDir = path.join(outRoot, `ios-${form}`);
-    fs.mkdirSync(targetDir, { recursive: true });
-    const startedByUs = sim.state !== "Booted";
-
-    try {
-      if (startedByUs) {
-        console.log(`[ios] Booting ${sim.name} (${sim.udid})...`);
-        sshExec(cfg, `xcrun simctl boot ${shellQuote(sim.udid)} || true`, 30000);
-      } else {
-        console.log(`[ios] Reusing booted ${sim.name} (${sim.udid})`);
+      const sim = pickSimulatorDevice(simListJson, form);
+      if (!sim) {
+        results.push({
+          platform: "ios",
+          device: form,
+          status: "error",
+          error: `No available iOS simulator found for form factor "${form}".`,
+        });
+        continue;
       }
-      sshExec(cfg, `xcrun simctl bootstatus ${shellQuote(sim.udid)} -b`, 90000);
-      if (startedByUs) {
-        await sleep(5000);
-      }
-      if (!headless) {
-        sshExec(cfg, "open -a Simulator || true", 15000);
-      }
-      sshExec(cfg, "mkdir -p /tmp/zayto-verify", 10000);
 
-      const bundleId = mode === "dev-client" ? "com.zayto.app" : "host.exp.Exponent";
-      if (mode === "expo-go") {
+      const targetDir = path.join(outRoot, `ios-${form}`);
+      fs.mkdirSync(targetDir, { recursive: true });
+      const startedByUs = sim.state !== "Booted";
+
+      try {
+        if (startedByUs) {
+          console.log(`[ios] Booting ${sim.name} (${sim.udid})...`);
+          sshExec(cfg, `xcrun simctl boot ${shellQuote(sim.udid)} || true`, 30000);
+        } else {
+          console.log(`[ios] Reusing booted ${sim.name} (${sim.udid})`);
+        }
+        sshExec(cfg, `xcrun simctl bootstatus ${shellQuote(sim.udid)} -b`, 90000);
+        if (startedByUs) {
+          await sleep(5000);
+        }
+        if (!headless) {
+          sshExec(cfg, "open -a Simulator || true", 15000);
+        }
+        sshExec(cfg, "mkdir -p /tmp/zayto-verify", 10000);
+
+        const bundleId = mode === "dev-client" ? "com.zayto.app" : "host.exp.Exponent";
+        if (mode === "expo-go") {
+          try {
+            sshExec(
+              cfg,
+              `xcrun simctl spawn ${shellQuote(sim.udid)} defaults write host.exp.Exponent EXDevMenuIsOnboardingFinished -bool true`,
+              15000
+            );
+          } catch {
+            // Best-effort onboarding dismiss.
+          }
+        }
         try {
           sshExec(
             cfg,
-            `xcrun simctl spawn ${shellQuote(sim.udid)} defaults write host.exp.Exponent EXDevMenuIsOnboardingFinished -bool true`,
-            15000
+            `xcrun simctl terminate ${shellQuote(sim.udid)} ${shellQuote(bundleId)} || true`,
+            20000
           );
-        } catch {
-          // Best-effort onboarding dismiss.
-        }
-      }
-      try {
-        sshExec(cfg, `xcrun simctl terminate ${shellQuote(sim.udid)} ${shellQuote(bundleId)} || true`, 20000);
-        await sleep(1500);
-        if (mode === "dev-client") {
-          sshExec(cfg, `xcrun simctl launch ${shellQuote(sim.udid)} ${shellQuote(bundleId)}`, 90000);
-        }
-      } catch {
-        // Best-effort clean state.
-      }
-
-      const screenshots = [];
-      for (let idx = 0; idx < routes.length; idx += 1) {
-        const route = routes[idx];
-        const url = buildRouteUrl({ mode, host: hostIp, port, route });
-        const skipFirstOpenUrl = mode === "dev-client" && idx === 0 && (route === "/" || route === "");
-        if (!skipFirstOpenUrl) {
-          try {
-            sshExec(cfg, `xcrun simctl openurl ${shellQuote(sim.udid)} ${shellQuote(url)}`, 90000);
-          } catch (openErr) {
-            // On software-rendered macOS VMs, simctl openurl often hits its internal 60s IPC timeout
-            // even after successfully delivering the URL; continue to settle & screenshot.
-            console.warn(
-              `[ios] openurl returned early for ${route}: ${openErr instanceof Error ? openErr.message.split(/\r?\n/)[0] : String(openErr)}`
+          await sleep(1500);
+          if (mode === "dev-client") {
+            sshExec(
+              cfg,
+              `xcrun simctl launch ${shellQuote(sim.udid)} ${shellQuote(bundleId)}`,
+              90000
             );
           }
+        } catch {
+          // Best-effort clean state.
         }
-        await sleep(idx === 0 ? initialWaitMs : waitMs);
 
-        const fileBase = sanitizeRouteName(route);
-        const remotePng = `/tmp/zayto-verify/ios-${form}-${fileBase}.png`;
-        const localPng = path.join(targetDir, `${fileBase}.png`);
-        sshExec(
-          cfg,
-          `xcrun simctl io ${shellQuote(sim.udid)} screenshot ${shellQuote(remotePng)}`,
-          60000
-        );
-        scpPull(cfg, remotePng, localPng);
-        screenshots.push({ route, url, screenshot: localPng });
-      }
-
-      let maestro = null;
-      if (flowPath) {
-        const remoteFlow = `/tmp/zayto-verify/${path.basename(flowPath)}`;
-        execFileSync(
-          "scp",
-          ["-P", cfg.port, "-o", "BatchMode=yes", flowPath, `${cfg.target}:${remoteFlow}`],
-          {
-            stdio: "ignore",
+        const screenshots = [];
+        for (let idx = 0; idx < routes.length; idx += 1) {
+          const route = routes[idx];
+          const url = buildRouteUrl({ mode, host: hostIp, port, route });
+          const skipFirstOpenUrl =
+            mode === "dev-client" && idx === 0 && (route === "/" || route === "");
+          if (!skipFirstOpenUrl) {
+            try {
+              sshExec(
+                cfg,
+                `xcrun simctl openurl ${shellQuote(sim.udid)} ${shellQuote(url)}`,
+                90000
+              );
+            } catch (openErr) {
+              // On software-rendered macOS VMs, simctl openurl often hits its internal 60s IPC timeout
+              // even after successfully delivering the URL; continue to settle & screenshot.
+              console.warn(
+                `[ios] openurl returned early for ${route}: ${openErr instanceof Error ? openErr.message.split(/\r?\n/)[0] : String(openErr)}`
+              );
+            }
           }
-        );
-        try {
+          await sleep(idx === 0 ? initialWaitMs : waitMs);
+
+          const fileBase = sanitizeRouteName(route);
+          const remotePng = `/tmp/zayto-verify/ios-${form}-${fileBase}.png`;
+          const localPng = path.join(targetDir, `${fileBase}.png`);
           sshExec(
             cfg,
-            `command -v maestro >/dev/null && maestro test --udid ${shellQuote(sim.udid)} ${shellQuote(remoteFlow)}`,
-            180000
+            `xcrun simctl io ${shellQuote(sim.udid)} screenshot ${shellQuote(remotePng)}`,
+            60000
           );
-          maestro = { ran: true };
-        } catch {
-          maestro = { ran: false, note: "Maestro not installed on macOS host or flow failed." };
+          scpPull(cfg, remotePng, localPng);
+          screenshots.push({ route, url, screenshot: localPng });
         }
-      }
 
-      results.push({
-        platform: "ios",
-        device: form,
-        simulator: sim.name,
-        udid: sim.udid,
-        status: "ok",
-        maestro,
-        screenshots,
-      });
-    } catch (err) {
-      results.push({
-        platform: "ios",
-        device: form,
-        simulator: sim.name,
-        udid: sim.udid,
-        status: "error",
-        error: err instanceof Error ? err.message : String(err),
-      });
-    } finally {
-      if (startedByUs && !keepAlive) {
-        try {
-          sshExec(cfg, `xcrun simctl shutdown ${shellQuote(sim.udid)} || true`, 15000);
-        } catch {
-          // Best-effort cleanup.
+        let maestro = null;
+        if (flowPath) {
+          const remoteFlow = `/tmp/zayto-verify/${path.basename(flowPath)}`;
+          execFileSync(
+            "scp",
+            ["-P", cfg.port, "-o", "BatchMode=yes", flowPath, `${cfg.target}:${remoteFlow}`],
+            {
+              stdio: "ignore",
+            }
+          );
+          try {
+            sshExec(
+              cfg,
+              `command -v maestro >/dev/null && maestro test --udid ${shellQuote(sim.udid)} ${shellQuote(remoteFlow)}`,
+              180000
+            );
+            maestro = { ran: true };
+          } catch {
+            maestro = { ran: false, note: "Maestro not installed on macOS host or flow failed." };
+          }
+        }
+
+        results.push({
+          platform: "ios",
+          device: form,
+          simulator: sim.name,
+          udid: sim.udid,
+          status: "ok",
+          maestro,
+          screenshots,
+        });
+      } catch (err) {
+        results.push({
+          platform: "ios",
+          device: form,
+          simulator: sim.name,
+          udid: sim.udid,
+          status: "error",
+          error: err instanceof Error ? err.message : String(err),
+        });
+      } finally {
+        if (startedByUs && !keepAlive) {
+          try {
+            sshExec(cfg, `xcrun simctl shutdown ${shellQuote(sim.udid)} || true`, 15000);
+          } catch {
+            // Best-effort cleanup.
+          }
         }
       }
     }
-  }
   } finally {
     tunnel?.stop();
   }

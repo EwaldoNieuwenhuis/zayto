@@ -290,7 +290,9 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                       { color: joiningModel.isRightOnly ? theme.terracotta : theme.olive },
                     ]}
                   >
-                    {joiningModel.isRightOnly ? "Alleen rechts verbindend" : "Tweezijdig verbindend"}
+                    {joiningModel.isRightOnly
+                      ? "Alleen rechts verbindend"
+                      : "Tweezijdig verbindend"}
                   </Text>
                 </View>
                 {letter.isBegadkefat && (
@@ -410,8 +412,12 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                         key={key}
                         itemKey={key}
                         example={ex}
-                        isLoading={audioState.activeItemId === key && audioState.status === "loading"}
-                        isPlaying={audioState.activeItemId === key && audioState.status === "playing"}
+                        isLoading={
+                          audioState.activeItemId === key && audioState.status === "loading"
+                        }
+                        isPlaying={
+                          audioState.activeItemId === key && audioState.status === "playing"
+                        }
                         hasError={audioState.errorItemId === key && audioState.status === "error"}
                       />
                     );
@@ -436,8 +442,12 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                         key={key}
                         itemKey={key}
                         example={ex}
-                        isLoading={audioState.activeItemId === key && audioState.status === "loading"}
-                        isPlaying={audioState.activeItemId === key && audioState.status === "playing"}
+                        isLoading={
+                          audioState.activeItemId === key && audioState.status === "loading"
+                        }
+                        isPlaying={
+                          audioState.activeItemId === key && audioState.status === "playing"
+                        }
                         hasError={audioState.errorItemId === key && audioState.status === "error"}
                       />
                     );

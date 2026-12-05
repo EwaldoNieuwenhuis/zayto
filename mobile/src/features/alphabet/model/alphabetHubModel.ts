@@ -99,9 +99,7 @@ export const BASE_TO_VARIANT_ORDERS: Record<number, number[]> = {
   30: [31],
 };
 
-export const VARIANT_ORDER_SET = new Set<number>(
-  Object.values(BASE_TO_VARIANT_ORDERS).flat()
-);
+export const VARIANT_ORDER_SET = new Set<number>(Object.values(BASE_TO_VARIANT_ORDERS).flat());
 
 export const VARIANT_TO_BASE_ORDER: Record<number, number> = Object.entries(
   BASE_TO_VARIANT_ORDERS
@@ -601,7 +599,11 @@ export function buildVowelHubModel(vowels: readonly AlphabetVowelItem[]): VowelH
     const meta = SURAYT_VOWEL_META[v.id];
     const groupKey: "above" | "below" | "letter" =
       meta?.groupKey ??
-      (v.position === "letter" ? "letter" : v.position === "below" || v.isShort ? "below" : "above");
+      (v.position === "letter"
+        ? "letter"
+        : v.position === "below" || v.isShort
+          ? "below"
+          : "above");
 
     const audioGroup = meta ? phoneticById.get(meta.audioGroupId) : undefined;
     const candidateEx =

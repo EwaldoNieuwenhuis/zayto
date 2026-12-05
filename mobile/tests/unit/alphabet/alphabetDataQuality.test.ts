@@ -70,7 +70,8 @@ describe("alphabetDataQuality (read-only surayt.db audit)", () => {
           audioUrl: typeof r.audio_url === "string" ? r.audio_url : null,
           audioAltUrl: typeof r.audio_alt_url === "string" ? r.audio_alt_url : null,
           audioVerified: Number(r.audio_verified) === 1,
-          audioKind: r.audio_kind === "letter_name" && Boolean(r.audio_url) ? "letter_name" : "none",
+          audioKind:
+            r.audio_kind === "letter_name" && Boolean(r.audio_url) ? "letter_name" : "none",
           audioExampleLabel: String(r.audio_example_label ?? ""),
         });
       }
