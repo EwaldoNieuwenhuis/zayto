@@ -82,3 +82,10 @@
   3. Extended `SrsItemType` non-destructively with `"letter" | "vowel"`, recording per-character attempts via `recordExerciseAttempt()`, isolating `getVocabularyBreakdown()` to `"word"`, and surfacing `ScriptMasteryCard` on the Progress screen.
   4. Unified `LearnPathScriptPhase` with `S1..S5` badges, round/item metadata (no minute labels), joining forms from Lesson 1, vocalized syllable decoding in Lesson 5, a closing `Fasetoets 1` medal row, `ScriptLessonActionModal`, a permanent post-pass anchor card, and a strict single-active-card invariant across Part 1 and Part 2.
 - **Consequences:** Part 1 is now a true mastery-gated foundation with zero destructive SQLite migrations, honest character-level SRS retention, and visual/structural parity with all subsequent phases.
+
+---
+
+## ADR-011: Android-Only Automated Device Verification
+- **Context:** The local macOS VM + Xcode iOS Simulator + SSH/Metro tunnel setup for automated iOS device verification proved too slow and fragile to maintain compared to testing directly on a physical iPhone.
+- **Decision:** Removed `mobile/scripts/verify/ios-driver.mjs`, `verify:ios`, and the macOS/LAN Metro plumbing from `verify-devices.mjs` and `metro-manager.mjs`. The automated `verify:devices` / `verify:android` harness now targets Android emulators only; iOS layouts are verified manually on a physical iPhone.
+- **Consequences:** Simpler, faster local verification without VM/SSH/firewall maintenance, while preserving all EAS iOS build/release configuration and `Platform.OS === "ios"` runtime code.

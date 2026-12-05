@@ -19,8 +19,7 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "verify:devices": "node scripts/verify-devices.mjs",
-    "verify:android": "node scripts/verify-devices.mjs --platforms android",
-    "verify:ios": "node scripts/verify-devices.mjs --platforms ios"
+    "verify:android": "node scripts/verify-devices.mjs --platforms android"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",
