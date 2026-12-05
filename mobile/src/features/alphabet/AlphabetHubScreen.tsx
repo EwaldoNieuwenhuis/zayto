@@ -1,27 +1,43 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, ArrowUpDown, Info, Play, Volume2 } from "lucide-react-native";
+import { ArrowLeft, ArrowUpDown, Play, Search, X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import {
   AlphabetLetterItem,
   alphabetRepository,
   AlphabetVowelItem,
+  ScriptLessonProgressEntry,
   studyContentRepository,
+  wordRepository,
 } from "../../core/db/repositories";
-import { suraytAudio } from "../../engine/audio";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { SURAYT_FONTS } from "../../theme/typography";
+import { LetterCard } from "./components/LetterCard";
 import { LetterDetailModal } from "./components/LetterDetailModal";
 import { VowelTabView } from "./components/VowelTabView";
+import {
+  ALL_ENRICHMENT_WORD_IDS,
+  AlphabetLetterFilter,
+  AlphabetSortOrder,
+  BASE_TO_VARIANT_ORDERS,
+  buildMasteredLetterOrderSet,
+  buildVowelHubModel,
+  enrichLettersWithDictionaryWords,
+  filterAndSortLetters,
+  getCardAudioTarget,
+  isVariantLetter,
+} from "./model/alphabetHubModel";
 
 type HubTab = "letters" | "vowels";
-type SortOrder = "syriac" | "latin";
 
 /**
- * Interactive Surayt Alphabet hub (Olafbeṯ I & II) covering all 31 letters,
- * joining forms, Begadkefat pairs, 20 vowels (Zow'e), and direct entry to alphabet practice.
+ * Structured Surayt Alphabet & Vowels hub:
+ * - Shows 22 classical base letters by default with '+N' variant badges and 1-tap filters
+ *   for Variants (9), Right-only (11), and quick search.
+ * - Shows the unified 7-vowel Surayt system on visible Bet carriers with audio and a
+ *   collapsible Classical Zow'e background section.
  */
 export default function AlphabetHubScreen() {
   const theme = useSuryoyeTheme();
@@ -31,23 +47,49 @@ export default function AlphabetHubScreen() {
   const [activeTab, setActiveTab] = useState<HubTab>(() =>
     tab === "vowels" ? "vowels" : "letters"
   );
-  const [sortOrder, setSortOrder] = useState<SortOrder>("syriac");
+  const [filter, setFilter] = useState<AlphabetLetterFilter>("base");
+  const [sortOrder, setSortOrder] = useState<AlphabetSortOrder>("syriac");
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedLetter, setSelectedLetter] = useState<AlphabetLetterItem | null>(null);
-  const [bestQuizScore, setBestQuizScore] = useState<number | null>(() =>
-    studyContentRepository.getAlphabetQuizBestScore()
+  const [scriptProgress, setScriptProgress] = useState<Record<string, ScriptLessonProgressEntry>>(
+    () => studyContentRepository.getScriptLessonProgress()
   );
 
   useFocusEffect(
     useCallback(() => {
-      setBestQuizScore(studyContentRepository.getAlphabetQuizBestScore());
+      setScriptProgress(studyContentRepository.getScriptLessonProgress());
     }, [])
   );
 
-  const letters = useMemo<AlphabetLetterItem[]>(
-    () => alphabetRepository.getAllLetters(sortOrder),
-    [sortOrder]
+  const allLetters = useMemo<AlphabetLetterItem[]>(() => {
+    const rawLetters = alphabetRepository.getAllLetters("syriac");
+    const dictWords = wordRepository.getByIds(ALL_ENRICHMENT_WORD_IDS);
+    return enrichLettersWithDictionaryWords(rawLetters, dictWords);
+  }, []);
+  const allVowels = useMemo<AlphabetVowelItem[]>(() => alphabetRepository.getAllVowels(), []);
+
+  const vowelSummary = useMemo(() => buildVowelHubModel(allVowels), [allVowels]);
+  const masteredOrders = useMemo(
+    () => buildMasteredLetterOrderSet(scriptProgress),
+    [scriptProgress]
   );
-  const vowels = useMemo<AlphabetVowelItem[]>(() => alphabetRepository.getAllVowels(), []);
+
+  const counts = useMemo(() => {
+    let base = 0;
+    let variants = 0;
+    let rightOnly = 0;
+    for (const l of allLetters) {
+      if (isVariantLetter(l)) variants += 1;
+      else base += 1;
+      if (l.joiningType === "right_only") rightOnly += 1;
+    }
+    return { base, variants, rightOnly };
+  }, [allLetters]);
+
+  const visibleLetters = useMemo(
+    () => filterAndSortLetters(allLetters, { filter, query: searchQuery, sortOrder }),
+    [allLetters, filter, searchQuery, sortOrder]
+  );
 
   const toggleSortOrder = () => {
     Haptics.selectionAsync();
@@ -56,11 +98,21 @@ export default function AlphabetHubScreen() {
 
   const openPractice = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push("/alphabet/practice" as any);
+    const focusParam = activeTab === "vowels" ? "vowels" : "letters";
+    router.push(`/alphabet/practice?focus=${focusParam}` as any);
   };
 
+  const filterSegments: { key: AlphabetLetterFilter; label: string }[] = [
+    { key: "base", label: `Basis (${counts.base})` },
+    { key: "variants", label: `Varianten (${counts.variants})` },
+    { key: "right_only", label: `Rechts (${counts.rightOnly})` },
+  ];
+
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: theme.background }]}
+      edges={["top", "bottom"]}
+    >
       <View style={[styles.topBar, { borderBottomColor: theme.border }]}>
         <Pressable
           onPress={() => router.back()}
@@ -70,12 +122,16 @@ export default function AlphabetHubScreen() {
         >
           <ArrowLeft size={22} color={theme.textPrimary} />
         </Pressable>
+
         <View style={styles.titleWrap}>
-          <Text style={[styles.title, { color: theme.textPrimary }]}>Alfabet & Zow&apos;e</Text>
-          <Text style={[styles.titleSerto, { color: theme.primary }]}>
-            {padSertoText("ܐܳܠܰܦܒܶܝܬ݂")}
+          <Text style={[styles.title, { color: theme.textPrimary }]} numberOfLines={1}>
+            Alfabet
+          </Text>
+          <Text style={[styles.subtitle, { color: theme.textMuted }]} numberOfLines={1}>
+            Serto en klinkers
           </Text>
         </View>
+
         <Pressable
           onPress={openPractice}
           style={({ pressed }) => [
@@ -83,9 +139,9 @@ export default function AlphabetHubScreen() {
             { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 },
           ]}
         >
-          <Play size={13} color="#FFFFFF" fill="#FFFFFF" />
+          <Play size={12} color="#FFFFFF" fill="#FFFFFF" />
           <Text style={styles.practicePillText}>
-            {bestQuizScore !== null ? `Oefenen (${bestQuizScore}%)` : "Oefenen"}
+            {activeTab === "vowels" ? "Oefen klinkers" : "Oefen letters"}
           </Text>
         </Pressable>
       </View>
@@ -110,9 +166,10 @@ export default function AlphabetHubScreen() {
               { color: activeTab === "letters" ? "#FFFFFF" : theme.textSecondary },
             ]}
           >
-            Letters ({letters.length})
+            Letters ({counts.base})
           </Text>
         </Pressable>
+
         <Pressable
           onPress={() => {
             Haptics.selectionAsync();
@@ -132,22 +189,57 @@ export default function AlphabetHubScreen() {
               { color: activeTab === "vowels" ? "#FFFFFF" : theme.textSecondary },
             ]}
           >
-            Klinkers ({vowels.length})
+            Klinkers ({vowelSummary.suraytVowelCount})
           </Text>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {activeTab === "letters" ? (
           <>
-            <View style={styles.controlsRow}>
-              <Text style={[styles.helperText, { color: theme.textSecondary }]}>
-                Tik op een kaart voor vormen, of op de luidspreker voor audio.
-              </Text>
+            <View style={styles.searchSortRow}>
+              <View
+                style={[
+                  styles.searchBox,
+                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                ]}
+              >
+                <Search size={16} color={theme.textMuted} />
+                <TextInput
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  placeholder="Zoek letter of klank..."
+                  placeholderTextColor={theme.textMuted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={[styles.searchInput, { color: theme.textPrimary }]}
+                />
+                {searchQuery.length > 0 && (
+                  <Pressable
+                    onPress={() => setSearchQuery("")}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Wis zoekopdracht"
+                  >
+                    <X size={16} color={theme.textMuted} />
+                  </Pressable>
+                )}
+              </View>
+
               <Pressable
                 onPress={toggleSortOrder}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  sortOrder === "syriac"
+                    ? "Sorteervolgorde: Olaf naar Taw"
+                    : "Sorteervolgorde: A naar Z"
+                }
                 style={({ pressed }) => [
-                  styles.sortPill,
+                  styles.sortBtn,
                   {
                     backgroundColor: theme.surfaceElevated,
                     borderColor: theme.border,
@@ -155,110 +247,96 @@ export default function AlphabetHubScreen() {
                   },
                 ]}
               >
-                <ArrowUpDown size={13} color={theme.primary} />
-                <Text style={[styles.sortLabel, { color: theme.textPrimary }]}>
-                  {sortOrder === "syriac" ? "Aramees" : "Latijn A–Ž"}
+                <ArrowUpDown size={14} color={theme.primary} />
+                <Text style={[styles.sortLabel, { color: theme.textPrimary }]} numberOfLines={1}>
+                  {sortOrder === "syriac" ? "Olaf → Taw" : "A → Z"}
                 </Text>
               </Pressable>
             </View>
 
-            <View style={styles.letterGrid}>
-              {letters.map((letter) => {
-                const isRightOnly = letter.joiningType === "right_only";
-                const hasLetterAudio =
-                  letter.audioKind === "letter_name" && Boolean(letter.audioUrl);
+            <View
+              style={[
+                styles.filterTrack,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              {filterSegments.map((seg) => {
+                const isActive = searchQuery.trim().length === 0 && filter === seg.key;
                 return (
                   <Pressable
-                    key={letter.id}
+                    key={seg.key}
                     onPress={() => {
                       Haptics.selectionAsync();
-                      setSelectedLetter(letter);
+                      setSearchQuery("");
+                      setFilter(seg.key);
                     }}
-                    style={({ pressed }) => [
-                      styles.letterCard,
-                      {
-                        backgroundColor: theme.surfaceElevated,
-                        borderColor: theme.border,
-                        opacity: pressed ? 0.82 : 1,
-                      },
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    style={[
+                      styles.filterSegment,
+                      isActive && [
+                        styles.filterSegmentActive,
+                        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                      ],
                     ]}
                   >
-                    <View style={styles.cardTopRow}>
-                      <Text style={[styles.latinChar, { color: theme.primary }]}>
-                        {letter.latinChar}
-                      </Text>
-                      {hasLetterAudio ? (
-                        <Pressable
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            suraytAudio.playPronunciation(
-                              letter.id,
-                              letter.audioUrl,
-                              1.0,
-                              letter.audioAltUrl
-                            );
-                          }}
-                          hitSlop={8}
-                          style={[styles.miniAudioBtn, { backgroundColor: theme.primarySoft }]}
-                          accessibilityLabel={`Beluister letternaam ${letter.nameLat}`}
-                        >
-                          <Volume2 size={13} color={theme.primary} />
-                        </Pressable>
-                      ) : (
-                        <View style={[styles.miniAudioBtn, { backgroundColor: theme.surface }]}>
-                          <Info size={12} color={theme.textMuted} />
-                        </View>
-                      )}
-                    </View>
-
-                    <Text style={[styles.cardSerto, { color: theme.textPrimary }]}>
-                      {padSertoText(letter.sertoIsolated)}
-                    </Text>
-
                     <Text
-                      style={[styles.cardName, { color: theme.textSecondary }]}
+                      style={[
+                        styles.filterSegmentText,
+                        { color: isActive ? theme.primary : theme.textSecondary },
+                      ]}
                       numberOfLines={1}
                     >
-                      {letter.nameLat}
+                      {seg.label}
                     </Text>
-
-                    <View
-                      style={[
-                        styles.joinDot,
-                        { backgroundColor: isRightOnly ? theme.terracotta : theme.olive },
-                      ]}
-                    />
                   </Pressable>
                 );
               })}
             </View>
 
-            <View style={styles.legendRow}>
-              <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: theme.olive }]} />
-                <Text style={[styles.legendText, { color: theme.textMuted }]}>
-                  Tweezijdig verbindend
+            {visibleLetters.length === 0 ? (
+              <View
+                style={[
+                  styles.emptyBox,
+                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                ]}
+              >
+                <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
+                  Geen letters gevonden voor &quot;{searchQuery}&quot;.
                 </Text>
               </View>
-              <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: theme.terracotta }]} />
-                <Text style={[styles.legendText, { color: theme.textMuted }]}>
-                  Alleen rechts verbindend
-                </Text>
+            ) : (
+              <View style={styles.letterGrid}>
+                {visibleLetters.map((letter) => {
+                  const variantCount =
+                    filter === "base" && searchQuery.trim().length === 0
+                      ? (BASE_TO_VARIANT_ORDERS[letter.orderSyriac]?.length ?? 0)
+                      : 0;
+                  return (
+                    <LetterCard
+                      key={letter.id}
+                      letter={letter}
+                      audioTarget={getCardAudioTarget(letter)}
+                      variantCount={variantCount}
+                      isMastered={masteredOrders.has(letter.orderSyriac)}
+                      onPress={setSelectedLetter}
+                    />
+                  );
+                })}
               </View>
-            </View>
-            <Text style={[styles.audioLegendNote, { color: theme.textMuted }]}>
-              {
-                "Luidspreker = gesproken letternaam (22 klassieke letters)\ni = voorbeeldwoorden in detailweergave"
-              }
-            </Text>
+            )}
           </>
         ) : (
-          <VowelTabView vowels={vowels} />
+          <VowelTabView vowels={allVowels} />
         )}
       </ScrollView>
 
-      <LetterDetailModal letter={selectedLetter} onClose={() => setSelectedLetter(null)} />
+      <LetterDetailModal
+        letter={selectedLetter}
+        allLetters={allLetters}
+        onSelectLetter={setSelectedLetter}
+        onClose={() => setSelectedLetter(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -280,21 +358,14 @@ const styles = StyleSheet.create({
   },
   titleWrap: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
   },
   title: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 18,
   },
-  titleSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 22,
-    lineHeight: 34,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
+  subtitle: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 11,
   },
   practicePill: {
     flexDirection: "row",
@@ -306,7 +377,7 @@ const styles = StyleSheet.create({
   },
   practicePillText: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
+    fontSize: 12,
     color: "#FFFFFF",
   },
   tabRow: {
@@ -330,31 +401,67 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 36,
+    paddingBottom: 32,
   },
-  controlsRow: {
+  searchSortRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-    marginBottom: 12,
+    gap: 8,
+    marginBottom: 10,
   },
-  helperText: {
+  searchBox: {
     flex: 1,
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  sortPill: {
+    height: 42,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    borderRadius: 999,
+    gap: 8,
+    borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    paddingVertical: 0,
+  },
+  sortBtn: {
+    height: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 11,
   },
   sortLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+  },
+  filterTrack: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 3,
+    gap: 3,
+    marginBottom: 12,
+  },
+  filterSegment: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  filterSegmentActive: {
+    elevation: 1,
+  },
+  filterSegmentText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
   },
@@ -363,76 +470,15 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 10,
   },
-  letterCard: {
-    width: "31.2%",
+  emptyBox: {
     borderRadius: 16,
     borderWidth: 1,
-    paddingTop: 8,
-    paddingBottom: 10,
-    paddingHorizontal: 8,
+    padding: 20,
     alignItems: "center",
-    position: "relative",
   },
-  cardTopRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  latinChar: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  miniAudioBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 36,
-    lineHeight: 54,
-    paddingHorizontal: 8,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-    marginVertical: 2,
-  },
-  cardName: {
+  emptyText: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-  },
-  joinDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    marginTop: 6,
-  },
-  legendRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 18,
-    marginTop: 18,
-  },
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  legendText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-  },
-  audioLegendNote: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
+    fontSize: 14,
     textAlign: "center",
-    marginTop: 8,
   },
 });

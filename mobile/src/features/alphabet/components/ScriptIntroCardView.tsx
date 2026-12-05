@@ -6,6 +6,8 @@ import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptIntroCard } from "../engine/scriptCurriculum";
+import { buildLetterJoiningForms } from "../model/alphabetHubModel";
+import { JoiningFormsSection } from "./JoiningFormsSection";
 
 interface ScriptIntroCardViewProps {
   card: ScriptIntroCard;
@@ -49,7 +51,7 @@ function HighlightedSertoWord({
 /**
  * Calm, single-anchor introduction view for one Serto letter, variant, or Zow'o vowel.
  * - Lessons 1-3: hero tappable audio tile + primary sound + acrophonic name + optional twin/phonetic cue.
- * - Lesson 4: adds an RTL-ordered joining strip (Einde <- Midden <- Begin) and vertical example word.
+ * - Lesson 4: adds a 2-column numbered joining-forms grid (JoiningFormsSection) and vertical example word.
  */
 export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }) => {
   const theme = useSuryoyeTheme();
@@ -142,50 +144,16 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
         </View>
       )}
 
-      {/* Lesson 4 ONLY: RTL-ordered joining strip (Einde <- Midden <- Begin) */}
+      {/* Lesson 4 ONLY: clean 2-form (right-only) or 4-form (dual) RTL joining section */}
       {card.forms && (
         <View style={styles.formsSection}>
-          <Text style={[styles.rtlHint, { color: theme.textMuted }]}>
-            ← SCHRIJFRICHTING (RECHTS NAAR LINKS)
-          </Text>
-          <View style={styles.formsGrid}>
-            {[
-              { label: "Einde", value: card.forms.final },
-              { label: "Midden", value: isRightOnly ? "—" : card.forms.medial || "—" },
-              { label: "Begin", value: card.forms.initial },
-            ].map((item) => (
-              <View
-                key={item.label}
-                style={[
-                  styles.formCell,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
-                <Text
-                  style={[
-                    item.value === "—" ? styles.formDash : styles.formSerto,
-                    { color: theme.textPrimary },
-                  ]}
-                >
-                  {item.value === "—" ? "—" : padSertoText(item.value)}
-                </Text>
-                <Text style={[styles.formLabel, { color: theme.textMuted }]}>{item.label}</Text>
-              </View>
-            ))}
-          </View>
-          {card.joiningRuleNl && (
-            <View style={styles.joiningRow}>
-              <View
-                style={[
-                  styles.joinDot,
-                  { backgroundColor: isRightOnly ? theme.terracotta : theme.olive },
-                ]}
-              />
-              <Text style={[styles.joiningText, { color: theme.textSecondary }]}>
-                {card.joiningRuleNl}
-              </Text>
-            </View>
-          )}
+          <JoiningFormsSection
+            compact
+            model={buildLetterJoiningForms({
+              sertoIsolated: card.forms.isolated || card.sertoMain,
+              joiningType: isRightOnly ? "right_only" : "dual",
+            })}
+          />
         </View>
       )}
 
@@ -311,59 +279,6 @@ const styles = StyleSheet.create({
   formsSection: {
     width: "100%",
     marginTop: 16,
-  },
-  rtlHint: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.8,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  formsGrid: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  formCell: {
-    flex: 1,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    alignItems: "center",
-  },
-  formSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 28,
-    lineHeight: 42,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  formDash: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 20,
-    lineHeight: 42,
-  },
-  formLabel: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-    marginTop: 2,
-  },
-  joiningRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    marginTop: 8,
-  },
-  joinDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  joiningText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
   },
   exampleBox: {
     width: "100%",

@@ -90,9 +90,12 @@ const styles = StyleSheet.create({
   },
   divider: { width: "45%", height: 1, marginVertical: 20 },
   introTranslation: {
+    width: "100%",
     fontFamily: "NotoSans-Bold",
     fontSize: 23,
+    lineHeight: 32,
     textAlign: "center",
+    includeFontPadding: true,
   },
   pluralHint: { fontFamily: "NotoSans-Regular", fontSize: 13, marginTop: 6 },
   audioControlsRow: {
