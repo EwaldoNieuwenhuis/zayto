@@ -35,27 +35,133 @@ def make_sentence_id(unit_num: int, surayt_lat: str) -> str:
     return f"s_u{unit_num:02d}_{short_hash}"
 
 
+QERYONO_TITLE_NL_MAP: dict[str, str] = {
+    "3.1": "Het verhaal van de grootmoeder en de vos",
+    "3.2": "Het einde van de leugen",
+    "3.3": "De verdeling",
+    "3.4": "Suryoyo wijn",
+    "3.5": "Weefgetouw en sociale media",
+    "3.6": "Terugkeer uit Amerika na de Sayfo",
+    "3.7": "Twee jongens uit Arkaḥ",
+    "3.8": "Kloosters in Tur Abdin",
+    "3.9": "Wie is Naum Faik?",
+    "3.10": "Werk bij de rechtbank",
+}
+
+LEADING_SECTION_NUM_RE = re.compile(r"^\d+\.\d+\s+")
+LEADING_SYRIAC_ORDINAL_RE = re.compile(r"^[\u0710-\u072C]\s+")
+GRAMMAR_SOURCE_REF_RE = re.compile(r"\((G\.\d+[a-z]?)\)\s*$", re.IGNORECASE)
+
+
+def _safe_span(raw_val: Any) -> int:
+    try:
+        parsed = int(str(raw_val).strip())
+        return max(1, min(parsed, 16))
+    except (TypeError, ValueError):
+        return 1
+
+
+def _empty_cell() -> dict[str, Any]:
+    return {
+        "text": "",
+        "audios": [],
+        "bindings": [],
+        "imgs": [],
+        "colspan": 1,
+        "rowspan": 1,
+        "is_header": False,
+    }
+
+
+def _extract_leaf_table_grid(tbl: Any) -> list[list[dict[str, Any]]]:
+    """
+    Extracts direct rows and cells of a leaf HTML table while expanding rowspan/colspan
+    into a clean rectangular grid so column indices stay aligned across rows.
+    """
+    direct_trs = [tr for tr in tbl.find_all("tr") if tr.find_parent("table") == tbl]
+    if not direct_trs:
+        return []
+
+    grid: list[list[dict[str, Any]]] = []
+    # Maps (row_idx, col_idx) -> placeholder cell reserved by an earlier rowspan/colspan
+    occupied: dict[tuple[int, int], dict[str, Any]] = {}
+
+    for row_idx, tr in enumerate(direct_trs):
+        raw_cells = tr.find_all(["th", "td"], recursive=False)
+        if not raw_cells:
+            continue
+
+        row_cells: list[dict[str, Any]] = []
+        col_idx = 0
+
+        def _fill_occupied() -> None:
+            nonlocal col_idx
+            while (row_idx, col_idx) in occupied:
+                row_cells.append(occupied.pop((row_idx, col_idx)))
+                col_idx += 1
+
+        for td in raw_cells:
+            _fill_occupied()
+            colspan = _safe_span(td.get("colspan"))
+            rowspan = _safe_span(td.get("rowspan"))
+            cell_obj: dict[str, Any] = {
+                "text": extract_clean_inline_text(td),
+                "audios": extract_audio_urls(td),
+                "bindings": extract_audio_bindings(td),
+                "imgs": [img.get("src") for img in td.find_all("img") if img.get("src")],
+                "colspan": colspan,
+                "rowspan": rowspan,
+                "is_header": (td.name or "").lower() == "th",
+            }
+            row_cells.append(cell_obj)
+
+            # Reserve spanned slots in current and subsequent rows
+            for r_off in range(rowspan):
+                for c_off in range(colspan):
+                    if r_off == 0 and c_off == 0:
+                        continue
+                    occupied[(row_idx + r_off, col_idx + c_off)] = _empty_cell()
+
+            col_idx += 1
+
+        _fill_occupied()
+        if any(c["text"] or c["audios"] or c["imgs"] for c in row_cells):
+            grid.append(row_cells)
+
+    if not grid:
+        return []
+
+    # Normalize row widths to a clean rectangle
+    max_cols = max(len(r) for r in grid)
+    for r in grid:
+        while len(r) < max_cols:
+            r.append(_empty_cell())
+
+    # Drop columns that are completely empty across every row
+    non_empty_cols = [
+        c_idx
+        for c_idx in range(max_cols)
+        if any(r[c_idx]["text"] or r[c_idx]["audios"] or r[c_idx]["imgs"] for r in grid)
+    ]
+    if not non_empty_cols:
+        return []
+
+    return [[r[c_idx] for c_idx in non_empty_cols] for r in grid]
+
+
 def _extract_tables_and_paras(html: str) -> tuple[list[str], list[list[list[dict[str, Any]]]]]:
     main = strip_navigation_and_get_main(html)
     paragraphs = [
-        extract_clean_inline_text(p) for p in main.find_all("p") if extract_clean_inline_text(p)
+        extract_clean_inline_text(p)
+        for p in main.find_all("p")
+        if p.find_parent("table") is None and extract_clean_inline_text(p)
     ]
     tables: list[list[list[dict[str, Any]]]] = []
     for tbl in main.find_all("table"):
-        rows: list[list[dict[str, Any]]] = []
-        for tr in tbl.find_all("tr"):
-            cells: list[dict[str, Any]] = []
-            for td in tr.find_all(["th", "td"]):
-                cells.append(
-                    {
-                        "text": extract_clean_inline_text(td),
-                        "audios": extract_audio_urls(td),
-                        "bindings": extract_audio_bindings(td),
-                        "imgs": [img.get("src") for img in td.find_all("img") if img.get("src")],
-                    }
-                )
-            if cells:
-                rows.append(cells)
+        # Skip outer layout wrapper tables (e.g. .infobox.grammar) that contain nested tables
+        if tbl.find("table") is not None:
+            continue
+        rows = _extract_leaf_table_grid(tbl)
         if rows:
             tables.append(rows)
     return paragraphs, tables
@@ -235,6 +341,75 @@ def extract_dialogue_page(
     return sentences
 
 
+def _build_grammar_sub_sections(
+    paras: list[str],
+    tables: list[list[list[dict[str, Any]]]],
+    fallback_title: str,
+) -> list[dict[str, Any]]:
+    """
+    Groups single-cell heading tables (e.g. 'A - Het bepaald lidwoord (G.3a)') with their
+    subsequent leaf tables so SurcofoDetailScreen can render clean jump-chips and sections.
+    """
+    sub_sections: list[dict[str, Any]] = []
+    current: dict[str, Any] | None = None
+
+    def _clean_heading(raw: str) -> tuple[str, str | None]:
+        ref_match = GRAMMAR_SOURCE_REF_RE.search(raw)
+        source_ref = ref_match.group(1) if ref_match else None
+        cleaned = GRAMMAR_SOURCE_REF_RE.sub("", raw).strip()
+        # Normalize 'A – Title' or 'A - Title' to 'A: Title' (no em/en dashes)
+        cleaned = re.sub(r"^([A-Z0-9]+)\s*[\u2013\u2014\-]\s*", r"\1: ", cleaned)
+        cleaned = cleaned.replace("\u2014", ": ").replace("\u2013", ": ")
+        return cleaned.strip(), source_ref
+
+    for idx, tbl in enumerate(tables):
+        is_heading_table = (
+            len(tbl) == 1
+            and len(tbl[0]) == 1
+            and not tbl[0][0].get("audios")
+            and len(tbl[0][0].get("text", "").strip()) <= 140
+        )
+        if is_heading_table:
+            raw_heading = tbl[0][0]["text"].strip()
+            title, source_ref = _clean_heading(raw_heading)
+            current = {
+                "id": f"sub_{len(sub_sections) + 1}",
+                "title": title or fallback_title,
+                "source_ref": source_ref,
+                "paragraphs": [],
+                "tables": [],
+            }
+            sub_sections.append(current)
+            continue
+
+        if current is None:
+            current = {
+                "id": f"sub_{len(sub_sections) + 1}",
+                "title": fallback_title,
+                "source_ref": None,
+                "paragraphs": [],
+                "tables": [],
+            }
+            sub_sections.append(current)
+        current["tables"].append(tbl)
+
+    if paras:
+        if sub_sections:
+            sub_sections[0]["paragraphs"] = list(paras)
+        else:
+            sub_sections.append(
+                {
+                    "id": "sub_1",
+                    "title": fallback_title,
+                    "source_ref": None,
+                    "paragraphs": list(paras),
+                    "tables": [],
+                }
+            )
+
+    return sub_sections
+
+
 def extract_grammar_page(
     html: str,
     source_section: str,
@@ -244,19 +419,22 @@ def extract_grammar_page(
 ) -> dict[str, Any]:
     """Extracts a Dutch Grammar or Surcofo reference page into a structured grammar_section record."""
     paras, tables = _extract_tables_and_paras(html)
-    summary = paras[0] if paras else title_nl
+    clean_title = LEADING_SECTION_NUM_RE.sub("", title_nl).strip() or title_nl
+    sub_sections = _build_grammar_sub_sections(paras, tables, clean_title)
+    summary = paras[0] if paras else clean_title
     return {
         "id": f"gram_{source_section.replace('.', '_')}",
         "lesson_id": lesson_id,
         "source_section": source_section,
         "order_index": order_index,
-        "title_nl": title_nl,
+        "title_nl": clean_title,
         "title_surayt_lat": "",
         "title_surayt_serto": "",
         "summary_nl": summary,
         "blocks": {
             "paragraphs": paras,
             "tables": tables,
+            "sub_sections": sub_sections,
         },
     }
 
@@ -296,9 +474,11 @@ def extract_surcofo_verbs(
             if "tegenwoordig" in joined_low or "verleden" in joined_low:
                 continue
 
-            # Detect ev. / mv. marker
+            # Detect ev. / mv. marker (accounting for empty rowspan placeholder in col 0)
             if texts[0].lower() in ("ev.", "mv.", "sg.", "pl."):
                 current_number = texts[0].lower()
+                person_idx = 1
+            elif len(texts) > 1 and not texts[0] and person_re.match(texts[1]):
                 person_idx = 1
             elif person_re.match(texts[0]):
                 person_idx = 0
@@ -432,11 +612,28 @@ def extract_reading_text(
     normalizer: SuraytUnicodeNormalizer,
 ) -> dict[str, Any]:
     """Extracts a Part 3 Qëryono reading text with commentary and exercises."""
-    _, tables = _extract_tables_and_paras(text_html)
+    # Split Serto title portion from Latin title portion first so banner tables can be filtered
+    serto_match = re.search(r"([\u0700-\u074F].*)$", raw_title)
+    raw_serto_title = serto_match.group(1).strip() if serto_match else ""
+    raw_serto_title = LEADING_SYRIAC_ORDINAL_RE.sub("", raw_serto_title).strip()
+    title_serto = normalizer.normalize_serto(raw_serto_title)[0] if raw_serto_title else ""
+    title_lat = LEADING_SECTION_NUM_RE.sub(
+        "", raw_title[: serto_match.start()] if serto_match else raw_title
+    ).strip()
+    norm_title_lat = normalizer.normalize_latin(title_lat)
+    title_nl = QERYONO_TITLE_NL_MAP.get(source_section, "")
+
+    main = strip_navigation_and_get_main(text_html)
     paragraphs: list[dict[str, Any]] = []
 
-    for tbl in tables:
-        for row in tbl:
+    for tbl in main.find_all("table"):
+        if tbl.find("table") is not None:
+            continue
+        classes = set(tbl.get("class") or [])
+        if "header_table" in classes or "three_columns" in classes:
+            continue
+        rows = _extract_leaf_table_grid(tbl)
+        for row in rows:
             serto_cells = [c for c in row if SYRIAC_CHAR_RE.search(c["text"])]
             non_serto = [c for c in row if not SYRIAC_CHAR_RE.search(c["text"]) and c["text"]]
             audios = [a for c in row for a in c["audios"]]
@@ -444,6 +641,13 @@ def extract_reading_text(
                 serto_raw = serto_cells[-1]["text"] if serto_cells else ""
                 lat_raw = non_serto[0]["text"] if non_serto else ""
                 nl_raw = non_serto[1]["text"] if len(non_serto) > 1 else ""
+                # Skip stray 1-row banner duplicating the story title
+                if (
+                    len(rows) == 1
+                    and norm_title_lat
+                    and normalizer.normalize_latin(lat_raw).lower() == norm_title_lat.lower()
+                ):
+                    continue
                 paragraphs.append(
                     {
                         "serto": normalizer.normalize_serto(serto_raw)[0] if serto_raw else "",
@@ -463,20 +667,13 @@ def extract_reading_text(
         extract_exercise_page(exercise_html, f"{source_section}.2", None) if exercise_html else []
     )
 
-    # Split Serto title portion from Latin title portion
-    serto_match = re.search(r"([\u0700-\u074F].*)$", raw_title)
-    title_serto = normalizer.normalize_serto(serto_match.group(1).strip())[0] if serto_match else ""
-    title_lat = re.sub(
-        r"^\d+\.\d+\s*", "", raw_title[: serto_match.start()] if serto_match else raw_title
-    ).strip()
-
     return {
         "id": f"read_{order_index:02d}",
         "order_index": order_index,
         "source_section": source_section,
-        "title_surayt_lat": normalizer.normalize_latin(title_lat),
+        "title_surayt_lat": norm_title_lat,
         "title_surayt_serto": title_serto,
-        "title_nl": title_lat,
+        "title_nl": title_nl,
         "paragraphs": paragraphs,
         "commentary_nl": commentary_nl,
         "exercises": exercises,

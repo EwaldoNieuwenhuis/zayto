@@ -1,16 +1,17 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   ArrowLeft,
   BookOpen,
   BookText,
   CheckCircle2,
-  ChevronDown,
   ChevronRight,
-  ChevronUp,
+  FileText,
+  Search,
   Volume2,
+  X,
 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import {
@@ -20,22 +21,38 @@ import {
 } from "../../core/db/repositories";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
-import { StudyTableCard } from "../study-notes/components/StudyTableCard";
 
 type LibraryTab = "readings" | "surcofo";
 
+interface SurcofoGroup {
+  key: string;
+  labelNl: string;
+  sections: GrammarSectionItem[];
+}
+
+function classifySurcofoGroup(sourceSection: string): "basis" | "verbs" | "calendar" {
+  const minor = Number.parseInt(sourceSection.split(".")[1] ?? "0", 10);
+  if (minor <= 2) return "basis";
+  if (minor >= 11) return "calendar";
+  return "verbs";
+}
+
 /**
- * Reading library hub surfacing Part 3 Qëryono stories (10 texts with paragraph audio)
- * and Part 4 Surcofo verb & grammar reference sections.
+ * Reading & Grammar library hub surfacing Qëryono stories (10 texts) and
+ * Surcofo grammar reference topics (12 sections), both navigating to dedicated
+ * full-width detail pages with real-time search and thematic grouping.
  */
 export default function ReadingLibraryScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { tab } = useLocalSearchParams<{ tab?: string }>();
+
   const [activeTab, setActiveTab] = useState<LibraryTab>(() =>
     tab === "surcofo" ? "surcofo" : "readings"
   );
-  const [expandedSurcofoId, setExpandedSurcofoId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
     studyContentRepository.getCompletedReadingIds()
   );
@@ -52,12 +69,42 @@ export default function ReadingLibraryScreen() {
   );
 
   const surcofoSections = useMemo<GrammarSectionItem[]>(
-    () =>
-      studyContentRepository
-        .getAllGrammarSections()
-        .filter((s) => s.sourceSection.startsWith("4.")),
+    () => studyContentRepository.getSurcofoSections(),
     []
   );
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const filteredReadings = useMemo(() => {
+    if (!normalizedQuery) return readings;
+    return readings.filter((story) => {
+      const hay = `${story.titleNl} ${story.titleSuraytLat} ${story.titleSuraytSerto}`.toLowerCase();
+      return hay.includes(normalizedQuery);
+    });
+  }, [readings, normalizedQuery]);
+
+  const surcofoGroups = useMemo<SurcofoGroup[]>(() => {
+    const filtered = normalizedQuery
+      ? surcofoSections.filter((sec) => {
+          const hay = `${sec.titleNl} ${sec.summaryNl} ${sec.sourceSection}`.toLowerCase();
+          return hay.includes(normalizedQuery);
+        })
+      : surcofoSections;
+
+    const groups: SurcofoGroup[] = [
+      { key: "basis", labelNl: "Basisgrammatica", sections: [] },
+      { key: "verbs", labelNl: "Werkwoorden en tijden", sections: [] },
+      { key: "calendar", labelNl: "Cijfers en kalender", sections: [] },
+    ];
+    for (const sec of filtered) {
+      const bucket = classifySurcofoGroup(sec.sourceSection);
+      const target = groups.find((g) => g.key === bucket);
+      target?.sections.push(sec);
+    }
+    return groups.filter((g) => g.sections.length > 0);
+  }, [surcofoSections, normalizedQuery]);
+
+  const headerSerto = activeTab === "readings" ? "ܩܷܪܝܳܢܐ" : "ܣܘܪܥܳܦܐ";
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -67,7 +114,9 @@ export default function ReadingLibraryScreen() {
         </Pressable>
         <View style={styles.titleWrap}>
           <Text style={[styles.title, { color: theme.textPrimary }]}>Bibliotheek</Text>
-          <Text style={[styles.titleSerto, { color: theme.primary }]}>{padSertoText("ܩܷܪܝܳܢܐ")}</Text>
+          <Text style={[styles.titleSerto, { color: theme.primary }]}>
+            {padSertoText(headerSerto)}
+          </Text>
         </View>
       </View>
 
@@ -76,6 +125,7 @@ export default function ReadingLibraryScreen() {
           onPress={() => {
             Haptics.selectionAsync();
             setActiveTab("readings");
+            setSearchQuery("");
           }}
           style={[
             styles.tabBtn,
@@ -92,13 +142,14 @@ export default function ReadingLibraryScreen() {
               { color: activeTab === "readings" ? "#FFFFFF" : theme.textSecondary },
             ]}
           >
-            Qëryono ({readings.length})
+            Verhalen ({readings.length})
           </Text>
         </Pressable>
         <Pressable
           onPress={() => {
             Haptics.selectionAsync();
             setActiveTab("surcofo");
+            setSearchQuery("");
           }}
           style={[
             styles.tabBtn,
@@ -115,147 +166,200 @@ export default function ReadingLibraryScreen() {
               { color: activeTab === "surcofo" ? "#FFFFFF" : theme.textSecondary },
             ]}
           >
-            Surcofo ({surcofoSections.length})
+            Grammatica ({surcofoSections.length})
           </Text>
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <View style={styles.searchWrap}>
+        <View
+          style={[
+            styles.searchBox,
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: searchFocused ? theme.primary : theme.border,
+            },
+          ]}
+        >
+          <Search size={15} color={theme.textMuted} />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
+            placeholder={
+              activeTab === "readings" ? "Zoek een verhaal..." : "Zoek op onderwerp..."
+            }
+            placeholderTextColor={theme.textMuted}
+            style={[styles.searchInput, { color: theme.textPrimary }]}
+            returnKeyType="search"
+          />
+          {searchQuery.length > 0 && (
+            <Pressable
+              onPress={() => setSearchQuery("")}
+              hitSlop={8}
+              accessibilityLabel="Zoekveld wissen"
+            >
+              <X size={15} color={theme.textMuted} />
+            </Pressable>
+          )}
+        </View>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 24, 38) },
+        ]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {activeTab === "readings" ? (
           <>
             <Text style={[styles.introText, { color: theme.textSecondary }]}>
-              Deel 3 (Qëryono): lees volledige Surayt-verhalen in Serto en Latijns schrift, met
-              audio per alinea, toelichting en begripsvragen.
+              Qëryono: lees volledige Surayt-verhalen in Serto en Latijns schrift, met audio waar
+              beschikbaar, toelichting en begripsvragen.
             </Text>
-            {readings.map((story) => {
-              const audioCount = story.paragraphs.filter((p) =>
-                Boolean(p.audioUrl || p.audioAltUrl)
-              ).length;
-              const isCompleted = completedIds.has(story.id);
-              return (
-                <Pressable
-                  key={story.id}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    router.push(`/reading/${story.id}` as any);
-                  }}
-                  style={({ pressed }) => [
-                    styles.storyCard,
-                    {
-                      backgroundColor: theme.surfaceElevated,
-                      borderColor: isCompleted ? theme.olive : theme.border,
-                      opacity: pressed ? 0.84 : 1,
-                    },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.orderBadge,
-                      { backgroundColor: isCompleted ? theme.oliveSoft : theme.primarySoft },
+            {filteredReadings.length === 0 ? (
+              <Text style={[styles.emptyState, { color: theme.textMuted }]}>
+                Geen verhalen gevonden voor deze zoekterm.
+              </Text>
+            ) : (
+              filteredReadings.map((story, idx) => {
+                const totalParas = story.paragraphs.length;
+                const audioCount = story.paragraphs.filter((p) =>
+                  Boolean(p.audioUrl || p.audioAltUrl)
+                ).length;
+                const isCompleted = completedIds.has(story.id);
+                const showDistinctNl =
+                  Boolean(story.titleNl.trim()) &&
+                  story.titleNl.trim().toLowerCase() !== story.titleSuraytLat.trim().toLowerCase();
+
+                return (
+                  <Pressable
+                    key={story.id}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      router.push(`/reading/${story.id}` as any);
+                    }}
+                    style={({ pressed }) => [
+                      styles.storyCard,
+                      {
+                        backgroundColor: theme.surfaceElevated,
+                        borderColor: isCompleted ? theme.olive : theme.border,
+                        opacity: pressed ? 0.84 : 1,
+                      },
                     ]}
                   >
-                    {isCompleted ? (
-                      <CheckCircle2 size={20} color={theme.olive} />
-                    ) : (
-                      <Text style={[styles.orderBadgeText, { color: theme.primary }]}>
-                        {story.sourceSection}
-                      </Text>
-                    )}
-                  </View>
-                  <View style={styles.storyMeta}>
-                    {Boolean(story.titleSuraytSerto) && (
-                      <Text style={[styles.storySerto, { color: theme.textPrimary }]}>
-                        {padSertoText(story.titleSuraytSerto)}
-                      </Text>
-                    )}
-                    <Text style={[styles.storyLatin, { color: theme.textPrimary }]}>
-                      {story.titleSuraytLat}
-                    </Text>
-                    <Text style={[styles.storyNl, { color: theme.textSecondary }]}>
-                      {story.titleNl}
-                    </Text>
-                    <View style={styles.metaRow}>
-                      <Text style={[styles.metaChip, { color: theme.textMuted }]}>
-                        {story.paragraphs.length} alinea&apos;s
-                      </Text>
-                      {audioCount > 0 && (
-                        <View style={styles.audioMeta}>
-                          <Volume2 size={12} color={theme.olive} />
-                          <Text style={[styles.metaChip, { color: theme.olive }]}>
-                            {audioCount} audio
-                          </Text>
-                        </View>
-                      )}
-                      {isCompleted && (
-                        <Text style={[styles.metaChip, { color: theme.olive }]}>Gelezen</Text>
+                    <View
+                      style={[
+                        styles.orderBadge,
+                        { backgroundColor: isCompleted ? theme.oliveSoft : theme.primarySoft },
+                      ]}
+                    >
+                      {isCompleted ? (
+                        <CheckCircle2 size={20} color={theme.olive} />
+                      ) : (
+                        <Text style={[styles.orderBadgeText, { color: theme.primary }]}>
+                          {story.orderIndex || idx + 1}
+                        </Text>
                       )}
                     </View>
-                  </View>
-                  <ChevronRight size={20} color={theme.textMuted} />
-                </Pressable>
-              );
-            })}
+                    <View style={styles.storyMeta}>
+                      {Boolean(story.titleSuraytSerto) && (
+                        <Text style={[styles.storySerto, { color: theme.textPrimary }]}>
+                          {padSertoText(story.titleSuraytSerto)}
+                        </Text>
+                      )}
+                      <Text style={[styles.storyLatin, { color: theme.textPrimary }]}>
+                        {story.titleSuraytLat}
+                      </Text>
+                      {showDistinctNl && (
+                        <Text style={[styles.storyNl, { color: theme.textSecondary }]}>
+                          {story.titleNl}
+                        </Text>
+                      )}
+                      <View style={styles.metaRow}>
+                        <Text style={[styles.metaChip, { color: theme.textMuted }]}>
+                          {totalParas} alinea&apos;s
+                        </Text>
+                        {audioCount > 0 ? (
+                          <View style={styles.audioMeta}>
+                            <Volume2 size={12} color={theme.olive} />
+                            <Text style={[styles.metaChip, { color: theme.olive }]}>
+                              {audioCount}/{totalParas} audio
+                            </Text>
+                          </View>
+                        ) : (
+                          <View style={styles.audioMeta}>
+                            <FileText size={12} color={theme.textMuted} />
+                            <Text style={[styles.metaChip, { color: theme.textMuted }]}>
+                              Alleen tekst
+                            </Text>
+                          </View>
+                        )}
+                        {isCompleted && (
+                          <Text style={[styles.metaChip, { color: theme.olive }]}>Gelezen</Text>
+                        )}
+                      </View>
+                    </View>
+                    <ChevronRight size={20} color={theme.textMuted} />
+                  </Pressable>
+                );
+              })
+            )}
           </>
         ) : (
           <>
             <Text style={[styles.introText, { color: theme.textSecondary }]}>
-              Deel 4 (Surcofo): naslagwerk voor Surayt-werkwoordvervoegingen en stammen. Tik op een
-              sectie om de uitleg en tabellen te openen.
+              Surcofo: naslagwerk voor Surayt-grammatica, werkwoordvervoegingen, tijden, cijfers en
+              kalender. Tik op een onderwerp om de volledige pagina te openen.
             </Text>
-            {surcofoSections.map((sec) => {
-              const isOpen = expandedSurcofoId === sec.id;
-              return (
-                <View
-                  key={sec.id}
-                  style={[
-                    styles.surcofoCard,
-                    { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                  ]}
-                >
-                  <Pressable
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setExpandedSurcofoId(isOpen ? null : sec.id);
-                    }}
-                    style={styles.surcofoHeader}
-                  >
-                    <View style={styles.surcofoTitleWrap}>
-                      <Text style={[styles.surcofoKicker, { color: theme.primary }]}>
-                        SURCOFO {sec.sourceSection}
-                      </Text>
-                      <Text style={[styles.surcofoTitle, { color: theme.textPrimary }]}>
-                        {sec.titleNl}
-                      </Text>
-                    </View>
-                    {isOpen ? (
-                      <ChevronUp size={18} color={theme.textSecondary} />
-                    ) : (
-                      <ChevronDown size={18} color={theme.textSecondary} />
-                    )}
-                  </Pressable>
-
-                  {isOpen && (
-                    <View style={styles.surcofoBody}>
-                      {sec.blocks.paragraphs.map((p, idx) => (
-                        <Text
-                          key={`${sec.id}_p_${idx}`}
-                          style={[styles.surcofoPara, { color: theme.textPrimary }]}
+            {surcofoGroups.length === 0 ? (
+              <Text style={[styles.emptyState, { color: theme.textMuted }]}>
+                Geen grammaticaonderwerpen gevonden voor deze zoekterm.
+              </Text>
+            ) : (
+              surcofoGroups.map((group) => (
+                <View key={group.key} style={styles.groupBlock}>
+                  <Text style={[styles.groupHeader, { color: theme.textSecondary }]}>
+                    {group.labelNl}
+                  </Text>
+                  <View style={styles.groupList}>
+                    {group.sections.map((sec) => {
+                      const tableCount = sec.blocks.tables.length;
+                      return (
+                        <Pressable
+                          key={sec.id}
+                          onPress={() => {
+                            Haptics.selectionAsync();
+                            router.push(`/surcofo/${sec.id}` as any);
+                          }}
+                          style={({ pressed }) => [
+                            styles.surcofoRowCard,
+                            {
+                              backgroundColor: theme.surfaceElevated,
+                              borderColor: theme.border,
+                              opacity: pressed ? 0.84 : 1,
+                            },
+                          ]}
                         >
-                          {p}
-                        </Text>
-                      ))}
-                      {sec.blocks.tables.map((tbl, idx) => (
-                        <StudyTableCard
-                          key={`${sec.id}_t_${idx}`}
-                          table={tbl}
-                          tableKey={`${sec.id}_t_${idx}`}
-                        />
-                      ))}
-                    </View>
-                  )}
+                          <View style={styles.surcofoTextWrap}>
+                            <Text style={[styles.surcofoTitle, { color: theme.textPrimary }]}>
+                              {sec.titleNl}
+                            </Text>
+                            <Text style={[styles.surcofoSub, { color: theme.textMuted }]}>
+                              {tableCount} {tableCount === 1 ? "overzicht" : "overzichten"}
+                            </Text>
+                          </View>
+                          <ChevronRight size={20} color={theme.textMuted} />
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 </View>
-              );
-            })}
+              ))
+            )}
           </>
         )}
       </ScrollView>
@@ -293,7 +397,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 16,
     paddingTop: 12,
-    paddingBottom: 6,
+    paddingBottom: 8,
   },
   tabBtn: {
     flex: 1,
@@ -306,9 +410,27 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   tabLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  searchWrap: {
+    paddingHorizontal: 16,
+    paddingBottom: 6,
+  },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    paddingVertical: 0,
+  },
   scrollContent: {
     padding: 16,
-    paddingBottom: 38,
     gap: 12,
   },
   introText: {
@@ -316,6 +438,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     marginBottom: 4,
+  },
+  emptyState: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    textAlign: "center",
+    paddingVertical: 28,
   },
   storyCard: {
     flexDirection: "row",
@@ -326,13 +454,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   orderBadge: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
-  orderBadgeText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
+  orderBadgeText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
   storyMeta: { flex: 1 },
   storySerto: {
     fontFamily: SURAYT_FONTS.sertoRegular,
@@ -341,14 +469,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     includeFontPadding: true,
     writingDirection: "rtl",
-    textAlign: "left",
+    textAlign: "right",
+    marginBottom: 2,
   },
   storyLatin: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15 },
   storyNl: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 13, marginTop: 2 },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    flexWrap: "wrap",
+    gap: 10,
     marginTop: 6,
   },
   audioMeta: {
@@ -357,35 +487,41 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   metaChip: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 11 },
-  surcofoCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
+  groupBlock: {
+    gap: 8,
+    marginTop: 4,
   },
-  surcofoHeader: {
+  groupHeader: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
+    paddingHorizontal: 2,
+  },
+  groupList: {
+    gap: 10,
+  },
+  surcofoRowCard: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    gap: 12,
   },
-  surcofoTitleWrap: { flex: 1 },
-  surcofoKicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.8,
+  surcofoTextWrap: {
+    flex: 1,
   },
   surcofoTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
-    marginTop: 2,
-  },
-  surcofoBody: {
-    marginTop: 10,
-  },
-  surcofoPara: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
     lineHeight: 20,
-    marginTop: 6,
+  },
+  surcofoSub: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    marginTop: 2,
   },
 });

@@ -25,11 +25,23 @@ export interface StudyTableCell {
   audios: string[];
   highlight?: string | null;
   imgs?: string[];
+  colspan?: number;
+  rowspan?: number;
+  isHeader?: boolean;
+}
+
+export interface GrammarSubSection {
+  id: string;
+  title: string;
+  sourceRef: string | null;
+  paragraphs: string[];
+  tables: StudyTableCell[][][];
 }
 
 export interface GrammarBlocksData {
   paragraphs: string[];
   tables: StudyTableCell[][][];
+  subSections: GrammarSubSection[];
 }
 
 export interface GrammarSectionItem {
@@ -111,12 +123,41 @@ function normalizeTables(raw: unknown): StudyTableCell[][][] {
             audios: Array.isArray(obj.audios) ? obj.audios.map(String) : [],
             highlight: typeof obj.highlight === "string" ? obj.highlight : null,
             imgs: Array.isArray(obj.imgs) ? obj.imgs.map(String) : [],
+            colspan: typeof obj.colspan === "number" ? obj.colspan : 1,
+            rowspan: typeof obj.rowspan === "number" ? obj.rowspan : 1,
+            isHeader: Boolean(obj.is_header ?? obj.isHeader),
           };
         }
-        return { text: String(cell ?? ""), audios: [], highlight: null, imgs: [] };
+        return {
+          text: String(cell ?? ""),
+          audios: [],
+          highlight: null,
+          imgs: [],
+          colspan: 1,
+          rowspan: 1,
+          isHeader: false,
+        };
       })
     )
   );
+}
+
+function normalizeSubSections(raw: unknown): GrammarSubSection[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
+    .map((entry, idx) => ({
+      id: String(entry.id ?? `sub_${idx + 1}`),
+      title: String(entry.title ?? ""),
+      sourceRef:
+        typeof entry.source_ref === "string"
+          ? entry.source_ref
+          : typeof entry.sourceRef === "string"
+            ? entry.sourceRef
+            : null,
+      paragraphs: Array.isArray(entry.paragraphs) ? entry.paragraphs.map(String) : [],
+      tables: normalizeTables(entry.tables),
+    }));
 }
 
 function normalizeExerciseItems(raw: unknown): ExerciseRowItem[] {
@@ -149,6 +190,7 @@ function mapGrammarRow(row: GrammarSectionRow): GrammarSectionItem {
     blocks: {
       paragraphs: Array.isArray(parsed.paragraphs) ? parsed.paragraphs.map(String) : [],
       tables: normalizeTables(parsed.tables),
+      subSections: normalizeSubSections(parsed.sub_sections ?? parsed.subSections),
     },
   };
 }
@@ -246,6 +288,27 @@ export class StudyContentRepository extends BaseRepository {
       .orderBy(asc(grammarSections.sourceSection), asc(grammarSections.orderIndex))
       .all();
     return rows.map(mapGrammarRow);
+  }
+
+  public getSurcofoSections(): GrammarSectionItem[] {
+    const rows = this.db
+      .select()
+      .from(grammarSections)
+      .where(like(grammarSections.sourceSection, "4.%"))
+      .all();
+    const parseMinor = (sec: string): number => {
+      const parts = sec.split(".");
+      const n = Number.parseInt(parts[1] ?? "0", 10);
+      return Number.isFinite(n) ? n : 999;
+    };
+    return rows
+      .map(mapGrammarRow)
+      .sort((a, b) => parseMinor(a.sourceSection) - parseMinor(b.sourceSection));
+  }
+
+  public getGrammarSectionById(id: string): GrammarSectionItem | null {
+    const row = this.db.select().from(grammarSections).where(eq(grammarSections.id, id)).get();
+    return row ? mapGrammarRow(row) : null;
   }
 
   public getCultureByLessonId(lessonId: string): CultureNoteItem[] {

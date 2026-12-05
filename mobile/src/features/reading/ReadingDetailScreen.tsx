@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   ArrowLeft,
@@ -25,6 +25,7 @@ type ScriptMode = "both" | "serto" | "latin";
 export default function ReadingDetailScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const story = useMemo<ReadingTextItem | null>(
@@ -88,7 +89,7 @@ export default function ReadingDetailScreen() {
             QËRYONO {story.sourceSection}
           </Text>
           <Text style={[styles.headerTitle, { color: theme.textPrimary }]} numberOfLines={1}>
-            {story.titleNl}
+            {story.titleNl || story.titleSuraytLat}
           </Text>
         </View>
       </View>
@@ -119,7 +120,13 @@ export default function ReadingDetailScreen() {
         })}
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom + 24, 38) },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         {story.paragraphs.map((para, idx) => {
           const hasAudio = Boolean(para.audioUrl || para.audioAltUrl);
           return (
