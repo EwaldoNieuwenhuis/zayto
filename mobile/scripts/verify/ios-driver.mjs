@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { buildRouteUrl, getHostLanIp } from "./metro-manager.mjs";
+import { buildRouteUrl } from "./metro-manager.mjs";
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -79,6 +79,35 @@ function sanitizeRouteName(route) {
   return route.replace(/^\/+/, "").replace(/[^a-zA-Z0-9_-]+/g, "_");
 }
 
+function startReverseTunnel(cfg, port) {
+  const args = [
+    "-N",
+    "-p",
+    cfg.port,
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ExitOnForwardFailure=yes",
+    "-o",
+    "StrictHostKeyChecking=accept-new",
+    "-R",
+    `${port}:127.0.0.1:${port}`,
+  ];
+  if (port !== 8081) {
+    // Native iOS Debug builds default to Metro on 127.0.0.1:8081.
+    args.push("-R", `8081:127.0.0.1:${port}`);
+  }
+  args.push(cfg.target);
+  const tunnel = spawn("ssh", args, { stdio: "ignore" });
+  return {
+    stop: () => {
+      if (tunnel.exitCode === null) {
+        tunnel.kill("SIGTERM");
+      }
+    },
+  };
+}
+
 export async function runIosVerification({
   devices,
   routes,
@@ -94,7 +123,7 @@ export async function runIosVerification({
   const cfg = getSshConfig();
   let simListJson;
   try {
-    const raw = sshExec(cfg, "xcrun simctl list devices available -j", 15000);
+    const raw = sshExec(cfg, "xcrun simctl list devices available -j", 45000);
     simListJson = JSON.parse(raw);
   } catch (err) {
     return [
@@ -108,10 +137,15 @@ export async function runIosVerification({
     ];
   }
 
-  const hostIp = process.env.ZAYTO_METRO_HOST ?? getHostLanIp();
+  const hostIp = process.env.ZAYTO_METRO_HOST ?? "127.0.0.1";
+  const tunnel = hostIp === "127.0.0.1" ? startReverseTunnel(cfg, port) : null;
+  if (tunnel) {
+    await sleep(1200);
+  }
   const results = [];
 
-  for (const form of devices) {
+  try {
+    for (const form of devices) {
     const sim = pickSimulatorDevice(simListJson, form);
     if (!sim) {
       results.push({
@@ -135,16 +169,52 @@ export async function runIosVerification({
         console.log(`[ios] Reusing booted ${sim.name} (${sim.udid})`);
       }
       sshExec(cfg, `xcrun simctl bootstatus ${shellQuote(sim.udid)} -b`, 90000);
+      if (startedByUs) {
+        await sleep(5000);
+      }
       if (!headless) {
         sshExec(cfg, "open -a Simulator || true", 15000);
       }
       sshExec(cfg, "mkdir -p /tmp/zayto-verify", 10000);
 
+      const bundleId = mode === "dev-client" ? "com.zayto.app" : "host.exp.Exponent";
+      if (mode === "expo-go") {
+        try {
+          sshExec(
+            cfg,
+            `xcrun simctl spawn ${shellQuote(sim.udid)} defaults write host.exp.Exponent EXDevMenuIsOnboardingFinished -bool true`,
+            15000
+          );
+        } catch {
+          // Best-effort onboarding dismiss.
+        }
+      }
+      try {
+        sshExec(cfg, `xcrun simctl terminate ${shellQuote(sim.udid)} ${shellQuote(bundleId)} || true`, 20000);
+        await sleep(1500);
+        if (mode === "dev-client") {
+          sshExec(cfg, `xcrun simctl launch ${shellQuote(sim.udid)} ${shellQuote(bundleId)}`, 90000);
+        }
+      } catch {
+        // Best-effort clean state.
+      }
+
       const screenshots = [];
       for (let idx = 0; idx < routes.length; idx += 1) {
         const route = routes[idx];
         const url = buildRouteUrl({ mode, host: hostIp, port, route });
-        sshExec(cfg, `xcrun simctl openurl ${shellQuote(sim.udid)} ${shellQuote(url)}`, 20000);
+        const skipFirstOpenUrl = mode === "dev-client" && idx === 0 && (route === "/" || route === "");
+        if (!skipFirstOpenUrl) {
+          try {
+            sshExec(cfg, `xcrun simctl openurl ${shellQuote(sim.udid)} ${shellQuote(url)}`, 90000);
+          } catch (openErr) {
+            // On software-rendered macOS VMs, simctl openurl often hits its internal 60s IPC timeout
+            // even after successfully delivering the URL; continue to settle & screenshot.
+            console.warn(
+              `[ios] openurl returned early for ${route}: ${openErr instanceof Error ? openErr.message.split(/\r?\n/)[0] : String(openErr)}`
+            );
+          }
+        }
         await sleep(idx === 0 ? initialWaitMs : waitMs);
 
         const fileBase = sanitizeRouteName(route);
@@ -153,7 +223,7 @@ export async function runIosVerification({
         sshExec(
           cfg,
           `xcrun simctl io ${shellQuote(sim.udid)} screenshot ${shellQuote(remotePng)}`,
-          20000
+          60000
         );
         scpPull(cfg, remotePng, localPng);
         screenshots.push({ route, url, screenshot: localPng });
@@ -208,6 +278,9 @@ export async function runIosVerification({
         }
       }
     }
+  }
+  } finally {
+    tunnel?.stop();
   }
   return results;
 }

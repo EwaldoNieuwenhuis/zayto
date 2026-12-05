@@ -91,7 +91,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         ]}
       >
         <View style={styles.targetRow}>
-          <Text selectable={!examMode} style={[styles.targetNl, { color: theme.textPrimary }]}>
+          <Text selectable={false} style={[styles.targetNl, { color: theme.textPrimary }]}>
             {word.translationNl}
           </Text>
           {!examMode && (
@@ -119,7 +119,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
         >
           {assembledSerto ? (
             <Text
-              selectable={!examMode}
+              selectable={false}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.62}
@@ -218,6 +218,8 @@ const styles = StyleSheet.create({
   targetNl: {
     fontFamily: "NotoSans-Bold",
     fontSize: 22,
+    lineHeight: 31,
+    includeFontPadding: true,
     flex: 1,
     paddingRight: 10,
   },

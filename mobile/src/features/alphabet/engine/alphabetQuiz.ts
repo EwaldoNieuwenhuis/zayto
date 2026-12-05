@@ -38,9 +38,12 @@ export interface AlphabetQuizQuestion {
   explanationNl: string;
 }
 
+export type AlphabetQuizFocus = "all" | "letters" | "vowels";
+
 export interface BuildAlphabetQuizOptions {
   count?: number;
   silentMode?: boolean;
+  focus?: AlphabetQuizFocus;
   rng?: () => number;
 }
 
@@ -287,7 +290,7 @@ export function buildAlphabetQuiz(
   vowels: readonly AlphabetVowelItem[],
   options: BuildAlphabetQuizOptions = {}
 ): AlphabetQuizQuestion[] {
-  const { count = 10, silentMode = false, rng = Math.random } = options;
+  const { count = 10, silentMode = false, focus = "all", rng = Math.random } = options;
   if (letters.length < 4) return [];
 
   const shuffledLetters = shuffleWithRng(letters, rng);
@@ -295,8 +298,13 @@ export function buildAlphabetQuiz(
     letters.filter((l) => l.audioKind === "letter_name" && Boolean(l.audioUrl)),
     rng
   );
+  const preferredSuraytVowels = vowels.filter(
+    (v) => v.system === "surayt" && Boolean(v.symbolSerto && v.latinValue)
+  );
   const symbolVowels = shuffleWithRng(
-    vowels.filter((v) => Boolean(v.symbolSerto && v.latinValue)),
+    preferredSuraytVowels.length >= 4
+      ? preferredSuraytVowels
+      : vowels.filter((v) => Boolean(v.symbolSerto && v.latinValue)),
     rng
   );
 
@@ -305,9 +313,18 @@ export function buildAlphabetQuiz(
   let audioLetterIdx = 0;
   let vowelIdx = 0;
 
-  const pattern: AlphabetQuestionType[] = silentMode
-    ? ["serto_to_latin", "joining_to_letter", "serto_to_latin", "vowel_to_sound"]
-    : ["audio_to_serto", "serto_to_latin", "joining_to_letter", "vowel_to_sound"];
+  let pattern: AlphabetQuestionType[];
+  if (focus === "vowels" && symbolVowels.length >= 4) {
+    pattern = ["vowel_to_sound"];
+  } else if (focus === "letters") {
+    pattern = silentMode
+      ? ["serto_to_latin", "joining_to_letter", "latin_to_serto"]
+      : ["audio_to_serto", "serto_to_latin", "joining_to_letter"];
+  } else {
+    pattern = silentMode
+      ? ["serto_to_latin", "joining_to_letter", "serto_to_latin", "vowel_to_sound"]
+      : ["audio_to_serto", "serto_to_latin", "joining_to_letter", "vowel_to_sound"];
+  }
 
   for (let step = 0; step < count * 3 && questions.length < count; step++) {
     const desiredType = pattern[step % pattern.length];
@@ -321,6 +338,9 @@ export function buildAlphabetQuiz(
     } else if (desiredType === "serto_to_latin") {
       letterIdx += 1;
       q = buildSertoToLatinQuestion(letter, letters, rng, questions.length);
+    } else if (desiredType === "latin_to_serto") {
+      letterIdx += 1;
+      q = buildLatinToSertoQuestion(letter, letters, rng, questions.length);
     } else if (desiredType === "joining_to_letter") {
       letterIdx += 1;
       q = buildJoiningToLetterQuestion(letter, letters, rng, questions.length);

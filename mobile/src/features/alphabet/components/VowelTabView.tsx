@@ -1,91 +1,169 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Volume2 } from "lucide-react-native";
+import { ChevronDown, ChevronUp, Volume2 } from "lucide-react-native";
+import * as Haptics from "expo-haptics";
 import { AlphabetVowelItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { buildVowelHubModel } from "../model/alphabetHubModel";
 
 interface VowelTabViewProps {
   vowels: AlphabetVowelItem[];
 }
 
-function positionLabelNl(position: string, isShort: boolean): string {
-  if (position === "letter") return "Klinkerletter";
-  if (position === "below" || isShort) return "Onder de letter (kort)";
-  if (position === "phonetic") return "Fonetische groep";
-  return "Boven de letter";
-}
-
 /**
- * Displays classical Syriac Zow'e, modern Surayt vowels (above/below/vowel letters),
- * and phonetic vowel example groups with tap-to-play verified audio.
+ * Displays the unified 7-vowel Surayt system grouped by reading function
+ * (above letter, below letter, vowel letters) on visible Bet carriers with direct audio,
+ * a collapsible Classical Zow'e comparison section, and sound-first phonetic examples.
  */
 export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
   const theme = useSuryoyeTheme();
+  const [showClassical, setShowClassical] = useState(false);
 
-  const classical = vowels.filter((v) => v.system === "classical");
-  const surayt = vowels.filter((v) => v.system === "surayt");
-  const phonetic = vowels.filter((v) => v.system === "phonetic");
-
-  const renderSymbolSection = (title: string, subtitle: string, items: AlphabetVowelItem[]) => {
-    if (items.length === 0) return null;
-    return (
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>{title}</Text>
-        <Text style={[styles.sectionSub, { color: theme.textSecondary }]}>{subtitle}</Text>
-        <View style={styles.symbolGrid}>
-          {items.map((v) => (
-            <View
-              key={v.id}
-              style={[
-                styles.symbolCard,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <View style={styles.symbolTop}>
-                <Text style={[styles.latinBadge, { color: theme.primary }]}>{v.latinValue}</Text>
-                {Boolean(v.symbolSerto) && (
-                  <Text style={[styles.sertoMark, { color: theme.textPrimary }]}>
-                    {padSertoText(v.symbolSerto)}
-                  </Text>
-                )}
-              </View>
-              <Text style={[styles.vowelName, { color: theme.textPrimary }]}>{v.nameLat}</Text>
-              <Text style={[styles.posTag, { color: theme.textMuted }]}>
-                {positionLabelNl(v.position, v.isShort)}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </View>
-    );
-  };
+  const model = useMemo(() => buildVowelHubModel(vowels), [vowels]);
 
   return (
     <View style={styles.container}>
-      {renderSymbolSection(
-        "KLASSIEKE KLINKERS (ZOW'E)",
-        "De vijf traditionele West-Syrische klinkertekens.",
-        classical
-      )}
-      {renderSymbolSection(
-        "SURAYT KLINKERSYSTEEM",
-        "Boven de medeklinker voor normale klinkers, onder de medeklinker voor korte klinkers.",
-        surayt
+      {model.suraytGroups.map((group) => (
+        <View key={group.key} style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>{group.titleNl}</Text>
+          <Text style={[styles.sectionSub, { color: theme.textSecondary }]}>
+            {group.subtitleNl}
+          </Text>
+
+          <View style={styles.symbolGrid}>
+            {group.items.map((item) => {
+              const hasAudio = Boolean(
+                item.audioExample?.audioUrl || item.audioExample?.audioAltUrl
+              );
+              return (
+                <Pressable
+                  key={item.id}
+                  disabled={!hasAudio}
+                  onPress={() => {
+                    if (!item.audioExample) return;
+                    Haptics.selectionAsync();
+                    suraytAudio.playPronunciation(
+                      `${item.id}_sample`,
+                      item.audioExample.audioUrl,
+                      1.0,
+                      item.audioExample.audioAltUrl
+                    );
+                  }}
+                  accessibilityLabel={`${item.plainSoundNl}, ${item.nameLat}`}
+                  style={({ pressed }) => [
+                    styles.symbolCard,
+                    {
+                      backgroundColor: theme.surfaceElevated,
+                      borderColor: theme.border,
+                      opacity: pressed && hasAudio ? 0.82 : 1,
+                    },
+                  ]}
+                >
+                  <View style={styles.cardHeader}>
+                    <View
+                      style={[
+                        styles.glyphContainer,
+                        { backgroundColor: theme.surface, borderColor: theme.border },
+                      ]}
+                    >
+                      <Text style={[styles.sertoCarrier, { color: theme.textPrimary }]}>
+                        {padSertoText(item.displayCarrierSerto)}
+                      </Text>
+                    </View>
+
+                    {hasAudio && (
+                      <View style={[styles.audioIcon, { backgroundColor: theme.primarySoft }]}>
+                        <Volume2 size={14} color={theme.primary} />
+                      </View>
+                    )}
+                  </View>
+
+                  <Text style={[styles.soundLabel, { color: theme.primary }]} numberOfLines={2}>
+                    {item.plainSoundNl}
+                  </Text>
+                  <Text style={[styles.vowelName, { color: theme.textSecondary }]}>
+                    {item.nameLat}
+                  </Text>
+                  {item.audioExample && (
+                    <Text style={[styles.sampleHint, { color: theme.textMuted }]} numberOfLines={1}>
+                      Bijv. {item.audioExample.suraytLat} ({item.audioExample.translationNl})
+                    </Text>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ))}
+
+      {model.classicalVowels.length > 0 && (
+        <View
+          style={[
+            styles.accordionCard,
+            { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+          ]}
+        >
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              setShowClassical((prev) => !prev);
+            }}
+            style={styles.accordionHeader}
+          >
+            <View style={styles.accordionTitleWrap}>
+              <Text style={[styles.accordionTitle, { color: theme.textPrimary }]}>
+                Achtergrond: Klassieke Zow&apos;e ({model.classicalVowels.length})
+              </Text>
+              <Text style={[styles.accordionSub, { color: theme.textSecondary }]}>
+                In klassiek Syrisch zijn i en oe tekens boven de letter in plaats van losse letters.
+              </Text>
+            </View>
+            {showClassical ? (
+              <ChevronUp size={18} color={theme.textSecondary} />
+            ) : (
+              <ChevronDown size={18} color={theme.textSecondary} />
+            )}
+          </Pressable>
+
+          {showClassical && (
+            <View style={styles.classicalRow}>
+              {model.classicalVowels.map((v) => (
+                <View
+                  key={v.id}
+                  style={[
+                    styles.classicalTile,
+                    { backgroundColor: theme.surface, borderColor: theme.border },
+                  ]}
+                >
+                  <Text style={[styles.classicalSerto, { color: theme.textPrimary }]}>
+                    {padSertoText(v.displayCarrierSerto)}
+                  </Text>
+                  <Text style={[styles.classicalLatin, { color: theme.primary }]}>
+                    {v.latinValue}
+                  </Text>
+                  <Text style={[styles.classicalName, { color: theme.textMuted }]} numberOfLines={1}>
+                    {v.nameLat}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
       )}
 
-      {phonetic.length > 0 && (
+      {model.phoneticGroups.length > 0 && (
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
-            FONETISCHE KLINKERGROEPEN MET AUDIO
+            VOORBEELDWOORDEN PER KLINKERKLANK
           </Text>
           <Text style={[styles.sectionSub, { color: theme.textSecondary }]}>
-            Tik op een voorbeeldwoord om de Surayt-uitspraak te horen.
+            Tik op een woord om de Surayt-uitspraak te horen.
           </Text>
 
           <View style={styles.phoneticList}>
-            {phonetic.map((group) => (
+            {model.phoneticGroups.map((group) => (
               <View
                 key={group.id}
                 style={[
@@ -95,14 +173,11 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
               >
                 <View style={styles.phoneticHeader}>
                   <Text style={[styles.phoneticTitle, { color: theme.primary }]}>
-                    {group.latinValue || group.nameLat}
+                    {group.titleNl}
                   </Text>
-                  {Boolean(group.explanationNl) && (
-                    <Text
-                      style={[styles.phoneticNote, { color: theme.textSecondary }]}
-                      numberOfLines={2}
-                    >
-                      {group.explanationNl}
+                  {Boolean(group.subtitleNl) && (
+                    <Text style={[styles.phoneticNote, { color: theme.textSecondary }]}>
+                      {group.subtitleNl}
                     </Text>
                   )}
                 </View>
@@ -115,6 +190,7 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                         key={`${group.id}_ex_${idx}`}
                         onPress={() => {
                           if (hasAudio) {
+                            Haptics.selectionAsync();
                             suraytAudio.playPronunciation(
                               `${group.id}_ex_${idx}`,
                               ex.audioUrl,
@@ -172,7 +248,7 @@ const styles = StyleSheet.create({
     gap: 18,
   },
   section: {
-    gap: 8,
+    gap: 6,
   },
   sectionTitle: {
     fontFamily: SURAYT_FONTS.latinBold,
@@ -191,38 +267,104 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   symbolCard: {
-    width: "48%",
+    width: "48.2%",
     borderRadius: 16,
     borderWidth: 1,
     padding: 12,
   },
-  symbolTop: {
+  cardHeader: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
-    minHeight: 40,
+    marginBottom: 8,
   },
-  latinBadge: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 20,
+  glyphContainer: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  sertoMark: {
+  sertoCarrier: {
     fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 30,
-    lineHeight: 44,
+    fontSize: 32,
+    lineHeight: 48,
     paddingHorizontal: 6,
     includeFontPadding: true,
     writingDirection: "rtl",
+    textAlign: "center",
+  },
+  soundLabel: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 14,
+    lineHeight: 20,
   },
   vowelName: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-    marginTop: 4,
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    marginTop: 2,
   },
-  posTag: {
+  sampleHint: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,
-    marginTop: 2,
+    marginTop: 4,
+  },
+  accordionCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 14,
+    gap: 12,
+  },
+  accordionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  accordionTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  accordionTitle: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 14,
+  },
+  accordionSub: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  classicalRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  classicalTile: {
+    width: "18%",
+    minWidth: 56,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    alignItems: "center",
+  },
+  classicalSerto: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: 26,
+    lineHeight: 40,
+    paddingHorizontal: 4,
+    includeFontPadding: true,
+    writingDirection: "rtl",
+  },
+  classicalLatin: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
+  },
+  classicalName: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 10,
+    marginTop: 1,
   },
   phoneticList: {
     gap: 12,

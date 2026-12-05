@@ -31,8 +31,13 @@ const ROUND_SIZE = 10;
 export default function AlphabetPracticeScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const { mode, focus } = useLocalSearchParams<{ mode?: string; focus?: string }>();
   const isPlacementMode = mode === "placement";
+  const quizFocus = isPlacementMode
+    ? "all"
+    : focus === "letters" || focus === "vowels"
+      ? focus
+      : "all";
   const silentMode = useAppStore((s) => s.reviewSilentMode);
   const setSilentMode = useAppStore((s) => s.setReviewSilentMode);
 
@@ -50,8 +55,9 @@ export default function AlphabetPracticeScreen() {
     return buildAlphabetQuiz(letters, vowels, {
       count: ROUND_SIZE,
       silentMode,
+      focus: quizFocus,
     });
-  }, [letters, vowels, silentMode, roundSeed]);
+  }, [letters, vowels, silentMode, quizFocus, roundSeed]);
 
   const current = questions[currentIndex] ?? null;
 

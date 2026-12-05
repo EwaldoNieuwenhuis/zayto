@@ -6,6 +6,8 @@ import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { ScriptIntroCard } from "../engine/scriptCurriculum";
+import { buildLetterJoiningForms } from "../model/alphabetHubModel";
+import { JoiningFormsSection } from "./JoiningFormsSection";
 
 interface ScriptIntroCardViewProps {
   card: ScriptIntroCard;
@@ -142,50 +144,38 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
         </View>
       )}
 
-      {/* Lesson 4 ONLY: RTL-ordered joining strip (Einde <- Midden <- Begin) */}
+      {/* Lesson 4 ONLY: clean 2-form (right-only) or 4-form (dual) RTL joining section */}
       {card.forms && (
         <View style={styles.formsSection}>
-          <Text style={[styles.rtlHint, { color: theme.textMuted }]}>
-            ← SCHRIJFRICHTING (RECHTS NAAR LINKS)
-          </Text>
-          <View style={styles.formsGrid}>
-            {[
-              { label: "Einde", value: card.forms.final },
-              { label: "Midden", value: isRightOnly ? "—" : card.forms.medial || "—" },
-              { label: "Begin", value: card.forms.initial },
-            ].map((item) => (
-              <View
-                key={item.label}
-                style={[
-                  styles.formCell,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-                ]}
-              >
-                <Text
-                  style={[
-                    item.value === "—" ? styles.formDash : styles.formSerto,
-                    { color: theme.textPrimary },
-                  ]}
-                >
-                  {item.value === "—" ? "—" : padSertoText(item.value)}
-                </Text>
-                <Text style={[styles.formLabel, { color: theme.textMuted }]}>{item.label}</Text>
-              </View>
-            ))}
-          </View>
-          {card.joiningRuleNl && (
-            <View style={styles.joiningRow}>
-              <View
-                style={[
-                  styles.joinDot,
-                  { backgroundColor: isRightOnly ? theme.terracotta : theme.olive },
-                ]}
-              />
-              <Text style={[styles.joiningText, { color: theme.textSecondary }]}>
-                {card.joiningRuleNl}
-              </Text>
-            </View>
-          )}
+          <JoiningFormsSection
+            compact
+            model={buildLetterJoiningForms({
+              id: card.id,
+              orderSyriac: 0,
+              orderLatin: 0,
+              nameLat: card.titleNl,
+              latinChar: card.soundDisplay,
+              latinUpper: card.soundDisplay.toUpperCase(),
+              phoneticValue: card.soundDisplay,
+              sertoIsolated: card.forms.isolated || card.sertoMain,
+              sertoInitial: card.forms.initial,
+              sertoMedial: card.forms.medial,
+              sertoFinal: card.forms.final,
+              joiningType: isRightOnly ? "right_only" : "dual",
+              exampleInitialSerto: "",
+              exampleMedialSerto: "",
+              exampleFinalSerto: "",
+              isBegadkefat: false,
+              begadkefatExamples: [],
+              pronunciationNoteNl: "",
+              examples: [],
+              audioUrl: card.audioUrl,
+              audioAltUrl: card.audioAltUrl,
+              audioVerified: true,
+              audioKind: "none",
+              audioExampleLabel: "",
+            })}
+          />
         </View>
       )}
 

@@ -114,7 +114,7 @@ async function main() {
 
   try {
     if (!opts.skipMetro) {
-      const hostType = opts.platforms.includes("ios") ? "lan" : "localhost";
+      const hostType = process.env.ZAYTO_METRO_HOST ? "lan" : "localhost";
       metro = await ensureMetro({ mobileRoot, mode: opts.mode, hostType, port: opts.port });
     }
 

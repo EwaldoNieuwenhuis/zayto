@@ -80,7 +80,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
           { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
         ]}
       >
-        <Text selectable={!examMode} style={[styles.promptNl, { color: theme.textPrimary }]}>
+        <Text selectable={false} style={[styles.promptNl, { color: theme.textPrimary }]}>
           {word.translationNl}
         </Text>
       </View>
@@ -127,7 +127,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
 
       {!examMode && (
         <Text style={[styles.helperText, { color: theme.textMuted }]}>
-          Bijv. slomo of shlomo — accenten niet nodig
+          Bijv. slomo of shlomo (accenten niet nodig)
         </Text>
       )}
 
@@ -170,9 +170,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   promptNl: {
+    width: "100%",
     fontFamily: "NotoSans-Bold",
     fontSize: 22,
+    lineHeight: 31,
     textAlign: "center",
+    includeFontPadding: true,
   },
   inputRow: {
     flexDirection: "row",

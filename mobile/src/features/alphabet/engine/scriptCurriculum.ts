@@ -182,7 +182,7 @@ export const SCRIPT_LESSONS: ScriptLessonDefinition[] = [
  * Plain Dutch consonants (b, d, h, w, z, k, l, m, n, s, f, p, r, t) intentionally stay null
  * to eliminate redundant visual clutter (Mayer & Moreno, 2003).
  */
-const PHONETIC_MIRROR_BY_ORDER: Partial<Record<number, string>> = {
+export const PHONETIC_MIRROR_BY_ORDER: Partial<Record<number, string>> = {
   1: "Stille drager of open a-klank",
   3: "Zachte v zoals in 'vaas'",
   4: "Harde g zoals in 'goal'",
@@ -212,7 +212,7 @@ export interface ContrastTwinHint {
  * Targeted visual discrimination cues ONLY for look-alike Syriac letter pairs
  * (Wiley, Wilson & Rapp, 2016).
  */
-const CONTRAST_TWIN_BY_ORDER: Partial<Record<number, ContrastTwinHint>> = {
+export const CONTRAST_TWIN_BY_ORDER: Partial<Record<number, ContrastTwinHint>> = {
   2: { twinSerto: "ܟ", twinSound: "k", tipNl: "Breder en vlakker dan kof" },
   7: { twinSerto: "ܪ", twinSound: "r", tipNl: "Punt onder = d; punt boven = r" },
   9: { twinSerto: "ܘ", twinSound: "w", tipNl: "Open onderaan; waw is een dichte lus" },

@@ -249,4 +249,26 @@ describe("buildAlphabetQuiz", () => {
   test("returns empty array when fewer than 4 letters are available", () => {
     expect(buildAlphabetQuiz(makeSampleLetters().slice(0, 2), makeSampleVowels())).toEqual([]);
   });
+
+  test("focuses exclusively on vowel questions when focus is 'vowels'", () => {
+    const questions = buildAlphabetQuiz(makeSampleLetters(), makeSampleVowels(), {
+      count: 6,
+      focus: "vowels",
+      rng: makeDeterministicRng(13),
+    });
+
+    expect(questions).toHaveLength(6);
+    expect(questions.every((q) => q.type === "vowel_to_sound")).toBe(true);
+  });
+
+  test("omits vowel questions when focus is 'letters'", () => {
+    const questions = buildAlphabetQuiz(makeSampleLetters(), makeSampleVowels(), {
+      count: 8,
+      focus: "letters",
+      rng: makeDeterministicRng(17),
+    });
+
+    expect(questions).toHaveLength(8);
+    expect(questions.every((q) => q.type !== "vowel_to_sound")).toBe(true);
+  });
 });
