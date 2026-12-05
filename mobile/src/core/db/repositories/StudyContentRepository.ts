@@ -30,12 +30,17 @@ export interface StudyTableCell {
   isHeader?: boolean;
 }
 
+export type GrammarBlockItem =
+  | { kind: "paragraph"; text: string }
+  | { kind: "table"; rows: StudyTableCell[][] };
+
 export interface GrammarSubSection {
   id: string;
   title: string;
   sourceRef: string | null;
   paragraphs: string[];
   tables: StudyTableCell[][][];
+  items: GrammarBlockItem[];
 }
 
 export interface GrammarBlocksData {
@@ -142,22 +147,54 @@ function normalizeTables(raw: unknown): StudyTableCell[][][] {
   );
 }
 
+function normalizeSubSectionItems(
+  rawItems: unknown,
+  fallbackParas: string[],
+  fallbackTables: StudyTableCell[][][]
+): GrammarBlockItem[] {
+  if (Array.isArray(rawItems) && rawItems.length > 0) {
+    const out: GrammarBlockItem[] = [];
+    for (const item of rawItems) {
+      if (!item || typeof item !== "object") continue;
+      const obj = item as Record<string, unknown>;
+      if (obj.kind === "paragraph" && typeof obj.text === "string" && obj.text.trim()) {
+        out.push({ kind: "paragraph", text: obj.text });
+      } else if (obj.kind === "table" && Array.isArray(obj.rows)) {
+        const normalized = normalizeTables([obj.rows])[0];
+        if (normalized && normalized.length > 0) {
+          out.push({ kind: "table", rows: normalized });
+        }
+      }
+    }
+    if (out.length > 0) return out;
+  }
+  return [
+    ...fallbackParas.map((text): GrammarBlockItem => ({ kind: "paragraph", text })),
+    ...fallbackTables.map((rows): GrammarBlockItem => ({ kind: "table", rows })),
+  ];
+}
+
 function normalizeSubSections(raw: unknown): GrammarSubSection[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object"))
-    .map((entry, idx) => ({
-      id: String(entry.id ?? `sub_${idx + 1}`),
-      title: String(entry.title ?? ""),
-      sourceRef:
-        typeof entry.source_ref === "string"
-          ? entry.source_ref
-          : typeof entry.sourceRef === "string"
-            ? entry.sourceRef
-            : null,
-      paragraphs: Array.isArray(entry.paragraphs) ? entry.paragraphs.map(String) : [],
-      tables: normalizeTables(entry.tables),
-    }));
+    .map((entry, idx) => {
+      const paragraphs = Array.isArray(entry.paragraphs) ? entry.paragraphs.map(String) : [];
+      const tables = normalizeTables(entry.tables);
+      return {
+        id: String(entry.id ?? `sub_${idx + 1}`),
+        title: String(entry.title ?? ""),
+        sourceRef:
+          typeof entry.source_ref === "string"
+            ? entry.source_ref
+            : typeof entry.sourceRef === "string"
+              ? entry.sourceRef
+              : null,
+        paragraphs,
+        tables,
+        items: normalizeSubSectionItems(entry.items, paragraphs, tables),
+      };
+    });
 }
 
 function normalizeExerciseItems(raw: unknown): ExerciseRowItem[] {

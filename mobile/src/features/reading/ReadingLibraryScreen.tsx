@@ -327,7 +327,11 @@ export default function ReadingLibraryScreen() {
                   </Text>
                   <View style={styles.groupList}>
                     {group.sections.map((sec) => {
-                      const tableCount = sec.blocks.tables.length;
+                      const tableCount =
+                        sec.blocks.subSections.length > 0
+                          ? sec.blocks.subSections.reduce((sum, sub) => sum + sub.tables.length, 0)
+                          : sec.blocks.tables.filter((t) => !(t.length === 1 && t[0]?.length === 1))
+                              .length;
                       return (
                         <Pressable
                           key={sec.id}

@@ -341,73 +341,173 @@ def extract_dialogue_page(
     return sentences
 
 
-def _build_grammar_sub_sections(
-    paras: list[str],
-    tables: list[list[list[dict[str, Any]]]],
-    fallback_title: str,
-) -> list[dict[str, Any]]:
+NUMBERED_SUBHEADING_RE = re.compile(r"^\d+\)\s+")
+
+GERMAN_CELL_GLOSS_MAP: dict[str, str] = {
+    "mein": "mijn",
+    "unser": "onze",
+    "dein (m.)": "jouw (m.)",
+    "dein (vr.)": "jouw (vr.)",
+    "dein (f.)": "jouw (vr.)",
+    "euer": "jullie",
+    "sein": "zijn",
+    "ihr": "haar",
+    "dat (f.)": "dat (vr.)",
+    "verleden": "Verleden",
+}
+
+GERMAN_PARAGRAPH_FIXES: list[tuple[str, str]] = [
+    (
+        "Suffigiertes Possessivpronomen (G.5a): Allgemeine Reihe",
+        "Bezittelijk voornaamwoord met achtervoegsel (G.5a): algemene reeks",
+    ),
+    (
+        "Wird nur verwendet, wenn das Nomen keine Possessivsuffixe annimmt; sonst entspricht es der Form",
+        "Wordt alleen gebruikt wanneer het zelfstandig naamwoord geen bezittelijke achtervoegsels aanneemt; anders betekent het",
+    ),
+    ("„mein eigenes”", "'mijn eigen'"),
+    ('"mein eigenes"', "'mijn eigen'"),
+]
+
+
+def _normalize_surcofo_cell_text(raw: str) -> str:
+    txt = raw.strip()
+    if not txt:
+        return ""
+    mapped = GERMAN_CELL_GLOSS_MAP.get(txt.lower())
+    if mapped and (txt.lower() != "verleden" or txt == "verleden"):
+        return mapped
+    return txt.replace("\u2014", ": ").replace("\u00b7", " ")
+
+
+def _normalize_surcofo_paragraph(raw: str) -> str:
+    txt = raw.strip()
+    for src, dst in GERMAN_PARAGRAPH_FIXES:
+        if src in txt:
+            txt = txt.replace(src, dst)
+    txt = txt.replace("\u2014", ": ").replace("\u2013", " - ").replace("\u00b7", " ")
+    return re.sub(r"\s+", " ", txt).strip()
+
+
+def _extract_ordered_grammar_blocks(
+    html: str,
+) -> list[tuple[str, Any]]:
     """
-    Groups single-cell heading tables (e.g. 'A - Het bepaald lidwoord (G.3a)') with their
-    subsequent leaf tables so SurcofoDetailScreen can render clean jump-chips and sections.
+    Walks the main content container in exact DOM order and emits interleaved
+    ('p', text) and ('table', grid) items. Preserves wrapper-table <p> captions/subheadings
+    while skipping <p> inside leaf data tables and skipping outer layout wrapper tables.
+    """
+    main = strip_navigation_and_get_main(html)
+    ordered: list[tuple[str, Any]] = []
+    seen_nodes: set[int] = set()
+
+    for el in main.descendants:
+        name = getattr(el, "name", None)
+        if not name or id(el) in seen_nodes:
+            continue
+
+        if name == "table":
+            if el.find("table") is not None:
+                # Outer layout wrapper (e.g. .infobox.grammar): recurse into its children
+                continue
+            seen_nodes.add(id(el))
+            grid = _extract_leaf_table_grid(el)
+            if grid:
+                for row in grid:
+                    for cell in row:
+                        cell["text"] = _normalize_surcofo_cell_text(cell["text"])
+                ordered.append(("table", grid))
+        elif name == "p":
+            parent_tbl = el.find_parent("table")
+            # Skip paragraphs inside leaf data tables (already captured as table cells)
+            if parent_tbl is not None and parent_tbl.find("table") is None:
+                continue
+            seen_nodes.add(id(el))
+            txt = _normalize_surcofo_paragraph(extract_clean_inline_text(el))
+            if txt:
+                ordered.append(("p", txt))
+
+    return ordered
+
+
+def _build_grammar_sub_sections_ordered(
+    ordered_items: list[tuple[str, Any]],
+    fallback_title: str,
+) -> tuple[list[str], list[list[list[dict[str, Any]]]], list[dict[str, Any]]]:
+    """
+    Groups interleaved wrapper paragraphs and leaf tables into ordered sub_sections
+    for jump-chip navigation and per-table captions, while excluding 1x1 title banner
+    tables from the flat data-table count.
     """
     sub_sections: list[dict[str, Any]] = []
+    all_paras: list[str] = []
+    data_tables: list[list[list[dict[str, Any]]]] = []
     current: dict[str, Any] | None = None
 
     def _clean_heading(raw: str) -> tuple[str, str | None]:
         ref_match = GRAMMAR_SOURCE_REF_RE.search(raw)
         source_ref = ref_match.group(1) if ref_match else None
         cleaned = GRAMMAR_SOURCE_REF_RE.sub("", raw).strip()
-        # Normalize 'A – Title' or 'A - Title' to 'A: Title' (no em/en dashes)
         cleaned = re.sub(r"^([A-Z0-9]+)\s*[\u2013\u2014\-]\s*", r"\1: ", cleaned)
         cleaned = cleaned.replace("\u2014", ": ").replace("\u2013", ": ")
         return cleaned.strip(), source_ref
 
-    for idx, tbl in enumerate(tables):
-        is_heading_table = (
-            len(tbl) == 1
-            and len(tbl[0]) == 1
-            and not tbl[0][0].get("audios")
-            and len(tbl[0][0].get("text", "").strip()) <= 140
-        )
-        if is_heading_table:
-            raw_heading = tbl[0][0]["text"].strip()
-            title, source_ref = _clean_heading(raw_heading)
-            current = {
-                "id": f"sub_{len(sub_sections) + 1}",
-                "title": title or fallback_title,
-                "source_ref": source_ref,
-                "paragraphs": [],
-                "tables": [],
-            }
-            sub_sections.append(current)
-            continue
+    def _start_section(title: str, source_ref: str | None) -> dict[str, Any]:
+        sec: dict[str, Any] = {
+            "id": f"sub_{len(sub_sections) + 1}",
+            "title": title or fallback_title,
+            "source_ref": source_ref,
+            "paragraphs": [],
+            "tables": [],
+            "items": [],
+        }
+        sub_sections.append(sec)
+        return sec
 
-        if current is None:
-            current = {
-                "id": f"sub_{len(sub_sections) + 1}",
-                "title": fallback_title,
-                "source_ref": None,
-                "paragraphs": [],
-                "tables": [],
-            }
-            sub_sections.append(current)
-        current["tables"].append(tbl)
-
-    if paras:
-        if sub_sections:
-            sub_sections[0]["paragraphs"] = list(paras)
-        else:
-            sub_sections.append(
-                {
-                    "id": "sub_1",
-                    "title": fallback_title,
-                    "source_ref": None,
-                    "paragraphs": list(paras),
-                    "tables": [],
-                }
+    for kind, payload in ordered_items:
+        if kind == "table":
+            tbl = payload
+            is_heading_table = (
+                len(tbl) == 1
+                and len(tbl[0]) == 1
+                and not tbl[0][0].get("audios")
+                and len(tbl[0][0].get("text", "").strip()) <= 140
             )
+            if is_heading_table:
+                title, source_ref = _clean_heading(tbl[0][0]["text"].strip())
+                current = _start_section(title, source_ref)
+                continue
 
-    return sub_sections
+            if current is None:
+                current = _start_section(fallback_title, None)
+            data_tables.append(tbl)
+            current["tables"].append(tbl)
+            current["items"].append({"kind": "table", "rows": tbl})
+        elif kind == "p":
+            txt: str = payload
+            if NUMBERED_SUBHEADING_RE.match(txt) and len(txt) <= 140:
+                title, source_ref = _clean_heading(txt)
+                # Replace an empty top-level banner section (e.g. 'B: Voornaamwoorden')
+                if current is not None and not current["items"]:
+                    current["title"] = title
+                    if source_ref:
+                        current["source_ref"] = source_ref
+                else:
+                    current = _start_section(title, source_ref)
+                continue
+
+            if current is None:
+                current = _start_section(fallback_title, None)
+            all_paras.append(txt)
+            current["paragraphs"].append(txt)
+            current["items"].append({"kind": "paragraph", "text": txt})
+
+    # Drop any empty banner-only sub-section when real sub-sections exist
+    non_empty_subs = [s for s in sub_sections if s["items"]]
+    if non_empty_subs:
+        sub_sections = non_empty_subs
+
+    return all_paras, data_tables, sub_sections
 
 
 def extract_grammar_page(
@@ -418,9 +518,9 @@ def extract_grammar_page(
     order_index: int,
 ) -> dict[str, Any]:
     """Extracts a Dutch Grammar or Surcofo reference page into a structured grammar_section record."""
-    paras, tables = _extract_tables_and_paras(html)
+    ordered = _extract_ordered_grammar_blocks(html)
     clean_title = LEADING_SECTION_NUM_RE.sub("", title_nl).strip() or title_nl
-    sub_sections = _build_grammar_sub_sections(paras, tables, clean_title)
+    paras, data_tables, sub_sections = _build_grammar_sub_sections_ordered(ordered, clean_title)
     summary = paras[0] if paras else clean_title
     return {
         "id": f"gram_{source_section.replace('.', '_')}",
@@ -433,7 +533,7 @@ def extract_grammar_page(
         "summary_nl": summary,
         "blocks": {
             "paragraphs": paras,
-            "tables": tables,
+            "tables": data_tables,
             "sub_sections": sub_sections,
         },
     }

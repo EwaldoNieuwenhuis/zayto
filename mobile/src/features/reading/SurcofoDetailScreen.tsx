@@ -90,6 +90,10 @@ export default function SurcofoDetailScreen() {
             sourceRef: null,
             paragraphs: section.blocks.paragraphs,
             tables: section.blocks.tables,
+            items: [
+              ...section.blocks.paragraphs.map((text) => ({ kind: "paragraph" as const, text })),
+              ...section.blocks.tables.map((rows) => ({ kind: "table" as const, rows })),
+            ],
           },
         ];
 
@@ -232,25 +236,25 @@ export default function SurcofoDetailScreen() {
               </View>
             )}
 
-            {sub.paragraphs.map((para, pIdx) => (
-              <View key={`${sub.id}_p_${pIdx}`} style={styles.paraWrap}>
-                <MixedScriptText
-                  text={para}
-                  fontSize={14}
-                  lineHeight={21}
-                  color={theme.textPrimary}
+            {sub.items.map((item, itemIdx) =>
+              item.kind === "paragraph" ? (
+                <View key={`${sub.id}_item_${itemIdx}`} style={styles.paraWrap}>
+                  <MixedScriptText
+                    text={item.text}
+                    fontSize={14}
+                    lineHeight={21}
+                    color={theme.textPrimary}
+                  />
+                </View>
+              ) : (
+                <StudyTableCard
+                  key={`${sub.id}_item_${itemIdx}`}
+                  table={item.rows}
+                  tableKey={`${section.id}_${subIdx}_t_${itemIdx}`}
+                  variant="flat"
                 />
-              </View>
-            ))}
-
-            {sub.tables.map((tbl, tIdx) => (
-              <StudyTableCard
-                key={`${sub.id}_t_${tIdx}`}
-                table={tbl}
-                tableKey={`${section.id}_${subIdx}_t_${tIdx}`}
-                variant="flat"
-              />
-            ))}
+              )
+            )}
           </View>
         ))}
 

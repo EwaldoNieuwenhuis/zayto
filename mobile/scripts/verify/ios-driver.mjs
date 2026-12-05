@@ -26,7 +26,7 @@ function sshExec(cfg, remoteCmd, timeout = 30000) {
       "-o",
       "BatchMode=yes",
       "-o",
-      "ConnectTimeout=5",
+      "ConnectTimeout=20",
       "-o",
       "StrictHostKeyChecking=accept-new",
       cfg.target,
@@ -45,11 +45,11 @@ function scpPull(cfg, remotePath, localPath) {
       "-o",
       "BatchMode=yes",
       "-o",
-      "ConnectTimeout=5",
+      "ConnectTimeout=20",
       `${cfg.target}:${remotePath}`,
       localPath,
     ],
-    { stdio: ["ignore", "pipe", "pipe"], timeout: 30000 }
+    { stdio: ["ignore", "pipe", "pipe"], timeout: 60000 }
   );
 }
 
@@ -94,7 +94,7 @@ export async function runIosVerification({
   const cfg = getSshConfig();
   let simListJson;
   try {
-    const raw = sshExec(cfg, "xcrun simctl list devices available -j", 15000);
+    const raw = sshExec(cfg, "xcrun simctl list devices available -j", 45000);
     simListJson = JSON.parse(raw);
   } catch (err) {
     return [
@@ -130,21 +130,21 @@ export async function runIosVerification({
     try {
       if (startedByUs) {
         console.log(`[ios] Booting ${sim.name} (${sim.udid})...`);
-        sshExec(cfg, `xcrun simctl boot ${shellQuote(sim.udid)} || true`, 30000);
+        sshExec(cfg, `xcrun simctl boot ${shellQuote(sim.udid)} || true`, 45000);
+        sshExec(cfg, `xcrun simctl bootstatus ${shellQuote(sim.udid)} -b`, 180000);
       } else {
         console.log(`[ios] Reusing booted ${sim.name} (${sim.udid})`);
       }
-      sshExec(cfg, `xcrun simctl bootstatus ${shellQuote(sim.udid)} -b`, 90000);
       if (!headless) {
-        sshExec(cfg, "open -a Simulator || true", 15000);
+        sshExec(cfg, "open -a Simulator || true", 30000);
       }
-      sshExec(cfg, "mkdir -p /tmp/zayto-verify", 10000);
+      sshExec(cfg, "mkdir -p /tmp/zayto-verify", 45000);
 
       const screenshots = [];
       for (let idx = 0; idx < routes.length; idx += 1) {
         const route = routes[idx];
         const url = buildRouteUrl({ mode, host: hostIp, port, route });
-        sshExec(cfg, `xcrun simctl openurl ${shellQuote(sim.udid)} ${shellQuote(url)}`, 20000);
+        sshExec(cfg, `xcrun simctl openurl ${shellQuote(sim.udid)} ${shellQuote(url)}`, 60000);
         await sleep(idx === 0 ? initialWaitMs : waitMs);
 
         const fileBase = sanitizeRouteName(route);
@@ -153,7 +153,7 @@ export async function runIosVerification({
         sshExec(
           cfg,
           `xcrun simctl io ${shellQuote(sim.udid)} screenshot ${shellQuote(remotePng)}`,
-          20000
+          60000
         );
         scpPull(cfg, remotePng, localPng);
         screenshots.push({ route, url, screenshot: localPng });

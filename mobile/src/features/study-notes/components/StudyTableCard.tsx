@@ -15,6 +15,20 @@ interface StudyTableCardProps {
   variant?: "card" | "flat";
 }
 
+const DATA_ROW_PREFIX_RE = /^(?:ev\.|mv\.|sg\.|pl\.|m\.|vr\.|f\.|[123]\.(?:\s*(?:m\.|vr\.|f\.|ev\.|mv\.))?)$/i;
+
+function isLikelyHeaderRow(row: StudyTableCell[], totalRows: number): boolean {
+  if (totalRows <= 1) return false;
+  if (row.some((c) => c.audios.length > 0)) return false;
+  if (row.some((c) => c.isHeader)) return true;
+  // A row containing Syriac script is a data row, not a column header
+  if (row.some((c) => containsSyriacScript(c.text))) return false;
+  // A row starting with a grammatical row marker (ev., mv., 1., 2., 3.) is a data row
+  const firstText = row.find((c) => c.text.trim().length > 0)?.text.trim() ?? "";
+  if (!firstText || DATA_ROW_PREFIX_RE.test(firstText)) return false;
+  return true;
+}
+
 function estimateColumnWidth(rows: StudyTableCell[][], colIdx: number): number {
   let maxChars = 0;
   let hasSerto = false;
@@ -26,10 +40,13 @@ function estimateColumnWidth(rows: StudyTableCell[][], colIdx: number): number {
     if (containsSyriacScript(cell.text)) hasSerto = true;
   }
   if (maxChars === 0) return 28;
-  if (maxChars <= 4) return hasSerto ? 56 : 44;
-  if (maxChars <= 10) return hasSerto ? 94 : 84;
-  if (maxChars <= 18) return hasSerto ? 128 : 118;
-  return Math.min(180, Math.max(132, maxChars * 7));
+  if (hasSerto) {
+    return Math.min(210, Math.max(76, maxChars * 14 + 26));
+  }
+  if (maxChars <= 4) return 46;
+  if (maxChars <= 10) return 86;
+  if (maxChars <= 18) return 122;
+  return Math.min(185, Math.max(134, maxChars * 7));
 }
 
 /**
@@ -133,8 +150,7 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
         >
           <View>
             {nonEmptyRows.map((row, rowIdx) => {
-              const isHeaderRow =
-                (rowIdx === 0 && nonEmptyRows.length > 1) || row.every((c) => !c.text.trim() || c.isHeader);
+              const isHeaderRow = rowIdx === 0 && isLikelyHeaderRow(row, nonEmptyRows.length);
               return (
                 <View
                   key={`${tableKey}_r${rowIdx}`}
@@ -180,8 +196,7 @@ export const StudyTableCard: React.FC<StudyTableCardProps> = ({
   return (
     <View style={containerStyle}>
       {nonEmptyRows.map((row, rowIdx) => {
-        const hasRowAudio = row.some((c) => c.audios.length > 0);
-        const isHeaderRow = rowIdx === 0 && nonEmptyRows.length > 1 && !hasRowAudio;
+        const isHeaderRow = rowIdx === 0 && isLikelyHeaderRow(row, nonEmptyRows.length);
 
         return (
           <View

@@ -27,7 +27,7 @@ function normalizeParams(params?: any[]): any[] {
   });
 }
 
-const EXPECTED_SQL_WASM_SHA256 = "38c14f6e379210bc942bdc4ebca44e7bfdb4318ecc1c72ca666a28fdce96670a";
+const EXPECTED_SQL_WASM_SHA256 = "6918fd54c1192011b85af0365a819411285bb5579b9ae6a7308778a1750a2765";
 
 async function verifyWasmDigest(wasmBinary: ArrayBuffer): Promise<void> {
   if (typeof globalThis.crypto?.subtle?.digest !== "function") {

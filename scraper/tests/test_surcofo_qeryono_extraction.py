@@ -102,15 +102,15 @@ def test_surcofo_nested_infobox_produces_zero_duplicates_and_aligned_grid() -> N
 
     assert record["title_nl"] == "Het bepaald lidwoord"
     tables = record["blocks"]["tables"]
-    # Outer wrapper table must be skipped; only the 2 leaf tables (heading + data) remain
-    assert len(tables) == 2
+    # Outer wrapper table and 1x1 title banner must not inflate data table count
+    assert len(tables) == 1
 
     # Ensure zero bloated merged cells from outer layout table
     max_cell_len = max(len(c["text"]) for t in tables for r in t for c in r)
     assert max_cell_len < 80
 
     # Data table must be a clean 4x7 rectangle with rowspan placeholders preserving column indices
-    data_table = tables[1]
+    data_table = tables[0]
     assert len(data_table) == 4
     assert all(len(row) == 7 for row in data_table)
     assert data_table[0][0]["text"] == "ev."
@@ -124,6 +124,57 @@ def test_surcofo_nested_infobox_produces_zero_duplicates_and_aligned_grid() -> N
     assert sub_sections[0]["title"] == "A: Het bepaald lidwoord"
     assert sub_sections[0]["source_ref"] == "G.3a"
     assert len(sub_sections[0]["tables"]) == 1
+    assert sub_sections[0]["items"][0]["kind"] == "table"
+
+
+def test_surcofo_wrapper_paragraphs_build_ordered_sub_sections_and_normalize_german() -> None:
+    html = """
+    <div id="content-fragment">
+      <table class="infobox grammar">
+        <tr>
+          <td>
+            <table><tr><td>B – Voornaamwoorden</td></tr></table>
+            <p>1) Persoonlijk voornaamwoord (G.3b)</p>
+            <table>
+              <tr><th>Enkelvoud</th><th>Meervoud</th></tr>
+              <tr><td>ono</td><td>aḥna</td></tr>
+            </table>
+            <p>3) Suffigiertes Possessivpronomen (G.5a): Allgemeine Reihe</p>
+            <p>Voorbeeldzin bij deze reeks:</p>
+            <table>
+              <tr><th>Enkelvoud</th><th>verleden</th></tr>
+              <tr><td>mein</td><td>unser</td></tr>
+              <tr><td>dein (m.)</td><td>dat (f.)</td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </div>
+    """
+    record = extract_grammar_page(
+        html=html,
+        source_section="4.2",
+        title_nl="4.2 Voornaamwoorden",
+        lesson_id=None,
+        order_index=2,
+    )
+
+    subs = record["blocks"]["sub_sections"]
+    assert len(subs) == 2
+    assert subs[0]["title"] == "1) Persoonlijk voornaamwoord"
+    assert subs[0]["source_ref"] == "G.3b"
+    assert subs[1]["title"] == "3) Bezittelijk voornaamwoord met achtervoegsel (G.5a): algemene reeks"
+    assert subs[1]["items"][0] == {"kind": "paragraph", "text": "Voorbeeldzin bij deze reeks:"}
+    assert subs[1]["items"][1]["kind"] == "table"
+
+    rows = subs[1]["items"][1]["rows"]
+    assert rows[0][1]["text"] == "Verleden"
+    assert rows[1][0]["text"] == "mijn"
+    assert rows[1][1]["text"] == "onze"
+    assert rows[2][0]["text"] == "jouw (m.)"
+    assert rows[2][1]["text"] == "dat (vr.)"
+    # Data table count excludes 1x1 title banner
+    assert len(record["blocks"]["tables"]) == 2
 
 
 def test_qeryono_strips_syriac_ordinal_skips_banner_and_sets_dutch_title() -> None:
