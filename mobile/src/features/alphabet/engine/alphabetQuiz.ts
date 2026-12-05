@@ -9,6 +9,31 @@ const SYRIAC_COMBINING_MARK_RE = /^[\u0730-\u074A]+$/;
  * Renders standalone Syriac combining Zow'e vowel marks on a visible Beṯ carrier (ܒ)
  * so Android never displays an ugly Unicode dotted circle (◌).
  */
+const VOWEL_QUIZ_LABEL_BY_ID: Record<string, string> = {
+  vowel_classic_01: "a",
+  vowel_classic_02: "o",
+  vowel_classic_03: "e",
+  vowel_classic_04: "i",
+  vowel_classic_05: "oe",
+  vowel_surayt_06: "a",
+  vowel_surayt_07: "o",
+  vowel_surayt_08: "e",
+  vowel_surayt_09: "korte a",
+  vowel_surayt_10: "korte e",
+  vowel_letter_11: "i",
+  vowel_letter_12: "oe",
+};
+
+function formatVowelQuizLabel(vowel: AlphabetVowelItem): string {
+  const mapped = VOWEL_QUIZ_LABEL_BY_ID[vowel.id];
+  if (mapped) return mapped;
+  const raw = vowel.latinValue.trim();
+  if (/kort\s*\/a\//i.test(raw)) return "korte a";
+  if (/kort\s*\/e\//i.test(raw) || /schwa/i.test(raw)) return "korte e";
+  if (raw.toLowerCase() === "u") return "oe";
+  return raw.toLowerCase();
+}
+
 export function formatVowelCarrierSerto(symbolSerto: string): string {
   const trimmed = symbolSerto.trim();
   if (!trimmed) return "";
@@ -132,7 +157,7 @@ export function buildSertoToLatinQuestion(
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({
       id: l.id,
-      label: `${l.latinUpper} / ${l.latinChar}`,
+      label: l.latinChar,
       sublabel: l.nameLat,
       isSerto: false,
     })),
@@ -144,11 +169,14 @@ export function buildSertoToLatinQuestion(
     type: "serto_to_latin",
     promptTitleNl: "Welke klank hoort bij deze letter?",
     promptSerto: target.sertoIsolated,
-    audioUrl: target.audioUrl,
-    audioAltUrl: target.audioAltUrl,
+    audioUrl: null,
+    audioAltUrl: null,
     options,
     correctOptionId: target.id,
-    explanationNl: `${target.nameLat} wordt geschreven als "${target.latinChar}" (${target.phoneticValue}).`,
+    explanationNl:
+      target.phoneticValue.trim() === "-"
+        ? `${target.nameLat} is een klinkerdrager (neemt de klank van de klinker aan).`
+        : `${target.nameLat} wordt geschreven als "${target.latinChar}" (${target.phoneticValue}).`,
   };
 }
 
@@ -180,7 +208,10 @@ export function buildLatinToSertoQuestion(
     id: `aq_to_serto_${idx}_${target.id}`,
     type: "latin_to_serto",
     promptTitleNl: `Welke Serto-letter is "${target.nameLat}" (${target.latinChar})?`,
-    promptSubtitleNl: `Klank: ${target.phoneticValue}`,
+    promptSubtitleNl:
+      target.phoneticValue.trim() === "-"
+        ? "Klinkerdrager (neemt de klank van de klinker aan)"
+        : `Klank: ${target.phoneticValue}`,
     audioUrl: target.audioUrl,
     audioAltUrl: target.audioAltUrl,
     options,
@@ -228,12 +259,8 @@ export function buildJoiningToLetterQuestion(
     type: "joining_to_letter",
     promptTitleNl: `Van welke losse letter is dit de ${formLabel}?`,
     promptSerto: joinedForm,
-    promptSubtitleNl:
-      target.joiningType === "right_only"
-        ? "Let op: rechts-verbindende letter"
-        : "Tweezijdig verbindende letter",
-    audioUrl: target.audioUrl,
-    audioAltUrl: target.audioAltUrl,
+    audioUrl: null,
+    audioAltUrl: null,
     options,
     correctOptionId: target.id,
     explanationNl: `Dit is de ${formLabel} van ${target.nameLat} (${target.latinChar}).`,
@@ -248,10 +275,11 @@ export function buildVowelToSoundQuestion(
 ): AlphabetQuizQuestion | null {
   if (!target.symbolSerto || !target.latinValue) return null;
 
+  const cleanTargetLabel = formatVowelQuizLabel(target);
   const distractors = pickDistinctDistractors(
     allVowels,
-    target.latinValue.toLowerCase(),
-    (v) => v.latinValue.toLowerCase(),
+    cleanTargetLabel,
+    (v) => formatVowelQuizLabel(v),
     3,
     rng
   );
@@ -260,7 +288,7 @@ export function buildVowelToSoundQuestion(
   const options = shuffleWithRng(
     [target, ...distractors].map((v) => ({
       id: v.id,
-      label: v.latinValue,
+      label: formatVowelQuizLabel(v),
       sublabel: v.nameLat,
       isSerto: false,
     })),
@@ -270,14 +298,13 @@ export function buildVowelToSoundQuestion(
   return {
     id: `aq_vowel_${idx}_${target.id}`,
     type: "vowel_to_sound",
-    promptTitleNl: "Welke klinkerklank geeft dit Zow'o-teken aan?",
+    promptTitleNl: "Welke klinkerklank hoort bij dit teken?",
     promptSerto: formatVowelCarrierSerto(target.symbolSerto),
-    promptSubtitleNl: target.isShort ? "Korte klinker (onder de letter)" : target.nameLat,
-    audioUrl: target.audioUrl,
-    audioAltUrl: target.audioAltUrl,
+    audioUrl: null,
+    audioAltUrl: null,
     options,
     correctOptionId: target.id,
-    explanationNl: `${target.nameLat} klinkt als "${target.latinValue}". ${target.explanationNl}`,
+    explanationNl: `${target.nameLat} klinkt als "${cleanTargetLabel}". ${target.explanationNl}`,
   };
 }
 

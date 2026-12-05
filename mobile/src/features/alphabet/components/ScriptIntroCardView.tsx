@@ -51,7 +51,7 @@ function HighlightedSertoWord({
 /**
  * Calm, single-anchor introduction view for one Serto letter, variant, or Zow'o vowel.
  * - Lessons 1-3: hero tappable audio tile + primary sound + acrophonic name + optional twin/phonetic cue.
- * - Lesson 4: adds an RTL-ordered joining strip (Einde <- Midden <- Begin) and vertical example word.
+ * - Lesson 4: adds a 2-column numbered joining-forms grid (JoiningFormsSection) and vertical example word.
  */
 export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }) => {
   const theme = useSuryoyeTheme();
@@ -150,30 +150,8 @@ export const ScriptIntroCardView: React.FC<ScriptIntroCardViewProps> = ({ card }
           <JoiningFormsSection
             compact
             model={buildLetterJoiningForms({
-              id: card.id,
-              orderSyriac: 0,
-              orderLatin: 0,
-              nameLat: card.titleNl,
-              latinChar: card.soundDisplay,
-              latinUpper: card.soundDisplay.toUpperCase(),
-              phoneticValue: card.soundDisplay,
               sertoIsolated: card.forms.isolated || card.sertoMain,
-              sertoInitial: card.forms.initial,
-              sertoMedial: card.forms.medial,
-              sertoFinal: card.forms.final,
               joiningType: isRightOnly ? "right_only" : "dual",
-              exampleInitialSerto: "",
-              exampleMedialSerto: "",
-              exampleFinalSerto: "",
-              isBegadkefat: false,
-              begadkefatExamples: [],
-              pronunciationNoteNl: "",
-              examples: [],
-              audioUrl: card.audioUrl,
-              audioAltUrl: card.audioAltUrl,
-              audioVerified: true,
-              audioKind: "none",
-              audioExampleLabel: "",
             })}
           />
         </View>
@@ -301,59 +279,6 @@ const styles = StyleSheet.create({
   formsSection: {
     width: "100%",
     marginTop: 16,
-  },
-  rtlHint: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 10,
-    letterSpacing: 0.8,
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  formsGrid: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  formCell: {
-    flex: 1,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    alignItems: "center",
-  },
-  formSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 28,
-    lineHeight: 42,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  formDash: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 20,
-    lineHeight: 42,
-  },
-  formLabel: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-    marginTop: 2,
-  },
-  joiningRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    marginTop: 8,
-  },
-  joinDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  joiningText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
   },
   exampleBox: {
     width: "100%",

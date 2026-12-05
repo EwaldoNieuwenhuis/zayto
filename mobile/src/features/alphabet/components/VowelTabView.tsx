@@ -1,12 +1,14 @@
-import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronUp, Volume2 } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { AlphabetVowelItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
+import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import { buildVowelHubModel } from "../model/alphabetHubModel";
+import { buildVowelHubModel } from "../model/vowelHubModel";
+import { AlphabetExampleRow } from "./AlphabetExampleRow";
 
 interface VowelTabViewProps {
   vowels: AlphabetVowelItem[];
@@ -19,9 +21,16 @@ interface VowelTabViewProps {
  */
 export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
   const theme = useSuryoyeTheme();
+  const audioState = useAudioPlaybackState();
   const [showClassical, setShowClassical] = useState(false);
 
   const model = useMemo(() => buildVowelHubModel(vowels), [vowels]);
+
+  useEffect(() => {
+    return () => {
+      suraytAudio.stop();
+    };
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -34,9 +43,17 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
 
           <View style={styles.symbolGrid}>
             {group.items.map((item) => {
+              const itemKey = `${item.id}_sample`;
               const hasAudio = Boolean(
                 item.audioExample?.audioUrl || item.audioExample?.audioAltUrl
               );
+              const isLoading =
+                hasAudio && audioState.activeItemId === itemKey && audioState.status === "loading";
+              const isPlaying =
+                hasAudio && audioState.activeItemId === itemKey && audioState.status === "playing";
+              const hasError =
+                hasAudio && audioState.errorItemId === itemKey && audioState.status === "error";
+
               return (
                 <Pressable
                   key={item.id}
@@ -44,19 +61,25 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                   onPress={() => {
                     if (!item.audioExample) return;
                     Haptics.selectionAsync();
-                    suraytAudio.playPronunciation(
-                      `${item.id}_sample`,
+                    suraytAudio.togglePronunciation(
+                      itemKey,
                       item.audioExample.audioUrl,
                       1.0,
                       item.audioExample.audioAltUrl
                     );
                   }}
-                  accessibilityLabel={`${item.plainSoundNl}, ${item.nameLat}`}
+                  accessibilityRole={hasAudio ? "button" : "text"}
+                  accessibilityLabel={
+                    hasAudio
+                      ? `Beluister klinker ${item.plainSoundNl}, ${item.nameLat}`
+                      : `${item.plainSoundNl}, ${item.nameLat}`
+                  }
+                  accessibilityState={hasAudio ? { busy: isLoading } : undefined}
                   style={({ pressed }) => [
                     styles.symbolCard,
                     {
                       backgroundColor: theme.surfaceElevated,
-                      borderColor: theme.border,
+                      borderColor: isPlaying ? theme.primary : theme.border,
                       opacity: pressed && hasAudio ? 0.82 : 1,
                     },
                   ]}
@@ -74,8 +97,17 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                     </View>
 
                     {hasAudio && (
-                      <View style={[styles.audioIcon, { backgroundColor: theme.primarySoft }]}>
-                        <Volume2 size={14} color={theme.primary} />
+                      <View
+                        style={[
+                          styles.audioIcon,
+                          { backgroundColor: isPlaying ? theme.primary : theme.primarySoft },
+                        ]}
+                      >
+                        {isLoading ? (
+                          <ActivityIndicator size="small" color={theme.primary} />
+                        ) : (
+                          <Volume2 size={14} color={isPlaying ? "#FFFFFF" : theme.primary} />
+                        )}
                       </View>
                     )}
                   </View>
@@ -89,6 +121,14 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                   {item.audioExample && (
                     <Text style={[styles.sampleHint, { color: theme.textMuted }]} numberOfLines={1}>
                       Bijv. {item.audioExample.suraytLat} ({item.audioExample.translationNl})
+                    </Text>
+                  )}
+                  {hasError && (
+                    <Text
+                      style={[styles.audioErrorInline, { color: theme.error }]}
+                      accessibilityLiveRegion="polite"
+                    >
+                      Audio niet beschikbaar
                     </Text>
                   )}
                 </Pressable>
@@ -110,6 +150,8 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
               Haptics.selectionAsync();
               setShowClassical((prev) => !prev);
             }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showClassical }}
             style={styles.accordionHeader}
           >
             <View style={styles.accordionTitleWrap}>
@@ -187,53 +229,17 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
 
                 <View style={styles.examplesWrap}>
                   {group.examples.map((ex, idx) => {
-                    const hasAudio = Boolean(ex.audioUrl || ex.audioAltUrl);
+                    const key = `${group.id}_ex_${idx}`;
                     return (
-                      <Pressable
-                        key={`${group.id}_ex_${idx}`}
-                        onPress={() => {
-                          if (hasAudio) {
-                            Haptics.selectionAsync();
-                            suraytAudio.playPronunciation(
-                              `${group.id}_ex_${idx}`,
-                              ex.audioUrl,
-                              1.0,
-                              ex.audioAltUrl
-                            );
-                          }
-                        }}
-                        style={({ pressed }) => [
-                          styles.exampleRow,
-                          {
-                            backgroundColor: theme.surface,
-                            borderColor: theme.border,
-                            opacity: pressed && hasAudio ? 0.78 : 1,
-                          },
-                        ]}
-                      >
-                        <View style={styles.exampleMeta}>
-                          <Text style={[styles.exampleLat, { color: theme.textPrimary }]}>
-                            {ex.suraytLat}
-                          </Text>
-                          {Boolean(ex.translationNl) && (
-                            <Text style={[styles.exampleNl, { color: theme.textSecondary }]}>
-                              {ex.translationNl}
-                            </Text>
-                          )}
-                        </View>
-                        <View style={styles.exampleRight}>
-                          <Text style={[styles.exampleSerto, { color: theme.textPrimary }]}>
-                            {padSertoText(ex.suraytSerto)}
-                          </Text>
-                          {hasAudio && (
-                            <View
-                              style={[styles.audioIcon, { backgroundColor: theme.primarySoft }]}
-                            >
-                              <Volume2 size={14} color={theme.primary} />
-                            </View>
-                          )}
-                        </View>
-                      </Pressable>
+                      <AlphabetExampleRow
+                        key={key}
+                        itemKey={key}
+                        example={ex}
+                        showNoAudioTag={false}
+                        isLoading={audioState.activeItemId === key && audioState.status === "loading"}
+                        isPlaying={audioState.activeItemId === key && audioState.status === "playing"}
+                        hasError={audioState.errorItemId === key && audioState.status === "error"}
+                      />
                     );
                   })}
                 </View>
@@ -309,6 +315,11 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   sampleHint: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 11,
+    marginTop: 4,
+  },
+  audioErrorInline: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 11,
     marginTop: 4,
@@ -392,41 +403,6 @@ const styles = StyleSheet.create({
   },
   examplesWrap: {
     gap: 8,
-  },
-  exampleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  exampleMeta: {
-    flex: 1,
-    paddingRight: 8,
-  },
-  exampleLat: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-  },
-  exampleNl: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    marginTop: 1,
-  },
-  exampleRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  exampleSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 21,
-    lineHeight: 34,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
   },
   audioIcon: {
     width: 28,

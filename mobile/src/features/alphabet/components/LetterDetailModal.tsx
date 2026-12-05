@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Volume2, X } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
-import { AlphabetExampleItem, AlphabetLetterItem } from "../../../core/db/repositories";
+import { AlphabetLetterItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioPlaybackState } from "../../../engine/useAudioPlaybackState";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -25,6 +25,7 @@ import {
   getLinkedVariants,
   getParentBaseLetter,
 } from "../model/alphabetHubModel";
+import { AlphabetExampleRow } from "./AlphabetExampleRow";
 import { JoiningFormsSection } from "./JoiningFormsSection";
 
 interface LetterDetailModalProps {
@@ -32,89 +33,6 @@ interface LetterDetailModalProps {
   allLetters: readonly AlphabetLetterItem[];
   onSelectLetter: (letter: AlphabetLetterItem) => void;
   onClose: () => void;
-}
-
-function ExampleRow({
-  example,
-  itemKey,
-  isLoading,
-  isPlaying,
-  hasError,
-}: {
-  example: AlphabetExampleItem;
-  itemKey: string;
-  isLoading: boolean;
-  isPlaying: boolean;
-  hasError: boolean;
-}) {
-  const theme = useSuryoyeTheme();
-  const hasAudio = Boolean(example.audioUrl || example.audioAltUrl);
-
-  return (
-    <Pressable
-      disabled={!hasAudio}
-      onPress={() => {
-        if (hasAudio) {
-          Haptics.selectionAsync();
-          suraytAudio.togglePronunciation(itemKey, example.audioUrl, 1.0, example.audioAltUrl);
-        }
-      }}
-      accessibilityRole={hasAudio ? "button" : "text"}
-      accessibilityLabel={
-        hasAudio
-          ? `Beluister voorbeeldwoord ${example.suraytLat}, ${example.translationNl}`
-          : `Voorbeeldwoord ${example.suraytLat}, ${example.translationNl}, geen audio`
-      }
-      style={({ pressed }) => [
-        styles.exampleRow,
-        {
-          backgroundColor: theme.surface,
-          borderColor: isPlaying ? theme.primary : theme.border,
-          opacity: pressed && hasAudio ? 0.78 : 1,
-        },
-      ]}
-    >
-      <View style={styles.exampleLeft}>
-        <Text style={[styles.exampleLatin, { color: theme.textPrimary }]}>{example.suraytLat}</Text>
-        {Boolean(example.translationNl) && (
-          <Text style={[styles.exampleNl, { color: theme.textSecondary }]}>
-            {example.translationNl}
-          </Text>
-        )}
-        {hasError && (
-          <Text
-            style={[styles.audioErrorInline, { color: theme.error }]}
-            accessibilityLiveRegion="polite"
-          >
-            Audio niet beschikbaar (controleer verbinding)
-          </Text>
-        )}
-      </View>
-      <View style={styles.exampleRight}>
-        {Boolean(example.suraytSerto) && (
-          <Text style={[styles.exampleSerto, { color: theme.textPrimary }]}>
-            {padSertoText(example.suraytSerto)}
-          </Text>
-        )}
-        {hasAudio ? (
-          <View
-            style={[
-              styles.audioPill,
-              { backgroundColor: isPlaying ? theme.primary : theme.primarySoft },
-            ]}
-          >
-            {isLoading ? (
-              <ActivityIndicator size="small" color={theme.primary} />
-            ) : (
-              <Volume2 size={15} color={isPlaying ? "#FFFFFF" : theme.primary} />
-            )}
-          </View>
-        ) : (
-          <Text style={[styles.noAudioTag, { color: theme.textMuted }]}>Geen opname</Text>
-        )}
-      </View>
-    </Pressable>
-  );
 }
 
 /**
@@ -408,7 +326,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                   {letter.begadkefatExamples.map((ex, idx) => {
                     const key = `${letter.id}_beg_${idx}`;
                     return (
-                      <ExampleRow
+                      <AlphabetExampleRow
                         key={key}
                         itemKey={key}
                         example={ex}
@@ -438,7 +356,7 @@ export const LetterDetailModal: React.FC<LetterDetailModalProps> = ({
                   {letter.examples.map((ex, idx) => {
                     const key = `${letter.id}_ex_${idx}`;
                     return (
-                      <ExampleRow
+                      <AlphabetExampleRow
                         key={key}
                         itemKey={key}
                         example={ex}
@@ -646,56 +564,5 @@ const styles = StyleSheet.create({
   exampleList: {
     gap: 8,
     marginBottom: 8,
-  },
-  exampleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  exampleLeft: {
-    flex: 1,
-    paddingRight: 10,
-  },
-  exampleLatin: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-  },
-  exampleNl: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    marginTop: 2,
-  },
-  audioErrorInline: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-    marginTop: 3,
-  },
-  exampleRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  exampleSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 23,
-    lineHeight: 36,
-    paddingHorizontal: 6,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  audioPill: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  noAudioTag: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
   },
 });

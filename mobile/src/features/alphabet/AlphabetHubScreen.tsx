@@ -102,10 +102,10 @@ export default function AlphabetHubScreen() {
     router.push(`/alphabet/practice?focus=${focusParam}` as any);
   };
 
-  const filterChips: { key: AlphabetLetterFilter; label: string }[] = [
+  const filterSegments: { key: AlphabetLetterFilter; label: string }[] = [
     { key: "base", label: `Basis (${counts.base})` },
     { key: "variants", label: `Varianten (${counts.variants})` },
-    { key: "right_only", label: `Alleen rechts (${counts.rightOnly})` },
+    { key: "right_only", label: `Rechts (${counts.rightOnly})` },
   ];
 
   return (
@@ -201,74 +201,45 @@ export default function AlphabetHubScreen() {
       >
         {activeTab === "letters" ? (
           <>
-            <View
-              style={[
-                styles.searchRow,
-                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-              ]}
-            >
-              <Search size={16} color={theme.textMuted} />
-              <TextInput
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                placeholder="Zoek letter of klank (bijv. olaf, sj, v)"
-                placeholderTextColor={theme.textMuted}
-                autoCapitalize="none"
-                autoCorrect={false}
-                style={[styles.searchInput, { color: theme.textPrimary }]}
-              />
-              {searchQuery.length > 0 && (
-                <Pressable
-                  onPress={() => setSearchQuery("")}
-                  hitSlop={8}
-                  accessibilityLabel="Wis zoekopdracht"
-                >
-                  <X size={16} color={theme.textMuted} />
-                </Pressable>
-              )}
-            </View>
-
-            <View style={styles.controlsRow}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.filterStrip}
+            <View style={styles.searchSortRow}>
+              <View
+                style={[
+                  styles.searchBox,
+                  { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                ]}
               >
-                {filterChips.map((chip) => {
-                  const isActive = searchQuery.trim().length === 0 && filter === chip.key;
-                  return (
-                    <Pressable
-                      key={chip.key}
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        setSearchQuery("");
-                        setFilter(chip.key);
-                      }}
-                      style={[
-                        styles.filterChip,
-                        {
-                          backgroundColor: isActive ? theme.primarySoft : theme.surfaceElevated,
-                          borderColor: isActive ? theme.primary : theme.border,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.filterChipText,
-                          { color: isActive ? theme.primary : theme.textSecondary },
-                        ]}
-                      >
-                        {chip.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
+                <Search size={16} color={theme.textMuted} />
+                <TextInput
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  placeholder="Zoek letter of klank..."
+                  placeholderTextColor={theme.textMuted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  style={[styles.searchInput, { color: theme.textPrimary }]}
+                />
+                {searchQuery.length > 0 && (
+                  <Pressable
+                    onPress={() => setSearchQuery("")}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Wis zoekopdracht"
+                  >
+                    <X size={16} color={theme.textMuted} />
+                  </Pressable>
+                )}
+              </View>
 
               <Pressable
                 onPress={toggleSortOrder}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  sortOrder === "syriac"
+                    ? "Sorteervolgorde: Olaf naar Taw"
+                    : "Sorteervolgorde: A naar Z"
+                }
                 style={({ pressed }) => [
-                  styles.sortPill,
+                  styles.sortBtn,
                   {
                     backgroundColor: theme.surfaceElevated,
                     borderColor: theme.border,
@@ -276,11 +247,51 @@ export default function AlphabetHubScreen() {
                   },
                 ]}
               >
-                <ArrowUpDown size={13} color={theme.primary} />
-                <Text style={[styles.sortLabel, { color: theme.textPrimary }]}>
+                <ArrowUpDown size={14} color={theme.primary} />
+                <Text style={[styles.sortLabel, { color: theme.textPrimary }]} numberOfLines={1}>
                   {sortOrder === "syriac" ? "Olaf → Taw" : "A → Z"}
                 </Text>
               </Pressable>
+            </View>
+
+            <View
+              style={[
+                styles.filterTrack,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              {filterSegments.map((seg) => {
+                const isActive = searchQuery.trim().length === 0 && filter === seg.key;
+                return (
+                  <Pressable
+                    key={seg.key}
+                    onPress={() => {
+                      Haptics.selectionAsync();
+                      setSearchQuery("");
+                      setFilter(seg.key);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    style={[
+                      styles.filterSegment,
+                      isActive && [
+                        styles.filterSegmentActive,
+                        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+                      ],
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.filterSegmentText,
+                        { color: isActive ? theme.primary : theme.textSecondary },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {seg.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
 
             {visibleLetters.length === 0 ? (
@@ -392,53 +403,67 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 32,
   },
-  searchRow: {
+  searchSortRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 10,
+  },
+  searchBox: {
+    flex: 1,
+    height: 42,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 12,
-    marginBottom: 10,
   },
   searchInput: {
     flex: 1,
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
-    paddingVertical: 9,
+    paddingVertical: 0,
   },
-  controlsRow: {
+  sortBtn: {
+    height: 42,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginBottom: 12,
-  },
-  filterStrip: {
-    gap: 6,
-    paddingRight: 4,
-  },
-  filterChip: {
-    borderRadius: 999,
+    justifyContent: "center",
+    gap: 5,
+    borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 11,
-    paddingVertical: 6,
-  },
-  filterChipText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-  },
-  sortPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
   },
   sortLabel: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
+    fontSize: 12,
+  },
+  filterTrack: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 3,
+    gap: 3,
+    marginBottom: 12,
+  },
+  filterSegment: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  filterSegmentActive: {
+    elevation: 1,
+  },
+  filterSegmentText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
   },
   letterGrid: {
     flexDirection: "row",

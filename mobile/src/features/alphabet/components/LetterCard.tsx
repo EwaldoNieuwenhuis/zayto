@@ -125,19 +125,19 @@ export const LetterCard: React.FC<LetterCardProps> = ({
       </Text>
 
       <View style={styles.footerRow}>
-        {variantCount > 0 ? (
+        {variantCount > 0 && (
           <View style={[styles.variantPill, { backgroundColor: theme.surface }]}>
             <Text style={[styles.variantPillText, { color: theme.textSecondary }]}>
               +{variantCount}
             </Text>
           </View>
-        ) : isRightOnly ? (
+        )}
+        {isRightOnly && (
           <View style={[styles.rightOnlyPill, { backgroundColor: theme.terracottaSoft }]}>
             <Text style={[styles.rightOnlyText, { color: theme.terracotta }]}>Rechts</Text>
           </View>
-        ) : (
-          <View style={styles.footerSpacer} />
         )}
+        {variantCount === 0 && !isRightOnly && <View style={styles.footerSpacer} />}
       </View>
     </Pressable>
   );
@@ -208,8 +208,10 @@ const styles = StyleSheet.create({
   footerRow: {
     marginTop: 5,
     minHeight: 18,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 4,
   },
   variantPill: {
     borderRadius: 999,

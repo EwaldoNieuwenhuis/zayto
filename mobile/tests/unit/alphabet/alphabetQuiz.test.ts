@@ -271,4 +271,121 @@ describe("buildAlphabetQuiz", () => {
     expect(questions).toHaveLength(8);
     expect(questions.every((q) => q.type !== "vowel_to_sound")).toBe(true);
   });
+
+  test("never leaks answers in promptSubtitleNl or audio on visual reading questions", () => {
+    const questions = buildAlphabetQuiz(makeSampleLetters(), makeSampleVowels(), {
+      count: 16,
+      focus: "all",
+      rng: makeDeterministicRng(23),
+    });
+
+    for (const q of questions) {
+      const correct = q.options.find((o) => o.id === q.correctOptionId)!;
+      if (q.type === "vowel_to_sound") {
+        expect(q.promptSubtitleNl).toBeUndefined();
+        expect(q.promptTitleNl).not.toContain(correct.sublabel ?? "__none__");
+        for (const opt of q.options) {
+          expect(opt.label).not.toMatch(/Schwa|\/[ae]\//i);
+        }
+      }
+      if (q.type === "serto_to_latin" || q.type === "joining_to_letter") {
+        expect(q.audioUrl).toBeNull();
+        expect(q.audioAltUrl).toBeNull();
+        expect(q.promptSubtitleNl).toBeUndefined();
+      }
+    }
+  });
+
+  test("deduplicates vowel quiz options by formatted label when raw latinValue differs", () => {
+    const vowelsWithDuplicateFormattedLabel: AlphabetVowelItem[] = [
+      ...makeSampleVowels(),
+      {
+        id: "v5_u",
+        orderIndex: 5,
+        system: "surayt",
+        nameLat: "Cṣoṣo (u)",
+        latinValue: "u",
+        symbolSerto: "ܘ",
+        position: "letter",
+        isShort: false,
+        explanationNl: "Klinker oe.",
+        examples: [],
+        audioUrl: null,
+        audioAltUrl: null,
+        audioVerified: false,
+      },
+      {
+        id: "v6_oe",
+        orderIndex: 6,
+        system: "surayt",
+        nameLat: "Cṣoṣo (oe)",
+        latinValue: "oe",
+        symbolSerto: "ܽ",
+        position: "above",
+        isShort: false,
+        explanationNl: "Klassieke oe.",
+        examples: [],
+        audioUrl: null,
+        audioAltUrl: null,
+        audioVerified: false,
+      },
+      {
+        id: "v7_a",
+        orderIndex: 7,
+        system: "surayt",
+        nameLat: "Ftoḥo",
+        latinValue: "a",
+        symbolSerto: "ܰ",
+        position: "above",
+        isShort: false,
+        explanationNl: "Surayt a.",
+        examples: [],
+        audioUrl: null,
+        audioAltUrl: null,
+        audioVerified: false,
+      },
+      {
+        id: "v8_e",
+        orderIndex: 8,
+        system: "surayt",
+        nameLat: "Rboṣo",
+        latinValue: "e",
+        symbolSerto: "ܶ",
+        position: "above",
+        isShort: false,
+        explanationNl: "Surayt e.",
+        examples: [],
+        audioUrl: null,
+        audioAltUrl: null,
+        audioVerified: false,
+      },
+      {
+        id: "v9_o",
+        orderIndex: 9,
+        system: "surayt",
+        nameLat: "Zqofo",
+        latinValue: "o",
+        symbolSerto: "ܳ",
+        position: "above",
+        isShort: false,
+        explanationNl: "Surayt o.",
+        examples: [],
+        audioUrl: null,
+        audioAltUrl: null,
+        audioVerified: false,
+      },
+    ];
+
+    const questions = buildAlphabetQuiz(makeSampleLetters(), vowelsWithDuplicateFormattedLabel, {
+      count: 10,
+      focus: "vowels",
+      rng: makeDeterministicRng(29),
+    });
+
+    expect(questions).toHaveLength(10);
+    for (const q of questions) {
+      const labels = q.options.map((o) => o.label);
+      expect(new Set(labels).size).toBe(4);
+    }
+  });
 });

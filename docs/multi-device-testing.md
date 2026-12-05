@@ -78,7 +78,7 @@ Installed under `%LOCALAPPDATA%\Android\Sdk` with `ANDROID_HOME`, `ANDROID_SDK_R
 
 Because Apple restricts the iOS Simulator to macOS/Xcode, the local iOS host runs inside an open-source QEMU/KVM Docker container (`dockurr/macos`) hosted by native Docker Engine (`docker.io` + `docker-compose-v2`) inside Ubuntu WSL2.
 
-### Container Configuration (`/home/ewald/dockur-macos/compose.yml`)
+### Container Configuration (`~/dockur-macos/compose.yml`)
 
 ```yaml
 services:
@@ -122,7 +122,8 @@ Important operational notes:
 3. **Install Xcode 26.3 Universal (Swift 6.2):** Expo SDK 58 requires Swift 6.2 (`ExpoModulesJSI`). Install the standalone `xcodes` binary into `/usr/local/bin/xcodes`, unlock the login Keychain, and install Xcode 26.3 with a free Apple Account:
    ```bash
    security unlock-keychain -p <password> ~/Library/Keychains/login.keychain-db
-   /usr/local/bin/xcodes install 26.3
+   # Ensure Xcode_26.3_Universal.xip is selected on Intel/x86_64 macOS VMs
+   /usr/local/bin/xcodes install 26.3 --empty-trash
    sudo xcode-select --switch /Applications/Xcode-26.3.0.app/Contents/Developer
    sudo xcodebuild -license accept
    sudo xcodebuild -runFirstLaunch
@@ -142,7 +143,7 @@ Important operational notes:
 
 ## 5. Daily Verification Commands
 
-All commands run from `c:\coding\zayto\mobile` and write screenshots plus `report.json` to `c:\coding\zayto\.verify\latest\`:
+All commands run from `mobile/` and write screenshots plus `report.json` to `.verify/latest/`:
 
 ```powershell
 # Full 4-device run (Android Phone, Android Tablet, iPhone, iPad)
@@ -172,8 +173,8 @@ cd ~/dockur-macos && docker compose down
 ```
 
 ### Verification Harness Files
-- [verify-devices.mjs](file:///c:/coding/zayto/mobile/scripts/verify-devices.mjs): CLI entry point and staged orchestrator.
-- [metro-manager.mjs](file:///c:/coding/zayto/mobile/scripts/verify/metro-manager.mjs): Metro lifecycle and URL builder (`exp://` and `zayto://`).
-- [android-driver.mjs](file:///c:/coding/zayto/mobile/scripts/verify/android-driver.mjs): WHPX AVD boot, `adb reverse`, overlay dismissal, UI XML dump, and PNG capture.
-- [ios-driver.mjs](file:///c:/coding/zayto/mobile/scripts/verify/ios-driver.mjs): SSH reverse tunnel (`8081` + custom port), `xcrun simctl` automation, and `scp` screenshot retrieval.
-- [smoke-nav.yaml](file:///c:/coding/zayto/mobile/scripts/verify/maestro/smoke-nav.yaml): Cross-platform Maestro navigation smoke flow.
+- [verify-devices.mjs](../mobile/scripts/verify-devices.mjs): CLI entry point and staged orchestrator.
+- [metro-manager.mjs](../mobile/scripts/verify/metro-manager.mjs): Metro lifecycle and URL builder (`exp://` and `zayto://`).
+- [android-driver.mjs](../mobile/scripts/verify/android-driver.mjs): WHPX AVD boot, `adb reverse`, overlay dismissal, UI XML dump, and PNG capture.
+- [ios-driver.mjs](../mobile/scripts/verify/ios-driver.mjs): SSH reverse tunnel (`8081` + custom port), `xcrun simctl` automation, and `scp` screenshot retrieval.
+- [smoke-nav.yaml](../mobile/scripts/verify/maestro/smoke-nav.yaml): Cross-platform Maestro navigation smoke flow.
