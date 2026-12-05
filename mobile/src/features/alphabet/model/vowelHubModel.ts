@@ -168,7 +168,11 @@ export function buildVowelHubModel(vowels: readonly AlphabetVowelItem[]): VowelH
     const meta = SURAYT_VOWEL_META[v.id];
     const groupKey: "above" | "below" | "letter" =
       meta?.groupKey ??
-      (v.position === "letter" ? "letter" : v.position === "below" || v.isShort ? "below" : "above");
+      (v.position === "letter"
+        ? "letter"
+        : v.position === "below" || v.isShort
+          ? "below"
+          : "above");
 
     const audioGroup = meta ? phoneticById.get(meta.audioGroupId) : undefined;
     const candidateEx =

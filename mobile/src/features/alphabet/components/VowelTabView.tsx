@@ -236,8 +236,12 @@ export const VowelTabView: React.FC<VowelTabViewProps> = ({ vowels }) => {
                         itemKey={key}
                         example={ex}
                         showNoAudioTag={false}
-                        isLoading={audioState.activeItemId === key && audioState.status === "loading"}
-                        isPlaying={audioState.activeItemId === key && audioState.status === "playing"}
+                        isLoading={
+                          audioState.activeItemId === key && audioState.status === "loading"
+                        }
+                        isPlaying={
+                          audioState.activeItemId === key && audioState.status === "playing"
+                        }
                         hasError={audioState.errorItemId === key && audioState.status === "error"}
                       />
                     );

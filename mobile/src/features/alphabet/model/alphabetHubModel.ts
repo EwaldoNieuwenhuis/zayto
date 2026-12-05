@@ -51,9 +51,7 @@ export const BASE_TO_VARIANT_ORDERS: Record<number, number[]> = {
   30: [31],
 };
 
-export const VARIANT_ORDER_SET = new Set<number>(
-  Object.values(BASE_TO_VARIANT_ORDERS).flat()
-);
+export const VARIANT_ORDER_SET = new Set<number>(Object.values(BASE_TO_VARIANT_ORDERS).flat());
 
 export const VARIANT_TO_BASE_ORDER: Record<number, number> = Object.entries(
   BASE_TO_VARIANT_ORDERS

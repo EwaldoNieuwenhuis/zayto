@@ -190,10 +190,18 @@ export async function runIosVerification({
           }
         }
         try {
-          sshExec(cfg, `xcrun simctl terminate ${shellQuote(sim.udid)} ${shellQuote(bundleId)} || true`, 20000);
+          sshExec(
+            cfg,
+            `xcrun simctl terminate ${shellQuote(sim.udid)} ${shellQuote(bundleId)} || true`,
+            20000
+          );
           await sleep(1500);
           if (mode === "dev-client") {
-            sshExec(cfg, `xcrun simctl launch ${shellQuote(sim.udid)} ${shellQuote(bundleId)}`, 90000);
+            sshExec(
+              cfg,
+              `xcrun simctl launch ${shellQuote(sim.udid)} ${shellQuote(bundleId)}`,
+              90000
+            );
           }
         } catch {
           // Best-effort clean state.
@@ -203,10 +211,15 @@ export async function runIosVerification({
         for (let idx = 0; idx < routes.length; idx += 1) {
           const route = routes[idx];
           const url = buildRouteUrl({ mode, host: hostIp, port, route });
-          const skipFirstOpenUrl = mode === "dev-client" && idx === 0 && (route === "/" || route === "");
+          const skipFirstOpenUrl =
+            mode === "dev-client" && idx === 0 && (route === "/" || route === "");
           if (!skipFirstOpenUrl) {
             try {
-              sshExec(cfg, `xcrun simctl openurl ${shellQuote(sim.udid)} ${shellQuote(url)}`, 90000);
+              sshExec(
+                cfg,
+                `xcrun simctl openurl ${shellQuote(sim.udid)} ${shellQuote(url)}`,
+                90000
+              );
             } catch (openErr) {
               // On software-rendered macOS VMs, simctl openurl often hits its internal 60s IPC timeout
               // even after successfully delivering the URL; continue to settle & screenshot.
